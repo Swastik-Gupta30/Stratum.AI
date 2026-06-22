@@ -35,3 +35,9 @@ frontend/.env
 frontend/.env.local
 frontend/.env.*.local
 frontend/*.log
+.pytest_cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+v/
+venv/

@@ -29,7 +29,7 @@ services:
       - backend
   # ---------- Infrastructure ----------
   postgres:
-    image: postgres:15-alpine
+    image: pgvector/pgvector:pg15
     container_name: caace_postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-caace_user}
