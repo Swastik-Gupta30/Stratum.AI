@@ -1,1 +1,1 @@
-# agentic
+# Stratum.ai
