@@ -4,13 +4,13 @@ celery
 pydantic>=2.0
 langgraph
 langchain-core
-langchain-openai
-langchain-anthropic
+langchain-groq
+groq
 langsmith
 qdrant-client[async]
 psycopg2-binary
 redis[asyncio]
-cohere
+fastembed
 httpx
 python-dotenv
 docker
@@ -20,3 +20,6 @@ pytest
 pytest-asyncio
 asyncpg
 pydantic-settings
+llama-parse
+tiktoken
+python-multipart

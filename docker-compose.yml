@@ -1,33 +1,63 @@
 services:
-  # ---------- Backend ----------
   backend:
     build:
       context: ./caace-system-core
       dockerfile: Dockerfile
     container_name: caace_backend
+    env_file:
+      - ./caace-system-core/.env
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-caace_user}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-caace_password}
       - POSTGRES_DB=${POSTGRES_DB:-caace_db}
-      # add any other env vars you need (API keys, etc.)
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672//
+      - CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
+      - REDIS_URL=redis://redis:6379/1
     ports:
       - "8000:8000"
+    user: root
+    volumes:
+      - uploads_data:/tmp/uploads
     depends_on:
       - postgres
       - qdrant
       - redis
       - rabbitmq
-  # ---------- Frontend ----------
+
+  worker:
+    build:
+      context: ./caace-system-core
+      dockerfile: Dockerfile
+    container_name: caace_worker
+    command: celery -A src.workers.celery_app worker --loglevel=info
+    env_file:
+      - ./caace-system-core/.env
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-caace_user}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-caace_password}
+      - POSTGRES_DB=${POSTGRES_DB:-caace_db}
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672//
+      - CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
+      - REDIS_URL=redis://redis:6379/1
+    user: root 
+    volumes:
+      - uploads_data:/tmp/uploads
+    depends_on:
+      - postgres
+      - qdrant
+      - redis
+      - rabbitmq
+
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: caace_frontend
     ports:
-      - "3000:80"   # nginx serves on port 80 inside the container
+      - "3000:80"
     depends_on:
       - backend
-  # ---------- Infrastructure ----------
+
   postgres:
     image: pgvector/pgvector:pg15
     container_name: caace_postgres
@@ -40,6 +70,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
+
   qdrant:
     image: qdrant/qdrant:latest
     container_name: caace_qdrant
@@ -49,6 +80,7 @@ services:
     volumes:
       - qdrant_data:/qdrant/storage
     restart: unless-stopped
+
   redis:
     image: redis:7-alpine
     container_name: caace_redis
@@ -57,6 +89,7 @@ services:
     volumes:
       - redis_data:/data
     restart: unless-stopped
+
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: caace_rabbitmq
@@ -69,9 +102,10 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     restart: unless-stopped
+
 volumes:
   postgres_data:
   qdrant_data:
   redis_data:
   rabbitmq_data:
-  
+  uploads_data:

@@ -16,8 +16,7 @@ class Settings(BaseSettings):
     REDIS_URL: str
     RABBITMQ_URL: str
     
-    OPENAI_API_KEY: str = ""
-    ANTHROPIC_API_KEY: str = ""
+    GROQ_API_KEY: str = ""
     COHERE_API_KEY: str = ""
     LANGSMITH_API_KEY: str = ""
     
