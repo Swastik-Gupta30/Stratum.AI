@@ -278,4 +278,41 @@ Think of the application as a busy restaurant:
 
 **The superpower of this setup:** If the app becomes incredibly popular and thousands of PDFs are uploading every minute, the RabbitMQ line will get very long. To fix it, you don't need to rewrite any code — you just hire more Chefs! You can spin up 10, 20, or 100 Celery worker containers, and they will all grab tickets from the exact same RabbitMQ rail simultaneously.
 
+---
+
+## Developer Access Guide (For Teammates)
+
+If you need to visually verify the data, monitor the queues, or query the databases while the Docker containers are running, you can use the following local dashboards. 
+
+*(Note: These links assume you are running the project locally. If hosted on a server, replace `localhost` with the server's IP address).*
+
+### 1. RabbitMQ (The Message Queue)
+- **URL:** [http://localhost:15672](http://localhost:15672)
+- **Username:** `guest`
+- **Password:** `guest`
+- **What to do here:** Click on the **"Queues"** tab to see if there are any PDF tasks waiting to be processed. Click on **"Connections"** to see your active Celery workers.
+
+### 2. Qdrant (The Vector Database)
+- **URL:** [http://localhost:6333/dashboard](http://localhost:6333/dashboard)
+- **Credentials:** None (Open access locally)
+- **What to do here:** This is a beautiful visual dashboard provided by Qdrant. Click on the `document_chunks` collection to visually inspect the 384-dimensional arrays (vectors) and the metadata payload attached to them.
+
+### 3. PostgreSQL (The Relational Database)
+PostgreSQL does not have a web UI built into the docker container, but you can access it in two ways:
+- **CLI Method:** Run this command in your terminal to open the SQL shell:
+  ```bash
+  docker exec -it caace_postgres psql -U caace_user -d caace_db
+  ```
+- **GUI App Method (DBeaver, pgAdmin, TablePlus):**
+  - **Host:** `localhost`
+  - **Port:** `5432`
+  - **User:** `caace_user`
+  - **Password:** `caace_password`
+  - **Database:** `caace_db`
+- **What to do here:** Run `SELECT * FROM corporate_action_events;` to see the status of all uploaded PDFs, or check the `operational_audit_logs` table for latency metrics.
+
+### 4. FastAPI Swagger UI (The API Tester)
+- **URL:** [http://localhost:8000/docs](http://localhost:8000/docs)
+- **What to do here:** This is an interactive API documentation page. You can click "Try it out" on the `/api/v1/ingest/disclosure` endpoint and upload a PDF directly from your browser without needing to use cURL or Postman!
+
 
