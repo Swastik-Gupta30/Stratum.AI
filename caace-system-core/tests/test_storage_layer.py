@@ -132,7 +132,7 @@ async def test_qdrant_upsert_and_search():
     
     point_id = str(uuid.uuid4())
     tenant_id = "tenant_xyz"
-    vector = [0.1] * 1536  # Size 1536
+    vector = [0.1] * 384  # Size 384
     payload = {
         "tenant_id": tenant_id,
         "event_id": str(uuid.uuid4()),
