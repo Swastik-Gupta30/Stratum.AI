@@ -102,6 +102,9 @@ async def main():
     print("[2/5] Running PostgreSQL Migrations...")
     migration_path = os.path.join(os.path.dirname(__file__), "migrations", "001_initial_schema.sql")
     await run_migration(migration_path)
+    
+    migration_path_2 = os.path.join(os.path.dirname(__file__), "migrations", "002_phase2_schema.sql")
+    await run_migration(migration_path_2)
     print("Migrations executed successfully.\n")
     
     print("[3/5] Seeding Challenge Mitigations...")

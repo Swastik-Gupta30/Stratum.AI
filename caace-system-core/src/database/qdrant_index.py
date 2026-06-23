@@ -28,7 +28,7 @@ class QdrantManager:
         
         collections = {
             "document_chunks": {
-                "vector_size": 1536,
+                "vector_size": 384,
                 "distance": models.Distance.COSINE,
                 "indexes": [
                     ("event_id", models.PayloadSchemaType.KEYWORD),
@@ -39,7 +39,7 @@ class QdrantManager:
                 ]
             },
             "regulatory_knowledge": {
-                "vector_size": 1536,
+                "vector_size": 384,
                 "distance": models.Distance.COSINE,
                 "indexes": [
                     ("jurisdiction", models.PayloadSchemaType.KEYWORD),
@@ -47,7 +47,7 @@ class QdrantManager:
                 ]
             },
             "corrections": {
-                "vector_size": 1536,
+                "vector_size": 384,
                 "distance": models.Distance.COSINE,
                 "indexes": [
                     ("event_type", models.PayloadSchemaType.KEYWORD),
