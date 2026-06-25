@@ -10,8 +10,8 @@ def supervisor_router_node(state: CorporateActionState) -> CorporateActionState:
 
     event_id = state.get("event_id", "UNKNOWN")
 
-    # 2. If state["iteration_count"] > 3:
-    if iteration > 3:
+    # 2. If state["iteration_count"] > 5:
+    if iteration > 5:
         state["routing_destination"] = "error_handler"
         state["critical_error"] = True
         logger.warning(f"Max iterations exceeded for event {event_id}")

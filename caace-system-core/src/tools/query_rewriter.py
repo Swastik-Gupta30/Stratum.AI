@@ -43,7 +43,7 @@ OUTPUT: JSON array of exactly 3 strings. Nothing else."""
         logger.error(f"Failed to parse query rewrites for {variable_key}: {str(e)}")
         # Fallback queries
         return [
-            f"{variable_key} exactly as per SEBI regulations",
-            f"what is the {variable_key} for {company}",
-            f"{variable_key} mentioned in {document_type}"
+            variable_key,
+            f"date of tender offer opening {variable_key}",
+            f"schedule and timeline {variable_key}"
         ]

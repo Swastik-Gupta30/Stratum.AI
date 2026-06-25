@@ -140,8 +140,11 @@ async def quantitative_modeler_node(state: CorporateActionState) -> CorporateAct
         cleaned = _clean_params(params)
         result = runner.execute(formula_type, cleaned)
         if "error" in result:
-            state["critical_error"] = True
-            state["routing_destination"] = "error_handler"
+            # Don't crash the pipeline on bad extraction data (e.g. malformed ratios).
+            # Route to auditor, which will catch the missing yield and raise a MATH-001 critical flag.
+            logger.error(f"Sandbox execution failed after retry: {result}")
+            state["math_results"] = result
+            state["routing_destination"] = "auditor"
             return state
             
     state["math_results"] = result
