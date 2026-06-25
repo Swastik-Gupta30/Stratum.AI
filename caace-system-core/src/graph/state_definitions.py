@@ -16,6 +16,10 @@ class CorporateActionState(TypedDict):
     critical_error: bool
     human_review_notes: str
     correction_history: list[dict]
+    synthesis_output: dict
+    synthesis_complete: bool
+    compliance_audit_complete: bool
+    has_critical_compliance_violation: bool
 
 class BuybackParameters(BaseModel):
     buyback_price: Decimal

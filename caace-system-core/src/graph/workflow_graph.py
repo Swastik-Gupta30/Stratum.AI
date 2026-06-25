@@ -4,23 +4,14 @@ from langgraph.graph import StateGraph, END
 from src.graph.state_definitions import CorporateActionState
 
 from src.graph.agent_nodes.supervisor_node import supervisor_router_node
-
 from src.graph.agent_nodes.extractor_node import extraction_analyst_node
 from src.graph.agent_nodes.modeler_node import quantitative_modeler_node
-
-# These three are currently just 1-line docstrings in their files, so we'll keep
-# pass-through stubs for them until they are actually implemented.
-def compliance_auditor_node(state: CorporateActionState) -> CorporateActionState:
-    print("Executing compliance_auditor_node")
-    return state
-
-def review_synthesis_node(state: CorporateActionState) -> CorporateActionState:
-    print("Executing review_synthesis_node")
-    return state
-
-def human_review_placeholder_node(state: CorporateActionState) -> CorporateActionState:
-    print("Executing human_review_placeholder_node")
-    return state
+from src.graph.agent_nodes.auditor_node import compliance_auditor_node
+from src.graph.agent_nodes.synthesis_node import (
+    review_synthesis_node,
+    synthesis_routing_logic
+)
+from src.graph.agent_nodes.human_review_node import human_review_placeholder_node
 
 def global_error_handler_node(state: CorporateActionState) -> CorporateActionState:
     print("Executing global_error_handler_node")
@@ -44,7 +35,7 @@ def supervisor_routing_logic(state: CorporateActionState) -> Literal[
     "extractor", "modeler", "auditor", "synthesis", "error_handler"
 ]:
     # Iteration guard — prevents infinite loops
-    if state.get("iteration_count", 0) > 3:
+    if state.get("iteration_count", 0) > 5:
         return "error_handler"
     if state.get("critical_error"):
         return "error_handler"
@@ -53,19 +44,31 @@ def supervisor_routing_logic(state: CorporateActionState) -> Literal[
         return destination
     return "error_handler"
 
-def synthesis_routing_logic(state: CorporateActionState) -> Literal[
-    "human_review", "supervisor"
-]:
-    if len(state.get("compliance_flags", [])) > 3:
-        return "supervisor"  # Route back for self-correction
-    return "human_review"
 
 # Define Edges
-builder.add_conditional_edges("supervisor", supervisor_routing_logic)
+builder.add_conditional_edges(
+    "supervisor",
+    supervisor_routing_logic,
+    {
+        "extractor": "extractor",
+        "modeler": "modeler",
+        "auditor": "auditor",
+        "synthesis": "synthesis",
+        "error_handler": "error_handler"
+    }
+)
 builder.add_edge("extractor", "supervisor")
 builder.add_edge("modeler", "supervisor")
 builder.add_edge("auditor", "supervisor")
-builder.add_conditional_edges("synthesis", synthesis_routing_logic)
+
+builder.add_conditional_edges(
+    "synthesis",
+    synthesis_routing_logic,
+    {
+        "human_review": "human_review",
+        "supervisor": "supervisor"
+    }
+)
 builder.add_edge("human_review", END)
 builder.add_edge("error_handler", END)
 
