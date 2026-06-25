@@ -78,12 +78,16 @@ async def process_filing_async(event_id: str, pdf_path: str, document_type: str 
                 
                 # Prepare Qdrant point
                 qdrant_points.append({
-                    "id": str(chunk_id),
+                    "id": chunk_id,
                     "vector": embeddings[i],
                     "payload": {
                         "event_id": event_id,
                         "document_type": document_type,
-                        "chunk_index": i
+                        "chunk_index": i,
+                        "tenant_id": "default_tenant",
+                        "chunk_text": chunk.text,
+                        "char_offset_start": chunk.char_start,
+                        "char_offset_end": chunk.char_end
                     }
                 })
         
