@@ -267,7 +267,7 @@ FORMULA_MAP = {
 if __name__ == "__main__":
     payload = os.environ.get("INPUT_PAYLOAD")
     if not payload:
-        print(json.dumps({"error": "No INPUT_PAYLOAD provided"}))
+        print(json.dumps({"error": "No INPUT_PAYLOAD provided"}), file=sys.stderr)
         sys.exit(1)
         
     try:
@@ -277,11 +277,13 @@ if __name__ == "__main__":
         
         handler = FORMULA_MAP.get(formula_type)
         if not handler:
-            print(json.dumps({"error": "Unknown formula_type", "detail": formula_type}))
+            print(json.dumps({"error": "Unknown formula_type", "detail": formula_type}), file=sys.stderr)
             sys.exit(1)
             
         result = handler(params)
         print(json.dumps(result))
     except Exception as e:
-        print(json.dumps({"error": "Calculation failed", "detail": str(e)}))
+        import traceback
+        err_msg = traceback.format_exc()
+        print(json.dumps({"error": "Calculation failed", "detail": str(e), "traceback": err_msg}), file=sys.stderr)
         sys.exit(1)
