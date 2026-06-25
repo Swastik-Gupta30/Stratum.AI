@@ -13,6 +13,8 @@ services:
       - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672//
       - CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
       - REDIS_URL=redis://redis:6379/1
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-caace_user}:${POSTGRES_PASSWORD:-caace_password}@postgres:5432/${POSTGRES_DB:-caace_db}
+      - QDRANT_URL=http://qdrant:6333
     ports:
       - "8000:8000"
     user: root
@@ -39,6 +41,8 @@ services:
       - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672//
       - CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
       - REDIS_URL=redis://redis:6379/1
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-caace_user}:${POSTGRES_PASSWORD:-caace_password}@postgres:5432/${POSTGRES_DB:-caace_db}
+      - QDRANT_URL=http://qdrant:6333
     user: root 
     volumes:
       - uploads_data:/tmp/uploads

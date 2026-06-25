@@ -23,3 +23,5 @@ pydantic-settings
 llama-parse
 tiktoken
 python-multipart
+rank-bm25
+cohere
