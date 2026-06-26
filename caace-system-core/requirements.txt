@@ -25,3 +25,5 @@ tiktoken
 python-multipart
 rank-bm25
 cohere
+langgraph-checkpoint-postgres
+psycopg[binary,pool]
