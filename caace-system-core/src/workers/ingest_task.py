@@ -94,10 +94,15 @@ async def process_filing_async(event_id: str, pdf_path: str, document_type: str 
         # Upsert into Qdrant
         await qdrant.upsert_chunks("document_chunks", qdrant_points)
 
-        # Update Event Status
+        # Trigger graph
+        from src.graph.workflow_graph import graph
+        config = {"configurable": {"thread_id": event_id}}
+        initial_state = {"event_id": event_id}
+        
+        # Update Event Status to PROCESSING before we start graph
         async with get_db_connection() as conn:
             await conn.execute(
-                "UPDATE corporate_action_events SET processing_status = 'INGESTED' WHERE id = $1",
+                "UPDATE corporate_action_events SET processing_status = 'PROCESSING' WHERE id = $1",
                 event_id
             )
             # Log audit
@@ -109,6 +114,11 @@ async def process_filing_async(event_id: str, pdf_path: str, document_type: str 
                 """,
                 event_id, elapsed_ms
             )
+
+        # We must kick off the graph. ainvoke will run it asynchronously, but since we are in a celery worker 
+        # that uses asyncio.run, we can await it here. This will block the worker until human review is needed.
+        logger.info(f"Triggering LangGraph for event {event_id}")
+        await graph.ainvoke(initial_state, config=config)
 
         logger.info(f"Successfully processed filing: {event_id}")
         return {"status": "success", "chunks_processed": len(chunks)}
