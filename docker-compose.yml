@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     container_name: caace_backend
     env_file:
-      - ./caace-system-core/.env
+      - ./.env
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-caace_user}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-caace_password}
@@ -33,7 +33,7 @@ services:
     container_name: caace_worker
     command: celery -A src.workers.celery_app worker --loglevel=info
     env_file:
-      - ./caace-system-core/.env
+      - ./.env
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-caace_user}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-caace_password}
@@ -58,7 +58,10 @@ services:
       dockerfile: Dockerfile
     container_name: caace_frontend
     ports:
-      - "3000:80"
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     depends_on:
       - backend
 

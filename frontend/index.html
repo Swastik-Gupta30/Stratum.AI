@@ -1,54 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CAACE Demo Dashboard</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <header class="header">
-    <h1>CAACE – Corporate Action AI Engine</h1>
-  </header>
-  <main class="main">
-    <section class="sidebar">
-      <nav>
-        <ul>
-          <li><a href="#" class="nav-link active">Dashboard</a></li>
-          <li><a href="#" class="nav-link">Ingestion Queue</a></li>
-          <li><a href="#" class="nav-link">Agents</a></li>
-          <li><a href="#" class="nav-link">Analytics</a></li>
-          <li><a href="#" class="nav-link">Settings</a></li>
-        </ul>
-      </nav>
-    </section>
-    <section class="content">
-      <h2>Ingestion Queue</h2>
-      <div class="card">
-        <h3>Sample Filing 001</h3>
-        <p>Status: <span class="status pending">Pending</span></p>
-        <button class="btn" id="viewBtn">View Details</button>
-      </div>
-      <div class="card">
-        <h3>Sample Filing 002</h3>
-        <p>Status: <span class="status success">Completed</span></p>
-        <button class="btn" id="viewBtn2">View Details</button>
-      </div>
-    </section>
-  </main>
-
-  <!-- Simple modal placeholder -->
-  <div class="modal" id="modal" aria-hidden="true">
-    <div class="modal-content">
-      <h3>Filing Details (Demo)</h3>
-      <p>This is a static placeholder showing where the extracted data would appear.</p>
-      <button class="btn close" id="closeBtn">Close</button>
-    </div>
-  </div>
-
-  <script src="app.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CAACE Dashboard</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>
