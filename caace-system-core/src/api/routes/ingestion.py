@@ -1,7 +1,7 @@
 import os
 import shutil
 import uuid
-from fastapi import APIRouter, UploadFile, File, HTTPException, BackgroundTasks
+from fastapi import APIRouter, UploadFile, File, HTTPException, BackgroundTasks, Form
 from pydantic import BaseModel
 from celery.result import AsyncResult
 from src.database.pg_connection import get_db_connection
@@ -15,11 +15,11 @@ class IngestionStatusResponse(BaseModel):
 
 @router.post("/disclosure")
 async def ingest_disclosure(
-    exchange_broadcast_id: str,
-    isin: str,
-    ticker: str,
-    company_name: str,
-    event_type: str,
+    exchange_broadcast_id: str = Form(...),
+    isin: str = Form(...),
+    ticker: str = Form(...),
+    company_name: str = Form(...),
+    event_type: str = Form(...),
     file: UploadFile = File(...)
 ):
     """
@@ -40,6 +40,9 @@ async def ingest_disclosure(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to save file: {e}")
 
+    # Safely truncate isin to 12 chars to avoid DB errors
+    safe_isin = isin.strip()[:12] if isin else ""
+
     # Insert into database
     async with get_db_connection() as conn:
         # Generate a unique exchange broadcast ID to avoid duplicate key errors
@@ -52,7 +55,7 @@ async def ingest_disclosure(
                 VALUES ($1, $2, $3, $4, $5, $6)
                 RETURNING id
                 """,
-                unique_exchange_id, isin, ticker, company_name, event_type, file_path
+                unique_exchange_id, safe_isin, ticker, company_name, event_type, file_path
             )
         except Exception as e:
             # Usually unique constraint violation – return a clear error
@@ -70,7 +73,8 @@ async def get_ingestion_status(task_id: str):
     """
     Check the status of a celery task.
     """
-    task = AsyncResult(task_id)
+    from src.workers.celery_app import celery_app
+    task = celery_app.AsyncResult(task_id)
     response = {
         "task_id": task_id,
         "status": task.status,
