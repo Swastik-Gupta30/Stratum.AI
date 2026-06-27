@@ -95,12 +95,27 @@ async def process_filing_async(event_id: str, pdf_path: str, document_type: str 
         await qdrant.upsert_chunks("document_chunks", qdrant_points)
 
         # Trigger graph
-        from src.graph.workflow_graph import graph
-        config = {"configurable": {"thread_id": event_id}}
-        initial_state = {"event_id": event_id}
+        from src.graph.workflow_graph import get_compiled_graph
+        from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+        from psycopg_pool import AsyncConnectionPool
         
-        # Update Event Status to PROCESSING before we start graph
+        config = {"configurable": {"thread_id": event_id}}
+        
         async with get_db_connection() as conn:
+            # Fetch event_type and ticker
+            row = await conn.fetchrow(
+                "SELECT event_type, ticker FROM corporate_action_events WHERE id = $1",
+                event_id
+            )
+            
+            initial_state = {
+                "event_id": event_id,
+                "event_type": row["event_type"] if row else "UNKNOWN",
+                "ticker": row["ticker"] if row else "UNKNOWN",
+                "routing_destination": "extractor"
+            }
+            
+            # Update Event Status to PROCESSING before we start graph
             await conn.execute(
                 "UPDATE corporate_action_events SET processing_status = 'PROCESSING' WHERE id = $1",
                 event_id
@@ -118,7 +133,36 @@ async def process_filing_async(event_id: str, pdf_path: str, document_type: str 
         # We must kick off the graph. ainvoke will run it asynchronously, but since we are in a celery worker 
         # that uses asyncio.run, we can await it here. This will block the worker until human review is needed.
         logger.info(f"Triggering LangGraph for event {event_id}")
-        await graph.ainvoke(initial_state, config=config)
+        
+        db_url = os.getenv("DATABASE_URL", "postgresql://caace_user:caace_password@postgres:5432/caace_db")
+        async with AsyncConnectionPool(db_url, check=False) as a_pool:
+            memory = AsyncPostgresSaver(a_pool)
+            graph = get_compiled_graph(memory)
+            await graph.ainvoke(initial_state, config=config)
+            
+            # Check if the graph paused at human_review
+            state_snapshot = await graph.aget_state(config)
+            if state_snapshot and state_snapshot.next:
+                if "human_review" in state_snapshot.next:
+                    logger.info(f"Graph paused for human review: {event_id}")
+                    async with get_db_connection() as conn:
+                        await conn.execute(
+                            "UPDATE corporate_action_events SET processing_status = 'HUMAN_REVIEW' WHERE id = $1",
+                            event_id
+                        )
+            else:
+                # If no next node, it means it completed entirely
+                logger.info(f"Graph completed entirely for {event_id}")
+                
+                final_status = "COMPLETED"
+                if state_snapshot and state_snapshot.values.get("critical_error"):
+                    final_status = "FAILED"
+                    
+                async with get_db_connection() as conn:
+                    await conn.execute(
+                        "UPDATE corporate_action_events SET processing_status = $1 WHERE id = $2",
+                        final_status, event_id
+                    )
 
         logger.info(f"Successfully processed filing: {event_id}")
         return {"status": "success", "chunks_processed": len(chunks)}

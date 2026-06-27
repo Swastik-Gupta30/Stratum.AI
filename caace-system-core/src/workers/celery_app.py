@@ -7,7 +7,7 @@ celery_app = Celery(
     "caace_workers",
     broker=settings.RABBITMQ_URL,
     backend=settings.REDIS_URL,
-    include=["src.workers.ingest_task"]
+    include=["src.workers.ingest_task", "src.workers.resume_task"]
 )
 
 # Optional configuration, see the application user guide.

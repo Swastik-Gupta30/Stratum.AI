@@ -80,6 +80,38 @@ export default function ReviewPanel({ eventId, onBack }) {
           </div>
         </div>
 
+        {reviewData.synthesis_output && Object.keys(reviewData.synthesis_output).length > 0 && (
+          <div className="card">
+            <h2>AI Synthesis Report</h2>
+            
+            <div style={{ marginBottom: '16px' }}>
+              <h3 style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '8px' }}>Executive Summary</h3>
+              <p style={{ fontSize: '14px', lineHeight: '1.5' }}>{reviewData.synthesis_output.executive_summary}</p>
+            </div>
+
+            <div style={{ marginBottom: '16px' }}>
+              <h3 style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '8px' }}>Arbitrage Assessment</h3>
+              <p style={{ fontSize: '14px', lineHeight: '1.5' }}>{reviewData.synthesis_output.arbitrage_assessment}</p>
+            </div>
+
+            {reviewData.synthesis_output.analyst_attention_items?.length > 0 && (
+              <div style={{ marginBottom: '16px' }}>
+                <h3 style={{ fontSize: '14px', color: 'var(--accent-yellow)', marginBottom: '8px' }}>Attention Required</h3>
+                <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '14px' }}>
+                  {reviewData.synthesis_output.analyst_attention_items.map((item, i) => (
+                    <li key={i} style={{ marginBottom: '4px' }}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            
+            <div style={{ marginBottom: '8px' }}>
+              <h3 style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '8px' }}>Compliance Summary</h3>
+              <p style={{ fontSize: '14px', lineHeight: '1.5' }}>{reviewData.synthesis_output.compliance_summary}</p>
+            </div>
+          </div>
+        )}
+
         <div className="card">
           <h2>Extracted Variables ({reviewData.extracted_variables?.length || 0})</h2>
           {reviewData.extracted_variables?.map(vari => {
@@ -211,18 +243,10 @@ export default function ReviewPanel({ eventId, onBack }) {
               </p>
               
               <CitationHighlighter 
-                text={selectedVariable.citation_source_text} 
+                text={reviewData.raw_markdown || selectedVariable.citation_source_text} 
                 offsetStart={selectedVariable.char_offset_start}
                 offsetEnd={selectedVariable.char_offset_end}
               />
-            </div>
-          )}
-
-          {reviewData.metadata?.raw_document_url && (
-            <div style={{ marginTop: '24px', paddingTop: '16px', borderTop: '1px solid var(--border-color)' }}>
-              <a href={reviewData.metadata.raw_document_url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-blue)', textDecoration: 'none' }}>
-                View Full Raw Document ↗
-              </a>
             </div>
           )}
         </div>
