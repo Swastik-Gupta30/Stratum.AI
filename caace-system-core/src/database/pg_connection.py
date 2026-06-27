@@ -10,31 +10,17 @@ from src.config import settings
 
 logger = logging.getLogger(__name__)
 
-_pool: Optional[asyncpg.Pool] = None
-
-async def get_db_pool() -> asyncpg.Pool:
-    """
-    Initializes and returns the asyncpg connection pool.
-    """
-    global _pool
-    if _pool is None:
-        logger.info("Initializing PostgreSQL connection pool...")
-        _pool = await asyncpg.create_pool(
-            dsn=settings.DATABASE_URL,
-            min_size=1,
-            max_size=10
-        )
-        logger.info("PostgreSQL connection pool initialized.")
-    return _pool
-
 @asynccontextmanager
 async def get_db_connection() -> AsyncGenerator[asyncpg.Connection, None]:
     """
-    Async context manager that provides a connection from the pool.
+    Async context manager that provides a direct database connection.
+    This avoids event loop conflicts across Celery tasks.
     """
-    pool = await get_db_pool()
-    async with pool.acquire() as connection:
-        yield connection
+    conn = await asyncpg.connect(settings.DATABASE_URL)
+    try:
+        yield conn
+    finally:
+        await conn.close()
 
 async def run_migration(filepath: str) -> None:
     """

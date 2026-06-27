@@ -72,18 +72,11 @@ builder.add_conditional_edges(
 builder.add_edge("human_review", END)
 builder.add_edge("error_handler", END)
 
-# Compile with HITL interrupt
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/postgres")
-try:
-    from langgraph.checkpoint.postgres import PostgresSaver
-    from psycopg_pool import ConnectionPool
-    pool = ConnectionPool(DATABASE_URL, check=False)
-    memory = PostgresSaver(pool)
-except Exception:
-    from langgraph.checkpoint.memory import MemorySaver
-    memory = MemorySaver()
+# We export the builder so callers can compile it with their own checkpointer
+# tied to their specific asyncio event loop to avoid psycopg_pool cross-loop errors.
+def get_compiled_graph(memory):
+    return builder.compile(
+        checkpointer=memory,
+        interrupt_before=["human_review"]
+    )
 
-graph = builder.compile(
-    checkpointer=memory,
-    interrupt_before=["human_review"]
-)

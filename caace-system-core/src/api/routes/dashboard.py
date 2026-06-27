@@ -6,7 +6,6 @@ from pydantic import BaseModel
 import asyncio
 
 from src.database.pg_connection import get_db_connection
-from src.graph.workflow_graph import graph
 
 router = APIRouter(prefix="/api/v1", tags=["Dashboard"])
 
@@ -99,20 +98,30 @@ async def get_event_review(event_id: str):
         )
         
         # Step 3: Load LangGraph checkpoint state
-        # Step 3: Load LangGraph checkpoint state
-        # We rely strictly on LangGraph's checkpointer API to fetch the state snapshot
         math_results = {}
         compliance_flags = []
+        extracted_variables_state = {}
+        synthesis_output = {}
         try:
-            state_snapshot = await graph.aget_state(
-                {"configurable": {"thread_id": event_id}}
-            )
-            if state_snapshot and state_snapshot.values:
-                math_results = state_snapshot.values.get("math_results", {})
-                compliance_flags = state_snapshot.values.get("compliance_flags", [])
+            import os
+            from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+            from psycopg_pool import AsyncConnectionPool
+            
+            db_url = os.getenv("DATABASE_URL", "postgresql://caace_user:caace_password@postgres:5432/caace_db")
+            async with AsyncConnectionPool(db_url, check=False) as a_pool:
+                memory = AsyncPostgresSaver(a_pool)
+                state_snapshot = await memory.aget({"configurable": {"thread_id": event_id}})
+                if state_snapshot and state_snapshot.get("channel_values"):
+                    math_results = state_snapshot["channel_values"].get("math_results", {})
+                    compliance_flags = state_snapshot["channel_values"].get("compliance_flags", [])
+                    extracted_variables_state = state_snapshot["channel_values"].get("extracted_variables", {})
+                    synthesis_output = state_snapshot["channel_values"].get("synthesis_output", {})
+                    raw_markdown = state_snapshot["channel_values"].get("raw_markdown", "")
         except Exception as e:
-            # fallback if graph.aget_state fails
-            pass
+            import logging
+            logging.error(f"Failed to fetch LangGraph state for {event_id}: {e}")
+            # fallback if checkpointer fails
+            raw_markdown = ""
 
         # Step 4: Fetch correction history
         corrections = await conn.fetch(
@@ -141,15 +150,18 @@ async def get_event_review(event_id: str):
 
     # Convert asyncpg Records to dict
     metadata_dict = dict(metadata)
-    # the frontend expects 'extracted_value' to be parsed
+    
+    # Merge DB overrides with LangGraph state variables
+    # The LangGraph state is the primary source of truth for extracted vars
     extracted_list = []
-    for row in extracted:
-        d = dict(row)
-        try:
-            d["extracted_value"] = json.loads(d.pop("extracted_value_json"))
-        except:
-            d["extracted_value"] = d.pop("extracted_value_json")
-        extracted_list.append(d)
+    
+    # If the checkpointer has variables, prefer them
+    for var_key, var_data in extracted_variables_state.items():
+        if isinstance(var_data, dict):
+            d = var_data.copy()
+            # Rename extraction_status -> verified_by_human for UI
+            d["verified_by_human"] = d.get("verified_by_human", d.get("extraction_status") == "HUMAN_VERIFIED")
+            extracted_list.append(d)
         
     return {
         "event_id": event_id,
@@ -157,6 +169,8 @@ async def get_event_review(event_id: str):
         "extracted_variables": extracted_list,
         "math_results": math_results,
         "compliance_flags": compliance_flags,
+        "synthesis_output": synthesis_output,
+        "raw_markdown": raw_markdown,
         "correction_history": [dict(c) for c in corrections],
         "audit_summary": dict(audit_summary) if audit_summary else {}
     }
@@ -184,93 +198,104 @@ async def approve_event(event_id: str, payload: ApprovalRequest):
                 detail=f"Event is not awaiting human review. Current status: {status}"
             )
             
-        # Step 2: If override_variables is not empty
-        if payload.override_variables:
-            for key, new_val in payload.override_variables.items():
-                orig_json = await conn.fetchval(
-                    "SELECT extracted_value_json FROM extracted_variables WHERE event_id = $1 AND variable_key = $2",
-                    event_id, key
-                )
-                if orig_json is None:
-                    orig_json = "{}" # fallback if not found
-                
-                new_json = json.dumps(new_val)
-                
-                await conn.execute(
-                    """
-                    INSERT INTO human_corrections 
-                    (event_id, variable_key, original_value, corrected_value, correction_reason, corrected_by)
-                    VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6)
-                    """,
-                    event_id, key, orig_json, new_json, payload.commentary, payload.analyst_id
-                )
-                
-                await conn.execute(
-                    """
-                    UPDATE extracted_variables 
-                    SET extracted_value_json = $1::jsonb, verified_by_human = TRUE
-                    WHERE event_id = $2 AND variable_key = $3
-                    """,
-                    new_json, event_id, key
-                )
-
-        # Step 3 & 4: Load current checkpoint state and mutate it
+        # Step 2: Load current checkpoint state
         config = {"configurable": {"thread_id": event_id}}
-        state_snapshot = await graph.aget_state(config)
-        if not state_snapshot or not state_snapshot.values:
-            raise HTTPException(status_code=500, detail="Could not retrieve graph state for event.")
         
-        current_state = dict(state_snapshot.values)
+        import os
+        from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+        from psycopg_pool import AsyncConnectionPool
+        from src.graph.workflow_graph import get_compiled_graph
         
-        if payload.action == "APPROVE":
-            current_state["human_review_notes"] = payload.commentary
-            current_state["routing_destination"] = "synthesis"
-            current_state["critical_error"] = False
-        elif payload.action == "REJECT":
-            current_state["human_review_notes"] = payload.commentary
-            current_state["routing_destination"] = "error_handler"
-            current_state["critical_error"] = True
-        elif payload.action == "OVERRIDE":
-            current_state["human_review_notes"] = payload.commentary
-            current_state["routing_destination"] = "extractor"
-            current_state["critical_error"] = False
-            current_state["iteration_count"] = 0
+        db_url = os.getenv("DATABASE_URL", "postgresql://caace_user:caace_password@postgres:5432/caace_db")
+        
+        async with AsyncConnectionPool(db_url, check=False) as a_pool:
+            memory = AsyncPostgresSaver(a_pool)
+            graph = get_compiled_graph(memory)
+            state_snapshot = await graph.aget_state(config)
+            if not state_snapshot or not state_snapshot.values:
+                raise HTTPException(status_code=500, detail="Could not retrieve graph state for event.")
             
+            current_state = dict(state_snapshot.values)
             ext_vars = current_state.get("extracted_variables", {})
-            corr_hist = current_state.get("correction_history", [])
-            for k, new_val in payload.override_variables.items():
-                orig_val = None
-                if k in ext_vars:
-                    orig_val = ext_vars[k].get("extracted_value")
+            
+            # Step 3: Handle Overrides
+            if payload.override_variables:
+                for key, new_val in payload.override_variables.items():
+                    # Read original from state instead of DB (which might be empty)
+                    orig_json = "{}"
+                    if key in ext_vars and "extracted_value" in ext_vars[key]:
+                        orig_json = json.dumps(ext_vars[key]["extracted_value"])
+                    
+                    new_json = json.dumps(new_val)
+                    
+                    await conn.execute(
+                        """
+                        INSERT INTO human_corrections 
+                        (event_id, variable_key, original_value, corrected_value, correction_reason, corrected_by)
+                        VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6)
+                        """,
+                        event_id, key, orig_json, new_json, payload.commentary, payload.analyst_id
+                    )
+                    
+                    # We no longer need to update extracted_variables DB table here,
+                    # because it is populated on completion. We just update the state.
+            
+            # Step 4: Mutate state
+            
+            if payload.action == "APPROVE":
+                current_state["human_review_notes"] = payload.commentary
+                current_state["routing_destination"] = "synthesis"
+                current_state["critical_error"] = False
+            elif payload.action == "REJECT":
+                current_state["human_review_notes"] = payload.commentary
+                current_state["routing_destination"] = "error_handler"
+                current_state["critical_error"] = True
+            elif payload.action == "OVERRIDE":
+                current_state["human_review_notes"] = payload.commentary
+                current_state["routing_destination"] = "extractor"
+                current_state["critical_error"] = False
+                current_state["iteration_count"] = 0
                 
-                ext_vars[k] = {
-                    "extracted_value": new_val,
-                    "extraction_status": "HUMAN_VERIFIED",
-                    "extraction_confidence": 1.0,
-                    "verified_by_human": True
-                }
-                
-                corr_hist.append({
-                    "variable_key": k,
-                    "original_value": orig_val,
-                    "corrected_value": new_val,
-                    "corrected_by": payload.analyst_id,
-                    "reason": payload.commentary,
-                    "timestamp": datetime.utcnow().isoformat()
-                })
-                
-            current_state["extracted_variables"] = ext_vars
-            current_state["correction_history"] = corr_hist
-
-        # Update state in graph checkpointer
-        # LangGraph allows updating state using `update_state`
-        await graph.aupdate_state(config, current_state)
-
-        # Step 5: RESUME THE GRAPH
-        # We pass None as input to resume from the updated state
-        asyncio.create_task(
-            graph.ainvoke(None, config=config)
-        )
+                ext_vars = current_state.get("extracted_variables", {})
+                corr_hist = current_state.get("correction_history", [])
+                for k, new_val in payload.override_variables.items():
+                    orig_val = None
+                    if k in ext_vars:
+                        orig_val = ext_vars[k].get("extracted_value")
+                    
+                    ext_vars[k] = {
+                        "extracted_value": new_val,
+                        "extraction_status": "HUMAN_VERIFIED",
+                        "extraction_confidence": 1.0,
+                        "citation_source_text": ext_vars[k].get("citation_source_text", ""),
+                        "char_offset_start": ext_vars[k].get("char_offset_start", 0),
+                        "char_offset_end": ext_vars[k].get("char_offset_end", 0),
+                        "verified_by_human": True
+                    }
+                    
+                    corr_hist.append({
+                        "variable_key": k,
+                        "original_value": orig_val,
+                        "corrected_value": new_val,
+                        "correction_reason": payload.commentary,
+                        "corrected_by": payload.analyst_id,
+                        "created_at": datetime.utcnow().isoformat()
+                    })
+                    
+                current_state["extracted_variables"] = ext_vars
+                current_state["correction_history"] = corr_hist
+    
+            # Update state in graph checkpointer
+            await graph.aupdate_state(config, current_state)
+    
+            # Step 5: RESUME THE GRAPH
+            # Since we updated the state manually, we trigger the celery worker to resume!
+            # We don't use graph.ainvoke here because dashboard runs in backend. We trigger Celery!
+            from src.workers.celery_app import celery_app
+            celery_app.send_task(
+                "src.workers.resume_task.resume_graph",
+                args=[event_id]
+            )
         
         # Step 6: Update processing_status in DB
         new_status = "PROCESSING" if payload.action in ["APPROVE", "OVERRIDE"] else "FAILED"

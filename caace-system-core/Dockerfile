@@ -22,6 +22,9 @@ COPY . .
 # Switch to non‑root user
 USER $USERNAME
 
+# 4️⃣ Pre-download FastEmbed models so Celery workers don't corrupt the cache downloading concurrently
+RUN python -c "from fastembed.text.text_embedding import TextEmbedding; TextEmbedding()"
+
 # Expose FastAPI port
 EXPOSE 8000
 

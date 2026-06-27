@@ -6,6 +6,9 @@ services:
     container_name: caace_backend
     env_file:
       - ./.env
+    volumes:
+      - ./caace-system-core:/app
+      - uploads_data:/tmp/uploads
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-caace_user}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-caace_password}
@@ -18,8 +21,6 @@ services:
     ports:
       - "8000:8000"
     user: root
-    volumes:
-      - uploads_data:/tmp/uploads
     depends_on:
       - postgres
       - qdrant
@@ -34,6 +35,10 @@ services:
     command: celery -A src.workers.celery_app worker --loglevel=info
     env_file:
       - ./.env
+    volumes:
+      - ./caace-system-core:/app
+      - uploads_data:/tmp/uploads
+      - /var/run/docker.sock:/var/run/docker.sock
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-caace_user}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-caace_password}
@@ -44,8 +49,6 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-caace_user}:${POSTGRES_PASSWORD:-caace_password}@postgres:5432/${POSTGRES_DB:-caace_db}
       - QDRANT_URL=http://qdrant:6333
     user: root 
-    volumes:
-      - uploads_data:/tmp/uploads
     depends_on:
       - postgres
       - qdrant
