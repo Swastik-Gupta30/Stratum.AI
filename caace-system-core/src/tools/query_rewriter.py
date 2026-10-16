@@ -1,6 +1,6 @@
 import json
 import logging
-from langchain_core.messages import SystemMessage
+from langchain_core.messages import HumanMessage
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +25,7 @@ COMPANY: {company}
 OUTPUT: JSON array of exactly 3 strings. Nothing else."""
     
     try:
-        response = await groq_client.ainvoke([SystemMessage(content=prompt)])
+        response = await groq_client.ainvoke([HumanMessage(content=prompt)])
         content = response.content.strip()
         
         # Parse JSON

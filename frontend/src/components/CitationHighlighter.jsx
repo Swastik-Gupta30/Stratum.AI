@@ -1,4 +1,4 @@
-timport { useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 export default function CitationHighlighter({ text, offsetStart, offsetEnd }) {
   const markRef = useRef(null)

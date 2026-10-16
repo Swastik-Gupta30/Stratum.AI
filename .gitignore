@@ -41,3 +41,15 @@ frontend/.cache/
 # ---- IDE ----
 .vscode/
 .idea/
+
+# ---- Local Reference, Support & Interview Docs ----
+docs/
+PROJECT_DEEP_DIVE.md
+PROJECT_KNOWLEDGE.md
+linkedin-project-description.md
+caace-system-core/README.md
+caace-system-core/visualize_graph.py
+caace_graph.png
+.deepeval/
+
+

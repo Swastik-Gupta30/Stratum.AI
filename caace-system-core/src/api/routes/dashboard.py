@@ -102,9 +102,10 @@ async def get_event_review(event_id: str):
         compliance_flags = []
         extracted_variables_state = {}
         synthesis_output = {}
+        raw_markdown = ""
         try:
             import os
-            from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+            from langgraph.postgres.aio import AsyncPostgresSaver
             from psycopg_pool import AsyncConnectionPool
             
             db_url = os.getenv("DATABASE_URL", "postgresql://caace_user:caace_password@postgres:5432/caace_db")
@@ -120,8 +121,7 @@ async def get_event_review(event_id: str):
         except Exception as e:
             import logging
             logging.error(f"Failed to fetch LangGraph state for {event_id}: {e}")
-            # fallback if checkpointer fails
-            raw_markdown = ""
+            # fallback if er fails
 
         # Step 4: Fetch correction history
         corrections = await conn.fetch(

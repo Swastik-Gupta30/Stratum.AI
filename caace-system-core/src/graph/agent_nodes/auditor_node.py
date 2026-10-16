@@ -187,16 +187,16 @@ def compliance_auditor_node(state: CorporateActionState) -> dict:
             )
         })
 
-    # RULE DATA-001: Critical field coverage check
-    required_fields = [
-        "buyback_price",
-        "acceptance_ratio_estimate",
-        "entitlement_ratio_small",
-        "tender_open_date",
-        "tender_close_date"
-    ]
+    # RULE DATA-001: Critical field coverage check (event-type-specific required fields)
+    REQUIRED_FIELDS_BY_EVENT = {
+        "BUYBACK": ["buyback_price", "acceptance_ratio_estimate", "entitlement_ratio_small", "tender_open_date", "tender_close_date"],
+        "OPEN_OFFER": ["offer_price", "offer_size_percent", "tender_open_date", "tender_close_date", "acquirer_name"],
+        "DEMERGER": ["swap_ratio", "appointed_date", "effective_date", "demerged_entity_name", "resulting_entity_name"],
+        "RIGHTS_ISSUE": ["rights_ratio", "issue_price", "open_date", "close_date", "rights_entitlement_ratio"],
+    }
     optional_fields = ["record_date"]
 
+    required_fields = REQUIRED_FIELDS_BY_EVENT.get(event_type, REQUIRED_FIELDS_BY_EVENT["BUYBACK"])
     missing_required = [f for f in required_fields if not _get_val(extracted_variables, f)]
     missing_optional = [f for f in optional_fields if not _get_val(extracted_variables, f)]
 
