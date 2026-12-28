@@ -16,6 +16,8 @@ services:
     environment: *env
     depends_on:
       groq: { condition: service_started }
+  migrate:
+    environment: *env
   groq:
     build: ./backend
     command: python tests/fake_groq.py
