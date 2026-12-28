@@ -59,7 +59,7 @@ jobs:
       - name: The site, database and worker respond
         run: |
           curl -fsS http://127.0.0.1:3000/filings | grep -q '<title>CAACE</title>'
-          test "$(curl -fsS http://127.0.0.1:3000/api/filings)" = "[]"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/filings)" = 401
           sleep 5
           curl -fsS http://127.0.0.1:3000/api/status | tee status.json
           jq -e '[.services[] | select(.ok) | .id] | contains(["database", "worker"])' status.json
@@ -71,6 +71,7 @@ jobs:
           echo $password | docker compose exec -T api python -m caace.users add ci "CI" analyst
           curl -fsS -c cookies -H 'Content-Type: application/json' \
             -d "{\"username\": \"ci\", \"password\": \"$password\"}" $site/session
+          test "$(curl -fsS -b cookies $site/filings)" = "[]"
           id=$(curl -fsS -b cookies -F file=@backend/tests/files/letter.pdf $site/filings | jq -r .id)
           for _ in $(seq 60); do
             curl -fsS -b cookies $site/filings/$id > filing.json
