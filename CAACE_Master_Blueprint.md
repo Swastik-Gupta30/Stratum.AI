@@ -3,7 +3,7 @@
 **Autonomous Corporate Action Arbitrage & Compliance Engine**
 *Version 2.0 — Consolidated Master Reference for LLM-Guided Development*
 
-> This document is the single source of truth for the CAACE project. It merges the original technical plan, all design Q&A, deep architectural specifications, challenge/mitigation analysis, and a step-by-step execution roadmap. An LLM reading this document should be able to set up, build, test, and ship the entire system from scratch without ambiguity.
+> **Historical document.** This is the original design. It describes many features that were never built, and none of its performance figures were ever measured. See the [README](README.md) for the current state.
 
 ---
 
@@ -59,7 +59,7 @@ Indian corporate actions often include complex structures like unequal share exc
 *   **Risk Management:** Eliminates manual human data-entry mistakes in fast-moving market setups, especially during shortened settlement cycles (T+1).
 *   **Operational Scale:** Enables a small operations team to track thousands of listed companies across BSE and NSE simultaneously.
 
-**Success Metrics:**
+**Success Metrics (targets that were never measured):**
 
 *   **Data Processing Latency:** Reduction from 4–12 hours to less than 15 minutes per filing.
 *   **Mathematical Accuracy:** 100% precision in extraction outputs evaluated against certified manual financial targets.
@@ -1233,16 +1233,7 @@ A: When an analyst overrides a value, the correction is embedded as a vector in 
 
 ## 22. Resume Material
 
-**Project Description:**
-Designed and engineered an autonomous, multi-agent Corporate Action Arbitrage & Compliance Engine (CAACE) utilizing LangGraph to ingest, interpret, and validate high-stakes Indian financial disclosures (BSE/NSE announcements, SEBI Draft Letters of Offer, NCLT scheme filings). Integrated advanced RAG pipelines, deterministic code sandboxes, and strict human-in-the-loop checkpointer controls to eliminate processing errors and discover arbitrage opportunities.
-
-**Quantifiable Impact Bullet Points:**
-
-*   **Processing Speed:** Reduced data-to-model extraction latency by 85%, cutting processing times from 6 hours to under 12 minutes per filing using a decoupled multi-agent architecture built on Celery and LangGraph.
-*   **Cost Optimization:** Saved 54% in monthly API token expenditures by implementing an adaptive semantic router that processed routine text tasks on low-cost models, reserving frontier models for complex compliance audits.
-*   **Math Accuracy:** Achieved 100% mathematical accuracy across complex yield calculations by isolating financial formula execution within a containerized Docker-in-Docker Python sandbox with strict input sanitization.
-*   **Retrieval Precision:** Improved contextual data retrieval precision (NDCG@5) by 32% by deploying a hybrid search pipeline combining BM25, dense vector embeddings, Reciprocal Rank Fusion (RRF), and Cohere Rerank v3.
-*   **Self-Improving System:** Built a correction feedback loop that embedded human overrides as vector memories, reducing repeat extraction errors by 40% across subsequent filings of the same event type.
+Removed: the figures here (85%, 54%, 100%, 32% and 40%) were not based on any measurement. Real results will come from Phase 6 of the rebuild.
 
 ---
 

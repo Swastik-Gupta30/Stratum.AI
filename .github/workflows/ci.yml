@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint, type check and tests against a real Postgres
+        run: docker compose run --rm --build test
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - name: Build and browser tests
+        run: npm run test:browser
+
+  fresh-start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start everything as the README says
+        run: |
+          cp .env.example .env
+          sed -i 's/^GROQ_API_KEY=$/GROQ_API_KEY=not-a-real-key/' .env
+          docker compose up --build --wait web worker
+      - name: The site, database and worker respond
+        run: |
+          curl -fsS http://127.0.0.1:3000/filings | grep -q '<title>CAACE</title>'
+          test "$(curl -fsS http://127.0.0.1:3000/api/filings)" = "[]"
+          sleep 5
+          curl -fsS http://127.0.0.1:3000/api/status | tee status.json
+          jq -e '[.services[] | select(.ok) | .id] | contains(["database", "worker"])' status.json
+          jq -e '.services[] | select(.id == "ai") | .message | contains("GROQ_API_KEY")' status.json
+      - if: failure()
+        run: docker compose logs

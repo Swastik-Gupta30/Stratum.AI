@@ -1,0 +1,42 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## What this is
+
+CAACE reads Indian corporate-action filings (buybacks, open offers and others). AI extracts terms with quotes; code verifies the quotes, does the maths and checks the rules; a person approves. It is being rebuilt in 7 phases: the README lists them, and `docs/REBUILD_PLAN.md` is the source of truth for scope and order. `docs/` is git-ignored because this repository is public, so that file may be missing. `CAACE_Master_Blueprint.md` describes the old version (up to commit `104fb5a`).
+
+## Rules that must hold
+
+- AI never calculates and never decides what runs next.
+- A failure is shown as a failure. Never substitute `"0"`, a default or a guess for a missing value.
+- Money and ratios use `Decimal`, never `float`.
+- A feature is done when it works in the UI and a browser test proves it.
+- No accuracy or speed claims in docs unless a test in this repo measured them.
+
+## Commands
+
+```bash
+docker compose up --build              # site :3000, API :8100 (docs at /api/docs)
+docker compose run --rm --build test   # backend: ruff, format check, mypy, pytest
+docker compose run --rm test pytest tests/test_ai.py -k name   # one test
+docker compose exec db psql -U caace   # database shell
+```
+
+From `frontend/`: `npm run dev` (:5173, proxies `/api` to :8100), `npm run lint`, `npm run build`, `npm run test:browser`.
+
+The backend runs in Docker only: async psycopg doesn't support the default Windows event loop.
+
+## Layout
+
+- `backend/caace/config.py`: settings. A missing one stops startup with a readable message.
+- `backend/caace/ai.py`: the only module that calls the AI provider. Failures raise `AIError` with a message for the user.
+- `backend/caace/jobs.py`: Procrastinate app. Jobs are queued in Postgres.
+- `backend/caace/status.py`: database, worker and AI checks behind `/api/status`.
+- `backend/caace/api.py`: FastAPI routes, all under `/api`.
+- `backend/migrations/versions/`: Alembic migrations in plain SQL. There is no ORM. Never edit one that has been merged; add a new one.
+- `backend/tests/conftest.py`: creates a temporary database per run and fakes Groq at the HTTP level. Tests never call Groq.
+- `frontend/src/api.js`: every API call. The frontend is plain JavaScript, so nothing checks these fields against the Pydantic models except the browser tests.
+- `frontend/src/index.css`: colour tokens for light and dark.
+
+Compose settings come from `.env` (see `.env.example`). Only variables named in `docker-compose.yml` reach the containers.

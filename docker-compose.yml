@@ -1,121 +1,67 @@
+name: caace
+
+x-backend: &backend
+  # No shared `image:` name: building one name three times at once fails on a first run.
+  build: ./backend
+  environment: &backend-env
+    # The database is only reachable from inside this Compose network.
+    DATABASE_URL: postgresql://caace:caace@db:5432/caace
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-120b}
+
 services:
-  backend:
-    build:
-      context: ./caace-system-core
-      dockerfile: Dockerfile
-    container_name: caace_backend
-    env_file:
-      - ./.env
-    volumes:
-      - ./caace-system-core:/app
-      - uploads_data:/tmp/uploads
-    environment:
-      - POSTGRES_USER=${POSTGRES_USER:-caace_user}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-caace_password}
-      - POSTGRES_DB=${POSTGRES_DB:-caace_db}
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672//
-      - CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
-      - REDIS_URL=redis://redis:6379/1
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-caace_user}:${POSTGRES_PASSWORD:-caace_password}@postgres:5432/${POSTGRES_DB:-caace_db}
-      - QDRANT_URL=http://qdrant:6333
-    ports:
-      - "8000:8000"
-    user: root
+  web:
+    build: ./frontend
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:80"]
     depends_on:
-      - postgres
-      - qdrant
-      - redis
-      - rabbitmq
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:${API_PORT:-8100}:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 5s
+      start_period: 20s
+    restart: unless-stopped
 
   worker:
-    build:
-      context: ./caace-system-core
-      dockerfile: Dockerfile
-    container_name: caace_worker
-    command: celery -A src.workers.celery_app worker --loglevel=info
-    env_file:
-      - ./.env
-    volumes:
-      - ./caace-system-core:/app
-      - uploads_data:/tmp/uploads
-      - /var/run/docker.sock:/var/run/docker.sock
-    environment:
-      - POSTGRES_USER=${POSTGRES_USER:-caace_user}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-caace_password}
-      - POSTGRES_DB=${POSTGRES_DB:-caace_db}
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672//
-      - CELERY_BROKER_URL=amqp://guest:guest@rabbitmq:5672//
-      - REDIS_URL=redis://redis:6379/1
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-caace_user}:${POSTGRES_PASSWORD:-caace_password}@postgres:5432/${POSTGRES_DB:-caace_db}
-      - QDRANT_URL=http://qdrant:6333
-    user: root 
+    <<: *backend
+    command: procrastinate --app=caace.jobs.app worker
     depends_on:
-      - postgres
-      - qdrant
-      - redis
-      - rabbitmq
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
 
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: caace_frontend
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+  migrate:
+    <<: *backend
+    command: alembic upgrade head
     depends_on:
-      - backend
+      db: { condition: service_healthy }
 
-  postgres:
-    image: pgvector/pgvector:pg15
-    container_name: caace_postgres
+  db:
+    image: pgvector/pgvector:pg17
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-caace_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-caace_password}
-      POSTGRES_DB: ${POSTGRES_DB:-caace_db}
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+      POSTGRES_USER: caace
+      POSTGRES_PASSWORD: caace
+      POSTGRES_DB: caace
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "caace", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 20
     restart: unless-stopped
 
-  qdrant:
-    image: qdrant/qdrant:latest
-    container_name: caace_qdrant
-    ports:
-      - "6333:6333"
-      - "6334:6334"
-    volumes:
-      - qdrant_data:/qdrant/storage
-    restart: unless-stopped
-
-  redis:
-    image: redis:7-alpine
-    container_name: caace_redis
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    restart: unless-stopped
-
-  rabbitmq:
-    image: rabbitmq:3-management-alpine
-    container_name: caace_rabbitmq
+  # Lint, type check and tests: docker compose run --rm --build test
+  test:
+    build: { context: ./backend, target: test }
+    profiles: [test]
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
-    restart: unless-stopped
+      DATABASE_URL: postgresql://caace:caace@db:5432/caace
+    depends_on:
+      db: { condition: service_healthy }
 
 volumes:
-  postgres_data:
-  qdrant_data:
-  redis_data:
-  rabbitmq_data:
-  uploads_data:
+  db:

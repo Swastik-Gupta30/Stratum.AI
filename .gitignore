@@ -26,18 +26,25 @@ logs/
 .docker/
 docker-compose.override.yml
 
-# ---- Backend specific ----
-caace-system-core/.venv/
-
 # ---- Frontend ----
-frontend/node_modules/
-frontend/dist/
-frontend/.vite/
-frontend/.cache/
+node_modules/
+dist/
+test-results/
+playwright-report/
 
 # ---- Testing ----
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # ---- IDE ----
 .vscode/
 .idea/
+
+# ---- Local reference documents (this repository is public) ----
+docs/
+audit.py
+project_summary.md
+PROJECT_DEEP_DIVE.md
+PROJECT_KNOWLEDGE.md
+linkedin-project-description.md

@@ -1,0 +1,7 @@
+alembic
+fastapi
+groq
+procrastinate
+psycopg[binary,pool]
+pydantic-settings
+uvicorn
