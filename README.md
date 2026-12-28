@@ -10,19 +10,25 @@ CAACE helps an analyst check Indian corporate-action filings such as buybacks an
 4. **A person decides**: they can correct any value, and nothing is final until they approve it.
 
 > [!IMPORTANT]
-> CAACE is being rebuilt, and only the foundation works today. The table shows what exists. Nothing here is investment or tax advice.
+> CAACE is being rebuilt, and only the foundation and the buyback calculator work today. The table shows what exists. Nothing here is investment or tax advice.
 
 | Phase | What it adds | State |
 |---|---|---|
 | 1 | App shell, database, worker, health checks, tests | Built |
-| 2 | Buyback maths, tax by date, SEBI rules, calculator page | Next |
-| 3 | PDF upload and extraction with verified sources | Planned |
+| 2 | Buyback maths, tax by date, SEBI rules, calculator page | Built |
+| 3 | PDF upload and extraction with verified sources | Next |
 | 4 | Review, correct, approve, history, logins | Planned |
 | 5 | Finished interface | Planned |
 | 6 | Other event types and published accuracy results | Planned |
 | 7 | Public demo | Planned |
 
 The earlier version is in the git history, up to commit `104fb5a`.
+
+## The buyback calculator
+
+Open **Calculator** in the menu. It needs no upload and no AI. It compares tendering shares in a buyback with selling them in the market, after tax, under the rules in force on the payment date, and checks the offer's dates and size against SEBI's limits. It starts with the real Infosys buyback of 2025.
+
+Every rate and rule is listed with its official source in [LEGAL_SOURCES.md](LEGAL_SOURCES.md).
 
 ## Run it
 
@@ -71,7 +77,7 @@ npm ci
 npm run dev
 ```
 
-Checks: `npm run lint`, then `npm run test:browser`. Run `npx playwright install chromium` once first.
+Checks: `npm run lint`, then `npm run test:browser`, which needs the Docker stack running too. Run `npx playwright install chromium` once first.
 
 **Changing Python dependencies:** edit `requirements.in`, then regenerate the pinned files from `backend/`:
 

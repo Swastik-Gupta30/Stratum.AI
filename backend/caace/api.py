@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from caace.buyback import BuybackInput, BuybackResult, calculate, today_in_india
 from caace.db import Pool, create_pool
 from caace.status import Status, get_status
 
@@ -70,3 +71,8 @@ async def filings(request: Request) -> list[dict[str, Any]]:
                FROM filings ORDER BY created_at DESC LIMIT 200"""
         )
         return await cursor.fetchall()
+
+
+@app.post("/api/calculator/buyback")
+async def buyback(given: BuybackInput) -> BuybackResult:
+    return calculate(given, today_in_india())

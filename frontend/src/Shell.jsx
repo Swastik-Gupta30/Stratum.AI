@@ -32,6 +32,9 @@ export function Shell() {
           <NavLink to="/filings" className={navLink}>
             Filings
           </NavLink>
+          <NavLink to="/calculator" className={navLink}>
+            Calculator
+          </NavLink>
           <NavLink to="/status" className={navLink}>
             System status
           </NavLink>

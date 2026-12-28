@@ -7,6 +7,7 @@
   --color-page: light-dark(#ffffff, #0c1222);
   --color-panel: light-dark(#f4f6fa, #141c30);
   --color-line: light-dark(#d9dfeb, #2a3550);
+  --color-control: light-dark(#78849c, #7685a6); /* input borders: 3:1 against the page */
   --color-ink: light-dark(#121a2c, #e9edf6);
   --color-muted: light-dark(#53607a, #a3afc8);
   --color-navy: light-dark(#0b1f4b, #070d1c);

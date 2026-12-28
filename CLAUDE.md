@@ -23,7 +23,7 @@ docker compose run --rm test pytest tests/test_ai.py -k name   # one test
 docker compose exec db psql -U caace   # database shell
 ```
 
-From `frontend/`: `npm run dev` (:5173, proxies `/api` to :8100), `npm run lint`, `npm run build`, `npm run test:browser`.
+From `frontend/`: `npm run dev` (:5173, proxies `/api` to :8100), `npm run lint`, `npm run build`, `npm run test:browser` (the calculator tests use the real API on :8100).
 
 The backend runs in Docker only: async psycopg doesn't support the default Windows event loop.
 
@@ -32,6 +32,11 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `backend/caace/config.py`: settings. A missing one stops startup with a readable message.
 - `backend/caace/ai.py`: the only module that calls the AI provider. Failures raise `AIError` with a message for the user.
 - `backend/caace/jobs.py`: Procrastinate app. Jobs are queued in Postgres.
+- `backend/caace/buyback.py`: tender-or-sell calculation. `BuybackInput` and `BuybackResult` are the API contract.
+- `backend/caace/tax.py`: tax rules by date. A change in the law is a new entry, never an edit to an old one.
+- `backend/caace/rules.py`: SEBI checks: pass, fail or not checked, always with a reason.
+- `backend/caace/workdays.py`: SEBI's own holidays. Add each new year when SEBI publishes it.
+- `LEGAL_SOURCES.md`: the official text behind every rate and rule. Update it in the same commit as the code.
 - `backend/caace/status.py`: database, worker and AI checks behind `/api/status`.
 - `backend/caace/api.py`: FastAPI routes, all under `/api`.
 - `backend/migrations/versions/`: Alembic migrations in plain SQL. There is no ORM. Never edit one that has been merged; add a new one.

@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import './index.css'
+import { Calculator } from './pages/Calculator'
 import { Filings } from './pages/Filings'
 import { NotFound } from './pages/NotFound'
 import { SystemStatus } from './pages/SystemStatus'
@@ -14,6 +15,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/filings" replace /> },
       { path: 'filings', element: <Filings /> },
+      { path: 'calculator', element: <Calculator /> },
       { path: 'status', element: <SystemStatus /> },
       { path: '*', element: <NotFound /> },
     ],

@@ -2,6 +2,9 @@ import httpx
 import psycopg
 import pytest
 
+from caace.buyback import BuybackInput
+from tests.test_buyback import INFOSYS, ONLY_CHECKS
+
 
 def models(*names: str) -> httpx.Response:
     data = [{"id": n, "object": "model", "created": 0, "owned_by": "test"} for n in names]
@@ -102,3 +105,48 @@ def test_updating_a_filing_moves_updated_at(db):
     add_filing(db, "e")
     db.execute("UPDATE filings SET status = 'PARSING'")
     assert db.execute("SELECT updated_at > created_at FROM filings").fetchone() == (True,)
+
+
+async def test_buyback_calculator(api):
+    reply = await api.post("/api/calculator/buyback", json=INFOSYS)
+    assert reply.status_code == 200
+    body = reply.json()
+    assert body["tender"]["total_tax"] == "10108.80"  # text, so no digit is lost on the way
+    assert body["annualised_percent"] is None
+
+
+@pytest.mark.parametrize(
+    ("changes", "field", "message"),
+    [
+        ({"market_price": "abc"}, "market_price", "valid decimal"),
+        ({"offer_price": 1800.5}, "offer_price", "Send decimals as text"),
+        ({"offer_price": "NaN"}, "offer_price", "finite"),
+        ({"offer_price": "0"}, "offer_price", "greater than 0"),
+        ({"shares_held": "0"}, "shares_held", "greater than or equal to 1"),
+        ({"small_buys": 12}, "small_per", "more shares than are held"),
+        ({"open_date": "2025-11-13"}, "open_date", "before the record date"),
+        ({"close_date": "2025-11-19"}, "close_date", "before the opening date"),
+        ({"payment_date": "2025-11-25"}, "payment_date", "before the closing date"),
+        ({"purchase_date": "2025-11-14"}, "purchase_date", "before the record date"),
+        ({"record_date": None, "purchase_date": "2025-12-04"}, "purchase_date", "after the pay"),
+    ],
+)
+async def test_buyback_calculator_names_the_wrong_field(api, changes, field, message):
+    reply = await api.post("/api/calculator/buyback", json=INFOSYS | changes)
+    assert reply.status_code == 422
+    (problem,) = reply.json()["detail"]
+    assert problem["loc"] == ["body", field]
+    assert message in problem["msg"]
+
+
+async def test_buyback_calculator_names_every_missing_field(api):
+    reply = await api.post("/api/calculator/buyback", json={})
+    required = [name for name, field in BuybackInput.model_fields.items() if field.is_required()]
+    assert [problem["loc"][1] for problem in reply.json()["detail"]] == required
+
+
+async def test_buyback_calculator_refuses_offers_under_older_rules(api):
+    old = INFOSYS | dict.fromkeys(ONLY_CHECKS) | {"purchase_date": "2020-01-01"}
+    for day, code in [("2023-03-08", 422), ("2023-03-09", 200)]:
+        reply = await api.post("/api/calculator/buyback", json=old | {"payment_date": day})
+        assert reply.status_code == code
