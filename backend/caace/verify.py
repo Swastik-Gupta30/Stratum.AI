@@ -1,0 +1,267 @@
+"""The quote check: is what the AI said really in the filing?
+
+The AI's answer is only a claim. A term is Verified when its quote is in the PDF word for word,
+the quote is about that term, and the value inside it matches. The saved value is then read from
+the PDF's own text, never from the AI's answer.
+"""
+
+import re
+import unicodedata
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+
+from caace.fields import Field, Kind
+from caace.pdf import Box, Page
+
+
+@dataclass(frozen=True)
+class Term:
+    name: str
+    status: Literal["VERIFIED", "NEEDS_CHECK", "NOT_FOUND"]
+    value: str | None = None
+    written: str | None = None
+    quote: str | None = None
+    page: int | None = None
+    quote_boxes: list[Box] = field(default_factory=list)
+    value_boxes: list[Box] = field(default_factory=list)
+    note: str | None = None
+
+
+def verify(asked: Field, value: str | None, quote: str | None, pages: list[Page]) -> Term:
+    if not value or not value.strip():
+        return Term(asked.name, "NOT_FOUND")
+    if not quote or not quote.strip():
+        return _unproven(asked, value, None, "The AI gave no quote for this.")
+
+    best: Term | None = None
+    for page, start, end in _find(quote, pages):
+        term = _check(asked, value, page, start, end)
+        if term.status == "VERIFIED":
+            return term
+        best = best or term
+    return best or _unproven(asked, value, quote, "The AI's quote isn't in the filing.")
+
+
+def _unproven(asked: Field, value: str, quote: str | None, note: str) -> Term:
+    return Term(asked.name, "NEEDS_CHECK", written=value, quote=quote, note=note)
+
+
+def _check(asked: Field, claimed: str, page: Page, start: int, end: int) -> Term:
+    quote = page.text[start:end]
+
+    def result(found: Value | None, note: str | None) -> Term:
+        return Term(
+            asked.name,
+            "NEEDS_CHECK" if note else "VERIFIED",
+            value=found.value if found else None,
+            written=" ".join(quote[found.start : found.end].split()) if found else claimed,
+            quote=" ".join(quote.split()),
+            page=page.number,
+            quote_boxes=_boxes(page, start, end),
+            value_boxes=_boxes(page, start + found.start, start + found.end) if found else [],
+            note=note,
+        )
+
+    if asked.kind == "name":
+        for at, until in _spans(claimed, quote):
+            if asked.cue.match(quote, until):
+                return result(Value(at, until, " ".join(quote[at:until].split())), None)
+        return result(None, "The quote doesn't show that this is the company making the offer.")
+
+    in_quote = list(read_values(asked.kind, quote))
+    wanted = _claimed_value(asked.kind, claimed)
+    matching = [found for found in in_quote if found.value == wanted]
+    if not matching:
+        return result(None, "The quote doesn't contain this value.")
+    cues = list(asked.cue.finditer(quote))
+    if not cues:
+        return result(matching[0], f"The quote doesn't say that this is the {_title(asked)}.")
+    if len({found.value for found in in_quote}) == 1:
+        return result(matching[0], None)
+    for cue in cues:
+        after = next((found for found in in_quote if found.start >= cue.end()), None)
+        if after in matching:
+            return result(after, None)
+    return result(matching[0], "The quote has several values, and it isn't clear this is the one.")
+
+
+def _title(asked: Field) -> str:
+    return asked.label[0].lower() + asked.label[1:]
+
+
+# ---- Finding a quote ----
+
+
+def _letters(text: str) -> tuple[str, list[int]]:
+    """Only the letters and digits of `text`, in lower case, and where each one came from.
+
+    Spaces, line breaks and punctuation often differ between a PDF and a quote from it.
+    Letters and digits may not.
+    """
+    letters: list[str] = []
+    positions: list[int] = []
+    for position, character in enumerate(text):
+        for letter in unicodedata.normalize("NFKC", character).lower():
+            if letter.isalnum():
+                letters.append(letter)
+                positions.append(position)
+    return "".join(letters), positions
+
+
+def _spans(wanted: str, text: str) -> Iterator[tuple[int, int]]:
+    """Every place where `text` has the same letters and digits as `wanted`, in whole words."""
+    needle = _letters(wanted)[0]
+    letters, positions = _letters(text)
+    at = letters.find(needle) if needle else -1
+    while at >= 0:
+        start, end = positions[at], positions[at + len(needle) - 1] + 1
+        # Take in the whole word at both ends, so "10,000" can't be cut out of "110,000".
+        while start and not text[start - 1].isspace():
+            start -= 1
+        while end < len(text) and not text[end].isspace():
+            end += 1
+        yield start, end
+        at = letters.find(needle, at + 1)
+
+
+def _find(quote: str, pages: list[Page]) -> Iterator[tuple[Page, int, int]]:
+    for page in pages:
+        for start, end in _spans(quote, page.text):
+            yield page, start, end
+
+
+def _boxes(page: Page, start: int, end: int) -> list[Box]:
+    """One box around each line (or table cell) of page.text[start:end]."""
+    boxes: list[Box] = []
+    previous_end = -1
+    for word_start, word_end, *box in page.words:
+        if word_end <= start or word_start >= end:
+            continue
+        left, top, right, bottom = box
+        # Words of the same line follow each other after one space. Cells have " | " between.
+        same_line = word_start == previous_end + 1 and page.text[previous_end] == " "
+        if boxes and same_line and top < boxes[-1][3] and bottom > boxes[-1][1]:
+            last = boxes[-1]
+            boxes[-1] = (
+                min(last[0], left),
+                min(last[1], top),
+                max(last[2], right),
+                max(last[3], bottom),
+            )
+        else:
+            boxes.append((left, top, right, bottom))
+        previous_end = word_end
+    return boxes
+
+
+# ---- Reading values out of text ----
+
+
+@dataclass(frozen=True)
+class Value:
+    start: int
+    end: int
+    value: str  # in one fixed format per kind, so two spellings of a value compare equal
+
+
+_NUMBER = r"\d+(?:,\d+)*(?:\.\d+)?"
+_UNITS = {"crore": 10**7, "lakh": 10**5, "lac": 10**5, "million": 10**6, "billion": 10**9}
+_UNIT = r"(?P<unit>crore|lakh|lac|million|billion)s?\b"
+# "`" is how a rupee sign comes out of some older PDF fonts.
+_MONEY = re.compile(
+    rf"(?P<sign>₹|`|\brs\b\.?|\binr\b)?[\s|]*(?<![\d.,])(?P<number>{_NUMBER})"
+    rf"(?:\s*(?P<dash>/-))?(?:\s*{_UNIT})?",
+    re.IGNORECASE,
+)
+_COUNT = re.compile(
+    rf"(?<![\d.,/-])(?<!₹)(?<!₹\s)(?P<number>{_NUMBER})(?![.,]?\d)(?!\s*(?:%|/|{_UNIT}))",
+    re.IGNORECASE,
+)
+_PERCENT = re.compile(rf"(?<![\d.,])(?P<number>{_NUMBER})\s*(?:%|per\s?cent)", re.IGNORECASE)
+_RATIO = re.compile(
+    rf"(?<![\d.,])(?P<buys>{_NUMBER})\s*(?:\([^)]*\)\s*)?(?:fully\s+paid[\s-]*up\s+)?"
+    rf"(?:equity\s+)?shares?\s*(?:\([^)]*\)\s*)?(?:for|out\s+of)\s+every\s*(?P<per>{_NUMBER})",
+    re.IGNORECASE,
+)
+_MONTH = r"(?P<month>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+_DAY = r"(?P<day>\d{1,2})(?:st|nd|rd|th)?"
+_DATES = (
+    re.compile(rf"\b{_MONTH}\s+{_DAY}\s*,?\s*(?P<year>\d{{4}})\b", re.IGNORECASE),
+    re.compile(rf"\b{_DAY}[\s-]+{_MONTH}[\s,-]*(?P<year>\d{{4}})\b", re.IGNORECASE),
+    re.compile(r"\b(?P<day>\d{1,2})[/.-](?P<month>\d{1,2})[/.-](?P<year>\d{4})\b"),
+)
+# "their intention to participate", "their intention vide letters dated … of participating"
+_INTENDS = r"(?:intention|intends?|intending|intended)\s+(?:vide\s[^.]{1,90}?\s)?"
+_NO = re.compile(
+    rf"{_INTENDS}(?:not\s+to|to\s+not|of\s+not)\s+(?:participat|tender)\w*"
+    r"|\b(?:not|non|none)[\s-]+(?:be\s+)?participat\w*",
+    re.IGNORECASE,
+)
+_YES = re.compile(
+    rf"{_INTENDS}(?:to|of)\s+(?:and\s+may\s+)?(?:participat|tender)\w*", re.IGNORECASE
+)
+_DOUBT = re.compile(r"\b(?:not?|nor|neither|never|none|if|unless|whether)\b", re.IGNORECASE)
+
+
+def read_values(kind: Kind, text: str) -> Iterator[Value]:
+    """Every value of this kind in `text`, in order."""
+    match kind:
+        case "money":
+            for match in _MONEY.finditer(text):
+                if match["sign"] or match["dash"] or match["unit"]:
+                    unit = _UNITS[match["unit"].lower()] if match["unit"] else 1
+                    yield Value(match.start(), match.end(), _plain(match["number"], unit))
+        case "count":
+            for match in _COUNT.finditer(text):
+                yield Value(match.start(), match.end(), _plain(match["number"]))
+        case "percent":
+            for match in _PERCENT.finditer(text):
+                yield Value(match.start(), match.end(), _plain(match["number"]))
+        case "ratio":
+            for match in _RATIO.finditer(text):
+                ratio = f"{_plain(match['buys'])}/{_plain(match['per'])}"
+                yield Value(match.start(), match.end(), ratio)
+        case "date":
+            yield from sorted(_dates(text), key=lambda found: found.start)
+        case "yes_no":
+            for match in _NO.finditer(text):
+                yield Value(match.start(), match.end(), "no")
+            for match in _YES.finditer(text):
+                if not _DOUBT.search(text[: match.start()].rsplit(".")[-1]):
+                    yield Value(match.start(), match.end(), "yes")
+        case "name":
+            raise ValueError("A name can't be recognised by its format.")
+
+
+def _plain(number: str, unit: int = 1) -> str:
+    """ "1,800.00" becomes "1800", and "18,000" crore becomes "180000000000"."""
+    amount = f"{Decimal(number.replace(',', '')) * unit:f}"
+    return amount.rstrip("0").rstrip(".") if "." in amount else amount
+
+
+def _dates(text: str) -> Iterator[Value]:
+    for pattern in _DATES:
+        for match in pattern.finditer(text):
+            month = match["month"].title()
+            layout = "%d %m %Y" if month.isdigit() else "%d %b %Y"
+            try:
+                day = datetime.strptime(f"{match['day']} {month} {match['year']}", layout)
+            except ValueError:  # such as 31 February
+                continue
+            yield Value(match.start(), match.end(), day.date().isoformat())
+
+
+def _claimed_value(kind: Kind, claimed: str) -> str | None:
+    """The AI's answer in the fixed format. It may leave out a sign: "1,800" for a price."""
+    claimed = claimed.strip()
+    if kind == "yes_no":
+        return claimed.lower().rstrip(".")
+    short = re.fullmatch(r"(\d[\d,]*)\s*(?::|/|for every)\s*(\d[\d,]*)", claimed)
+    if kind == "ratio" and short:
+        return f"{_plain(short[1])}/{_plain(short[2])}"
+    if re.fullmatch(_NUMBER, claimed):
+        claimed = {"money": f"₹{claimed}", "percent": f"{claimed}%"}.get(kind, claimed)
+    return next((found.value for found in read_values(kind, claimed)), None)

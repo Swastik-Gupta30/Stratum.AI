@@ -1,0 +1,24 @@
+# The real API, worker and database for the browser tests, apart from your own data and without
+# using AI quota: Groq is replaced by backend/tests/fake_groq.py. Start it with
+#   docker compose -f docker-compose.yml -f docker-compose.browser-test.yml up -d --build --wait api worker
+name: caace-browser-test
+
+x-env: &env
+  GROQ_API_KEY: not-a-real-key
+  GROQ_BASE_URL: http://groq:8000
+  LLM_MODEL: test/model
+
+services:
+  api:
+    environment: *env
+    ports: !override ["127.0.0.1:8101:8000"]
+  worker:
+    environment: *env
+    depends_on:
+      groq: { condition: service_started }
+  groq:
+    build: ./backend
+    command: python tests/fake_groq.py
+  db:
+    volumes: !reset []
+    tmpfs: /var/lib/postgresql/data

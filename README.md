@@ -10,19 +10,33 @@ CAACE helps an analyst check Indian corporate-action filings such as buybacks an
 4. **A person decides**: they can correct any value, and nothing is final until they approve it.
 
 > [!IMPORTANT]
-> CAACE is being rebuilt, and only the foundation and the buyback calculator work today. The table shows what exists. Nothing here is investment or tax advice.
+> CAACE is being rebuilt, and only the buyback calculator and reading buyback letters work today. The table shows what exists. Nothing here is investment or tax advice.
 
 | Phase | What it adds | State |
 |---|---|---|
 | 1 | App shell, database, worker, health checks, tests | Built |
 | 2 | Buyback maths, tax by date, SEBI rules, calculator page | Built |
-| 3 | PDF upload and extraction with verified sources | Next |
-| 4 | Review, correct, approve, history, logins | Planned |
+| 3 | PDF upload and extraction with verified sources | Built |
+| 4 | Review, correct, approve, history, logins | Next |
 | 5 | Finished interface | Planned |
 | 6 | Other event types and published accuracy results | Planned |
 | 7 | Public demo | Planned |
 
 The earlier version is in the git history, up to commit `104fb5a`.
+
+## Reading a filing
+
+Open **Filings** and upload the letter of offer of a tender-offer buyback. CAACE reads it in the background, finds 14 terms (price, size, dates, entitlement ratios and whether the promoters take part), and marks each one on its page of the PDF. A long letter takes a few minutes on Groq's free plan.
+
+Each term has one of three states:
+
+- **Verified:** the quote is in the PDF word for word, it says what the value is, and the value was read from the PDF's own text.
+- **Needs check:** the AI gave an answer, but the quote doesn't prove it. The reason is shown.
+- **Not found:** the AI found nothing. No value is made up.
+
+A filing uses three AI calls. Replies are saved, so trying again after a failure repeats no finished call. Scanned PDFs aren't supported yet.
+
+**How well it works:** `backend/accuracy` holds the hand-read answers for five real letters (Infosys, Go Fashion, Nureca, Shardul Securities and SIS). On 28 December 2026, 67 of 70 terms were right and Verified, 3 needed a check, and none was wrong but Verified. The search and the prompts were tuned on these same five, so expect less on other letters. To measure it again with your own key: `python backend/accuracy/check.py`.
 
 ## The buyback calculator
 
@@ -57,7 +71,8 @@ React app ──► FastAPI ──► Postgres (data and job queue)
 
 | Folder | Contents |
 |---|---|
-| `backend/caace` | API, worker, settings, AI interface |
+| `backend/caace` | API, worker, PDF reading, search, AI interface, quote check, maths and rules |
+| `backend/accuracy` | Hand-read answers for real filings, and the script that compares |
 | `backend/migrations` | Database changes, applied in order at startup |
 | `frontend/src` | React app |
 
@@ -77,7 +92,11 @@ npm ci
 npm run dev
 ```
 
-Checks: `npm run lint`, then `npm run test:browser`, which needs the Docker stack running too. Run `npx playwright install chromium` once first.
+Checks: `npm run lint`, then `npm run test:browser`. Run `npx playwright install chromium` once first. The browser tests use a second Docker stack with its own empty database and a fake AI, so they never touch your filings or your Groq limit. Start it from the main folder:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.browser-test.yml up -d --build --wait api worker
+```
 
 **Changing Python dependencies:** edit `requirements.in`, then regenerate the pinned files from `backend/`:
 

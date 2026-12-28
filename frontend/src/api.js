@@ -1,8 +1,12 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isWorking } from './filingStatus'
 
 const UNREACHABLE = "CAACE's server isn't responding."
 
-/** Errors have a message for the user. `fields` is set when single inputs were refused. */
+/**
+ * Errors have a message for the user. `fields` is set when single inputs were refused, and
+ * `filingId` when an uploaded file is already stored.
+ */
 async function request(path, options) {
   let response
   try {
@@ -23,6 +27,9 @@ async function request(path, options) {
     )
     throw error
   }
+  if (body?.detail?.message) {
+    throw Object.assign(new Error(body.detail.message), { filingId: body.detail.filing_id })
+  }
   throw new Error(typeof body?.detail === 'string' ? body.detail : UNREACHABLE)
 }
 
@@ -39,7 +46,39 @@ export const useFilings = () =>
   useQuery({
     queryKey: ['filings'],
     queryFn: ({ signal }) => request('/filings', { signal }),
+    refetchInterval: ({ state }) => state.data?.some(isWorking) && 2000,
   })
+
+/** The fields of `FilingDetails` in backend/caace/api.py. */
+export const useFiling = (id) =>
+  useQuery({
+    queryKey: ['filings', id],
+    queryFn: ({ signal }) => request(`/filings/${id}`, { signal }),
+    refetchInterval: ({ state }) => state.data && isWorking(state.data) && 2000,
+  })
+
+/** Takes a File and returns { id }. */
+export function useUpload() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (file) => {
+      const body = new FormData()
+      body.append('file', file)
+      return request('/filings', { method: 'POST', body })
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ['filings'] }),
+  })
+}
+
+export function useRetry(id) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => request(`/filings/${id}/retry`, { method: 'POST' }),
+    onSettled: () => client.invalidateQueries({ queryKey: ['filings'] }),
+  })
+}
+
+export const pageImage = (id, number) => `/api/filings/${id}/pages/${number}`
 
 /** Takes `BuybackInput` and returns `BuybackResult`, both in backend/caace/buyback.py. */
 export const useBuyback = (input) =>

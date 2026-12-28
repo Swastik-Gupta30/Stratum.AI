@@ -1,9 +1,12 @@
+import { Link } from 'react-router'
 import { useFilings } from '../api'
 import { LoadError } from '../components/LoadError'
+import { statusNames } from '../filingStatus'
+import { Upload } from './filings/Upload'
 
 const date = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
-/** "IN_REVIEW" becomes "In review" */
+/** "OPEN_OFFER" becomes "Open offer" */
 const words = (code) => code.charAt(0) + code.slice(1).toLowerCase().replaceAll('_', ' ')
 
 export function Filings() {
@@ -12,6 +15,7 @@ export function Filings() {
     <>
       <title>Filings · CAACE</title>
       <h1 className="mb-6 text-3xl font-bold tracking-tight">Filings</h1>
+      <Upload />
       <Content {...filings} />
     </>
   )
@@ -25,8 +29,8 @@ function Content({ data, error, refetch }) {
       <div className="rounded-lg border border-line bg-panel px-6 py-14 text-center">
         <p className="text-lg font-semibold">No filings yet</p>
         <p className="mx-auto mt-1 max-w-md text-muted">
-          Filings will be listed here with their company, type and progress. Uploading isn't
-          available in this version yet.
+          Upload a letter of offer above. CAACE finds its price, dates and ratios, and shows you
+          where each one is in the PDF.
         </p>
       </div>
     )
@@ -45,11 +49,18 @@ function Content({ data, error, refetch }) {
         </thead>
         <tbody>
           {data.map((filing) => (
-            <tr key={filing.id} className="border-t border-line align-top">
-              <td className="px-4 py-3 font-semibold">{filing.company_name ?? filing.filename}</td>
+            <tr key={filing.id} className="border-t border-line align-baseline">
+              <td className="min-w-40 px-4 py-1 font-semibold">
+                <Link
+                  to={`/filings/${filing.id}`}
+                  className="flex min-h-11 items-center underline underline-offset-4 wrap-anywhere"
+                >
+                  {filing.company_name ?? filing.filename}
+                </Link>
+              </td>
               <td className="px-4 py-3">{words(filing.event_type)}</td>
               <td className="px-4 py-3">
-                {words(filing.status)}
+                {statusNames[filing.status]}
                 {filing.failure_reason && (
                   <span className="block text-sm text-bad">{filing.failure_reason}</span>
                 )}

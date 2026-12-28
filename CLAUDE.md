@@ -23,7 +23,13 @@ docker compose run --rm test pytest tests/test_ai.py -k name   # one test
 docker compose exec db psql -U caace   # database shell
 ```
 
-From `frontend/`: `npm run dev` (:5173, proxies `/api` to :8100), `npm run lint`, `npm run build`, `npm run test:browser` (the calculator tests use the real API on :8100).
+From `frontend/`: `npm run dev` (:5173, proxies `/api` to :8100), `npm run lint`, `npm run build`, `npm run test:browser`. The browser tests need the stack with the fake AI (:8101, own database):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.browser-test.yml up -d --build --wait api worker
+```
+
+`python backend/accuracy/check.py` reads five real filings through the running app on :8100 and compares them with hand-read answers. It uses real AI quota: 3 calls a filing, 100 a day on the free plan.
 
 The backend runs in Docker only: async psycopg doesn't support the default Windows event loop.
 
@@ -31,7 +37,13 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 
 - `backend/caace/config.py`: settings. A missing one stops startup with a readable message.
 - `backend/caace/ai.py`: the only module that calls the AI provider. Failures raise `AIError` with a message for the user.
-- `backend/caace/jobs.py`: Procrastinate app. Jobs are queued in Postgres.
+- `backend/caace/jobs.py`: Procrastinate app. Jobs are queued in Postgres, in the same transaction as the filing.
+- `backend/caace/filings.py`: stores an upload and reads it step by step: pages, passages, AI answers, quote check.
+- `backend/caace/fields.py`: the one list of terms. Search, AI, quote check, API and site all use it.
+- `backend/caace/pdf.py`: upload checks, text with word positions, page images, passages.
+- `backend/caace/search.py`: picks passages by keyword and by meaning.
+- `backend/caace/extract.py`: the prompt. One AI call per group of fields.
+- `backend/caace/verify.py`: the quote check. Only this module may decide that a term is Verified.
 - `backend/caace/buyback.py`: tender-or-sell calculation. `BuybackInput` and `BuybackResult` are the API contract.
 - `backend/caace/tax.py`: tax rules by date. A change in the law is a new entry, never an edit to an old one.
 - `backend/caace/rules.py`: SEBI checks: pass, fail or not checked, always with a reason.
@@ -41,6 +53,7 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `backend/caace/api.py`: FastAPI routes, all under `/api`.
 - `backend/migrations/versions/`: Alembic migrations in plain SQL. There is no ORM. Never edit one that has been merged; add a new one.
 - `backend/tests/conftest.py`: creates a temporary database per run and fakes Groq at the HTTP level. Tests never call Groq.
+- `backend/tests/files/letter.html`: a made-up letter of offer. After changing it, run `node tests/make-letter.js` in `frontend/` and update `backend/tests/fake_groq.py`.
 - `frontend/src/api.js`: every API call. The frontend is plain JavaScript, so nothing checks these fields against the Pydantic models except the browser tests.
 - `frontend/src/index.css`: colour tokens for light and dark.
 

@@ -1,0 +1,102 @@
+{
+  "infosys-2025": {
+    "url": "https://nsearchives.nseindia.com/corporate/Infosys_18112025182523_SE_letter_LoF_18112025.pdf",
+    "sha256": "079725672101683d7332c246f50dc626485528fa0a41628e2908a2d3a16446b8",
+    "terms": {
+      "company_name": "Infosys Limited",
+      "offer_price": "1800",
+      "max_shares": "100000000",
+      "offer_size": "180000000000",
+      "size_percent": "24.31",
+      "record_date": "2025-11-14",
+      "letter_date": "2025-11-18",
+      "open_date": "2025-11-20",
+      "close_date": "2025-11-26",
+      "payment_date": "2025-12-03",
+      "small_ratio": "2/11",
+      "general_ratio": "17/706",
+      "record_price": "1502.8",
+      "promoters_participate": "no"
+    }
+  },
+  "gocolors-2026": {
+    "url": "https://nsearchives.nseindia.com/corporate/GOCOLORS_11022026174907_LetterofofferBuybackFinalUpload.pdf",
+    "sha256": "e0320811b6ac3183cc13c10665f245ed0b248071d89e5fc10b3581a323f8ab11",
+    "terms": {
+      "company_name": "Go Fashion (India) Ltd",
+      "offer_price": "460",
+      "max_shares": "1413000",
+      "offer_size": "649980000",
+      "size_percent": "9.44",
+      "record_date": "2026-02-09",
+      "letter_date": "2026-02-11",
+      "open_date": "2026-02-13",
+      "close_date": "2026-02-20",
+      "payment_date": "2026-02-27",
+      "small_ratio": "5/51",
+      "general_ratio": "9/175",
+      "record_price": "367.55",
+      "promoters_participate": "no"
+    }
+  },
+  "nureca-2025": {
+    "url": "https://bsmedia.business-standard.com/_media/bs/data/announcements/bse/16122025/C7BED08D-764E-4877-B0C7-841846F6CFD7-192841.pdf",
+    "sha256": "32a4f4e90b55645b801779ce0ccb99d7cdc827612a65e669f4ca0a5b05e9a911",
+    "terms": {
+      "company_name": "Nureca Limited",
+      "offer_price": "330",
+      "max_shares": "580000",
+      "offer_size": "191400000",
+      "size_percent": "9.88",
+      "record_date": "2025-12-12",
+      "letter_date": "2025-12-16",
+      "open_date": "2025-12-18",
+      "close_date": "2025-12-24",
+      "payment_date": "2026-01-01",
+      "small_ratio": "126/761",
+      "general_ratio": "126/761",
+      "record_price": "297.45",
+      "promoters_participate": "no"
+    }
+  },
+  "shardul-2026": {
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Shardul%20Securities%20Limited-LOF_p.pdf",
+    "sha256": "ccd95f17268b437d25b379538663d0127e9eaff9694406e995d75758000a0a5a",
+    "terms": {
+      "company_name": "Shardul Securities Limited",
+      "offer_price": "60",
+      "max_shares": "19200000",
+      "offer_size": "1152000000",
+      "size_percent": "24.92",
+      "record_date": "2026-10-08",
+      "letter_date": "2026-10-12",
+      "open_date": "2026-10-14",
+      "close_date": "2026-10-21",
+      "payment_date": "2026-10-28",
+      "small_ratio": "16/17",
+      "general_ratio": "6/31",
+      "record_price": "57.02",
+      "promoters_participate": "yes"
+    }
+  },
+  "sis-2025": {
+    "url": "https://bsmedia.business-standard.com/_media/bs/data/announcements/bse/10062025/ff1238b7-94cd-4cd1-8f92-8e6ea5932da8.pdf",
+    "sha256": "dec4400d997d7c2aaf1d8a4166b912f461dd78dca36fd257e00ea781ec807f6a",
+    "terms": {
+      "company_name": "SIS Limited",
+      "offer_price": "404",
+      "max_shares": "3712871",
+      "offer_size": "1500000000",
+      "size_percent": "15.19",
+      "record_date": "2025-06-06",
+      "letter_date": "2025-06-09",
+      "open_date": "2025-06-12",
+      "close_date": "2025-06-18",
+      "payment_date": "2025-06-25",
+      "small_ratio": "117/535",
+      "general_ratio": "1/45",
+      "record_price": "369.95",
+      "promoters_participate": "yes"
+    }
+  }
+}

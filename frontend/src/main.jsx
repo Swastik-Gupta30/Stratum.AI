@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import './index.css'
 import { Calculator } from './pages/Calculator'
+import { Filing } from './pages/Filing'
 import { Filings } from './pages/Filings'
 import { NotFound } from './pages/NotFound'
 import { SystemStatus } from './pages/SystemStatus'
@@ -15,6 +16,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/filings" replace /> },
       { path: 'filings', element: <Filings /> },
+      { path: 'filings/:id', element: <Filing /> },
       { path: 'calculator', element: <Calculator /> },
       { path: 'status', element: <SystemStatus /> },
       { path: '*', element: <NotFound /> },

@@ -1,19 +1,26 @@
 """The only place that talks to the AI provider.
 
 Every failure raises AIError with a message a user can act on. Nothing here ever
-returns a placeholder value in place of an answer.
+returns a placeholder value in place of an answer. Good replies are saved, so asking the
+same question again costs nothing.
 """
 
+import hashlib
 import json
 from functools import lru_cache
-from typing import TypeVar
+from typing import Any, TypeVar
 
 import groq
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
 from pydantic import BaseModel, ValidationError
 
 from caace.config import get_settings
 
 Answer = TypeVar("Answer", bound=BaseModel)
+
+# Groq counts this towards the limit per minute, so it is as small as the answers allow.
+MAX_ANSWER_TOKENS = 2500
 
 
 class AIError(Exception):
@@ -23,7 +30,10 @@ class AIError(Exception):
 @lru_cache
 def _client() -> groq.AsyncGroq:
     return groq.AsyncGroq(
-        api_key=get_settings().groq_api_key.get_secret_value(), timeout=60, max_retries=2
+        api_key=get_settings().groq_api_key.get_secret_value(),
+        timeout=60,
+        # When the limit per minute is reached, the client waits as long as Groq asks, up to 60 s.
+        max_retries=4,
     )
 
 
@@ -59,30 +69,60 @@ async def check_model() -> None:
         raise AIError(_no_such_model())
 
 
-async def ask(system: str, user: str, answer: type[Answer]) -> Answer:
+async def ask(
+    connection: AsyncConnection[DictRow], system: str, user: str, answer: type[Answer]
+) -> Answer:
     """Ask one question and get back a validated `answer` object.
 
     Strict mode needs every field of `answer` to be required and
     `model_config = ConfigDict(extra="forbid")`.
     """
+    model = get_settings().llm_model
+    question: dict[str, Any] = {
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+                "name": answer.__name__,
+                "strict": True,
+                "schema": answer.model_json_schema(),
+            },
+        },
+    }
+    key = hashlib.sha256(json.dumps([model, question], sort_keys=True).encode()).hexdigest()
+    cursor = await connection.execute("SELECT reply FROM ai_replies WHERE key = %s", [key])
+    if saved := await cursor.fetchone():
+        return _validate(saved["reply"], answer)
+
     try:
         reply = await _client().chat.completions.create(
-            model=get_settings().llm_model,
+            model=model,
             temperature=0,
-            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-            response_format={
-                "type": "json_schema",
-                "json_schema": {
-                    "name": answer.__name__,
-                    "strict": True,
-                    "schema": answer.model_json_schema(),
-                },
-            },
+            reasoning_effort="low",
+            max_completion_tokens=MAX_ANSWER_TOKENS,
+            **question,
         )
     except groq.GroqError as error:
         raise AIError(_explain(error)) from error
 
+    text = (reply.choices[0].message.content if reply.choices else None) or ""
+    valid = _validate(text, answer)
+    await connection.execute(
+        """INSERT INTO ai_replies (key, model, reply, prompt_tokens, completion_tokens)
+           VALUES (%s, %s, %s, %s, %s) ON CONFLICT (key) DO NOTHING""",
+        [
+            key,
+            model,
+            text,
+            reply.usage.prompt_tokens if reply.usage else 0,
+            reply.usage.completion_tokens if reply.usage else 0,
+        ],
+    )
+    return valid
+
+
+def _validate(text: str, answer: type[Answer]) -> Answer:
     try:
-        return answer.model_validate(json.loads(reply.choices[0].message.content or ""))
-    except (IndexError, ValueError, ValidationError) as error:
+        return answer.model_validate(json.loads(text))
+    except (ValueError, ValidationError) as error:
         raise AIError("The AI's answer didn't have the expected format.") from error

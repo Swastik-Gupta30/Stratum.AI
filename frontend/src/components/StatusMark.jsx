@@ -1,10 +1,11 @@
 const looks = {
   true: { label: 'Working', color: 'text-good', path: 'M6 10.5l2.7 2.7L14 7.5' },
   false: { label: 'Problem', color: 'text-bad', path: 'M7 7l6 6M13 7l-6 6' },
+  check: { label: 'Needs check', color: 'text-check', path: 'M10 5.5v5.5M10 14.2v.01' },
   null: { label: 'Unknown', color: 'text-muted', path: 'M6 10h8' },
 }
 
-/** A tick, a cross, or a dash when `ok` is null. Differs in shape as well as colour. */
+/** `ok`: true is a tick, false a cross, "check" an exclamation mark and null a dash. Differs in shape as well as colour. */
 export function StatusMark({ ok, label }) {
   const look = looks[ok]
   return (

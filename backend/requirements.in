@@ -1,7 +1,11 @@
 alembic
 fastapi
+fastembed
 groq
+pdfplumber
 procrastinate
 psycopg[binary,pool]
 pydantic-settings
+pypdfium2
+python-multipart
 uvicorn

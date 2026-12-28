@@ -48,3 +48,6 @@ project_summary.md
 PROJECT_DEEP_DIVE.md
 PROJECT_KNOWLEDGE.md
 linkedin-project-description.md
+
+# Real filings used by the accuracy check. Downloaded, never committed.
+samples/

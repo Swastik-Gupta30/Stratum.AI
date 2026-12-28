@@ -1,12 +1,13 @@
 import os
 import subprocess
 import uuid
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from pathlib import Path
 
 import httpx
 import psycopg
 import pytest
+from psycopg.rows import dict_row
 
 from caace import ai, status
 from caace.config import get_settings
@@ -37,20 +38,32 @@ def database() -> Iterator[str]:
 def db(database: str) -> Iterator[psycopg.Connection]:
     with psycopg.connect(database, autocommit=True) as connection:
         yield connection
-        connection.execute("TRUNCATE filings")
+        connection.execute("TRUNCATE filings, ai_replies, procrastinate_jobs CASCADE")
         connection.execute("DELETE FROM procrastinate_workers")
 
 
 @pytest.fixture
-def groq_replies(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[httpx.Response | Exception]]:
-    """Fake Groq at the network level. Fill the list with replies, in order."""
-    replies: list[httpx.Response | Exception] = []
+async def connection(db: psycopg.Connection) -> AsyncIterator[psycopg.AsyncConnection]:
+    """What a background job gets. Tables are emptied afterwards."""
+    async with await psycopg.AsyncConnection.connect(
+        os.environ["DATABASE_URL"], autocommit=True, row_factory=dict_row
+    ) as connection:
+        yield connection
 
-    def send(_: httpx.Request) -> httpx.Response:
+
+Reply = httpx.Response | Exception | Callable[[httpx.Request], httpx.Response]
+
+
+@pytest.fixture
+def groq_replies(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[Reply]]:
+    """Fake Groq at the network level. Fill the list with replies, in order."""
+    replies: list[Reply] = []
+
+    def send(request: httpx.Request) -> httpx.Response:
         reply = replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
-        return reply
+        return reply(request) if callable(reply) else reply
 
     client = ai.groq.AsyncGroq(
         api_key="test-key",

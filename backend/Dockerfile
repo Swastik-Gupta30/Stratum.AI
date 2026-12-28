@@ -3,6 +3,10 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir --root-user-action=ignore -r requirements.txt
+# The model that compares meanings is part of the image, so nothing is downloaded at run time.
+ENV FASTEMBED_CACHE_PATH=/models
+RUN python -c "from fastembed import TextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5')" && chmod -R a+rX /models
+ENV HF_HUB_OFFLINE=1
 
 # Adds the test tools. Used by `docker compose run --rm test`.
 FROM base AS test

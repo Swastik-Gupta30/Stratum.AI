@@ -22,7 +22,8 @@ def add_worker(db, heartbeat_age: str) -> None:
 
 
 def add_filing(db, digit: str, **values) -> None:
-    row = {"filename": "f.pdf", "sha256": digit * 64, "event_type": "BUYBACK", **values}
+    row = {"filename": "f.pdf", "sha256": digit * 64, "event_type": "BUYBACK", "page_count": 1}
+    row |= values
     db.execute(
         f"INSERT INTO filings ({', '.join(row)}) VALUES ({', '.join(['%s'] * len(row))})",
         list(row.values()),
@@ -88,6 +89,7 @@ async def test_filings_are_listed_newest_first(api, db):
         {"sha256": "xyz"},
         {"status": "FAILED"},  # no reason given
         {"failure_reason": "but it didn't fail"},
+        {"page_count": 0},
     ],
 )
 def test_database_rejects_impossible_filings(db, bad):
