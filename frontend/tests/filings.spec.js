@@ -1,5 +1,6 @@
 // These use the real API, worker and database, with a fake AI. See docker-compose.browser-test.yml.
 import { expect, test } from '@playwright/test'
+import { signIn } from './accounts.js'
 import { letterPdf, printPdf } from './letter.js'
 
 test.setTimeout(120_000)
@@ -7,6 +8,8 @@ const reading = { timeout: 90_000 } // the worker reads one filing at a time
 
 /** The server keeps earlier files, so every run needs its own company. */
 const unique = (kind, { project }) => `${project.name}${Date.now()} ${kind} Limited`
+
+test.beforeEach(({ page }) => signIn(page, 'analyst'))
 
 async function upload(page, buffer, name = 'letter.pdf') {
   await page.goto('/filings')
@@ -17,6 +20,8 @@ async function upload(page, buffer, name = 'letter.pdf') {
 
 const term = (page, label) => 
   page.getByRole('listitem').filter({ has: page.getByText(label, { exact: true }) })
+
+const openTerm = (page, label) => term(page, label).getByRole('button', { name: label }).first().click()
 
 test('reads an uploaded filing and shows where each term is', async ({ page, browser }, info) => {
   const company = unique('Looms', info)
@@ -44,7 +49,7 @@ test('reads an uploaded filing and shows where each term is', async ({ page, bro
     await expect(term(page, label)).toContainText('Verified')
   }
 
-  await term(page, 'Offer opens').getByRole('button').click()
+  await openTerm(page, 'Offer opens')
   const picture = page.getByRole('img', { name: 'Page 2 of letter.pdf' })
   const mark = page.getByRole('img', { name: 'Marked: March 15, 2027' })
   await expect(picture).toBeInViewport()
@@ -70,7 +75,7 @@ test('reads an uploaded filing and shows where each term is', async ({ page, bro
   await page.getByRole('textbox', { name: 'Page' }).fill('99')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('img', { name: 'Page 3 of letter.pdf' })).toBeVisible()
-  await term(page, 'Offer opens').getByRole('button').click()
+  await openTerm(page, 'Offer opens')
   await expect(mark).toBeInViewport()
   await page.getByRole('button', { name: 'Zoom in' }).click()
   await expect(mark).toBeInViewport({ ratio: 1 })
@@ -83,7 +88,7 @@ test('a made-up quote needs a check and is never shown as verified', async ({ pa
   await expect(wrong).toContainText("The AI's quote isn't in the filing.")
   await expect(wrong).toContainText('The AI wrote: “represents 9.27%')
   await expect(wrong).not.toContainText('Verified')
-  await expect(wrong.getByRole('button')).toHaveCount(0)
+  await expect(wrong.getByRole('button')).toHaveText(['Edit']) // there is no page to open
 
   const missing = term(page, 'Price on the record date')
   await expect(missing).toContainText('Not found')
@@ -130,8 +135,10 @@ test('a filing fits a small screen', async ({ page, browser }, info) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await upload(page, await letterPdf(browser, unique('Looms', info)))
   await expect(page.getByText('12 verified')).toBeVisible(reading)
-  await term(page, 'Payment date').getByRole('button').click()
+  await openTerm(page, 'Payment date')
   await expect(page.getByRole('img', { name: 'Marked: March 30, 2027' })).toBeInViewport()
+  await page.getByRole('link', { name: 'Back to terms' }).click()
+  await expect(page.getByText('12 verified')).toBeInViewport()
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )

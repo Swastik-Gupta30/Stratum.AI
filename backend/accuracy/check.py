@@ -4,12 +4,17 @@ were read from the PDFs by hand.
     docker compose up -d
     python backend/accuracy/check.py
 
+It asks for an account with the Analyst role, or takes CAACE_USER and CAACE_PASSWORD.
+
 It uses the real AI, so it needs a working GROQ_API_KEY. Filings that were already read are
 compared again without new AI calls. The PDFs are downloaded to samples/, which git ignores.
 """
 
+import getpass
 import hashlib
+import http.cookiejar
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -20,6 +25,25 @@ from pathlib import Path
 API = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8100"
 FILINGS = json.loads((Path(__file__).parent / "filings.json").read_text(encoding="utf-8"))
 SAMPLES = Path(__file__).parents[2] / "samples"
+caace = urllib.request.build_opener(  # keeps the session cookie, and only for CAACE
+    urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+)
+
+
+def sign_in() -> None:
+    given = {
+        "username": os.environ.get("CAACE_USER") or input("Username: "),
+        "password": os.environ.get("CAACE_PASSWORD") or getpass.getpass(),
+    }
+    request = urllib.request.Request(
+        f"{API}/api/session",
+        data=json.dumps(given).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        caace.open(request)
+    except urllib.error.HTTPError as error:
+        sys.exit(json.load(error)["detail"])
 
 
 def get_pdf(name: str, url: str, sha256: str) -> bytes:
@@ -46,7 +70,7 @@ def upload(name: str, content: bytes) -> str:
         headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
     )
     try:
-        return json.load(urllib.request.urlopen(request))["id"]
+        return json.load(caace.open(request))["id"]
     except urllib.error.HTTPError as error:
         if error.code != 409:
             raise
@@ -55,13 +79,14 @@ def upload(name: str, content: bytes) -> str:
 
 def wait_for(filing_id: str) -> dict:
     while True:
-        filing = json.load(urllib.request.urlopen(f"{API}/api/filings/{filing_id}"))
+        filing = json.load(caace.open(f"{API}/api/filings/{filing_id}"))
         if filing["status"] not in ("QUEUED", "PARSING", "EXTRACTING", "CHECKING"):
             return filing
         time.sleep(2)
 
 
 def main() -> None:
+    sign_in()
     ids = {
         name: upload(name, get_pdf(name, given["url"], given["sha256"]))
         for name, given in FILINGS.items()

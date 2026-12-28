@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import './index.css'
+import { SignedIn } from './components/SignedIn'
 import { Calculator } from './pages/Calculator'
 import { Filing } from './pages/Filing'
 import { Filings } from './pages/Filings'
@@ -15,8 +16,13 @@ const router = createBrowserRouter([
     element: <Shell />,
     children: [
       { index: true, element: <Navigate to="/filings" replace /> },
-      { path: 'filings', element: <Filings /> },
-      { path: 'filings/:id', element: <Filing /> },
+      {
+        element: <SignedIn />,
+        children: [
+          { path: 'filings', element: <Filings /> },
+          { path: 'filings/:id', element: <Filing /> },
+        ],
+      },
       { path: 'calculator', element: <Calculator /> },
       { path: 'status', element: <SystemStatus /> },
       { path: '*', element: <NotFound /> },
@@ -24,7 +30,21 @@ const router = createBrowserRouter([
   },
 ])
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
+// When a session has ended, the next answer from the server is 401: show the sign-in form.
+function onError(error) {
+  if (error.status === 401) {
+    queryClient.setQueryData(['session'], { user: null, accounts_exist: true })
+  }
+}
+
+const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError }),
+  mutationCache: new MutationCache({ onError }),
+  defaultOptions: {
+    // Asking again only helps if the server was unreachable or broke.
+    queries: { retry: (failures, error) => failures < 1 && !(error.status < 500) },
+  },
+})
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

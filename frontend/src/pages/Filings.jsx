@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { useFilings } from '../api'
+import { useFilings, useMay } from '../api'
 import { LoadError } from '../components/LoadError'
 import { statusNames } from '../filingStatus'
 import { Upload } from './filings/Upload'
@@ -11,11 +11,12 @@ const words = (code) => code.charAt(0) + code.slice(1).toLowerCase().replaceAll(
 
 export function Filings() {
   const filings = useFilings()
+  const mayUpload = useMay('ANALYST')
   return (
     <>
       <title>Filings · CAACE</title>
       <h1 className="mb-6 text-3xl font-bold tracking-tight">Filings</h1>
-      <Upload />
+      {mayUpload && <Upload />}
       <Content {...filings} />
     </>
   )
@@ -29,8 +30,8 @@ function Content({ data, error, refetch }) {
       <div className="rounded-lg border border-line bg-panel px-6 py-14 text-center">
         <p className="text-lg font-semibold">No filings yet</p>
         <p className="mx-auto mt-1 max-w-md text-muted">
-          Upload a letter of offer above. CAACE finds its price, dates and ratios, and shows you
-          where each one is in the PDF.
+          Once someone uploads a letter of offer, CAACE finds its price, dates and ratios, and
+          shows you where each one is in the PDF.
         </p>
       </div>
     )

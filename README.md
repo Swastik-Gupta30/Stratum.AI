@@ -10,15 +10,15 @@ CAACE helps an analyst check Indian corporate-action filings such as buybacks an
 4. **A person decides**: they can correct any value, and nothing is final until they approve it.
 
 > [!IMPORTANT]
-> CAACE is being rebuilt, and only the buyback calculator and reading buyback letters work today. The table shows what exists. Nothing here is investment or tax advice.
+> CAACE is being rebuilt, and only tender-offer buybacks work today, from the PDF to the approved report. The table shows what exists. Nothing here is investment or tax advice.
 
 | Phase | What it adds | State |
 |---|---|---|
 | 1 | App shell, database, worker, health checks, tests | Built |
 | 2 | Buyback maths, tax by date, SEBI rules, calculator page | Built |
 | 3 | PDF upload and extraction with verified sources | Built |
-| 4 | Review, correct, approve, history, logins | Next |
-| 5 | Finished interface | Planned |
+| 4 | Review, correct, approve, history, logins | Built |
+| 5 | Finished interface | Next |
 | 6 | Other event types and published accuracy results | Planned |
 | 7 | Public demo | Planned |
 
@@ -34,9 +34,40 @@ Each term has one of three states:
 - **Needs check:** the AI gave an answer, but the quote doesn't prove it. The reason is shown.
 - **Not found:** the AI found nothing. No value is made up.
 
-A filing uses three AI calls. Replies are saved, so trying again after a failure repeats no finished call. Scanned PDFs aren't supported yet.
+Reading a filing uses three AI calls. Replies are saved, so trying again after a failure repeats no finished call. Scanned PDFs aren't supported yet.
 
 **How well it works:** `backend/accuracy` holds the hand-read answers for five real letters (Infosys, Go Fashion, Nureca, Shardul Securities and SIS). On 28 December 2026, 67 of 70 terms were right and Verified, 3 needed a check, and none was wrong but Verified. The search and the prompts were tuned on these same five, so expect less on other letters. To measure it again with your own key: `python backend/accuracy/check.py`.
+
+## Reviewing a filing
+
+A filing that was read has four tabs next to its PDF:
+
+- **Terms:** the 14 terms. **Edit** corrects one and shows at once what that changes. Every correction needs a reason.
+- **Outcome:** tendering against selling, after tax, for an investor you can change. Only values with proof in the PDF, or set by a person, enter the maths.
+- **Checks:** the SEBI rules, each with its result, reason and source.
+- **History:** who did what, when and why. The database refuses to change or delete these lines.
+
+An approver then approves or rejects the filing. Approving needs every "Needs check" term to be settled first. It fixes the values, and CAACE writes the report. One more AI call words the summary, but the AI never writes a number: it writes codes such as `[offer_price]`, and code puts the approved values there. If the AI adds a number of its own or can't be reached, a summary put together by code is used, and the report says so.
+
+If two people work on the same filing, nobody can overwrite or approve something they haven't seen. If the worker is killed, its job starts again by itself and carries on where it stopped.
+
+## Accounts
+
+There is no sign-up page. Create accounts in a terminal, in the main folder:
+
+```bash
+docker compose exec api python -m caace.users add priya "Priya Shah" approver
+```
+
+It asks for a password. The other commands are `password`, `role`, `disable` and `enable`.
+
+| Role | May |
+|---|---|
+| Viewer | Read everything |
+| Analyst | Also upload, correct and write notes |
+| Approver | Also approve and reject |
+
+The calculator and the status page need no account.
 
 ## The buyback calculator
 
@@ -55,7 +86,13 @@ You need [Docker](https://docs.docker.com/get-started/get-docker/) and a free [G
    docker compose up --build
    ```
 
-3. Open <http://localhost:3000>. The System status page should show three ticks.
+3. Create your account, in a second terminal. It asks for a password:
+
+   ```bash
+   docker compose exec api python -m caace.users add yourname "Your Name" approver
+   ```
+
+4. Open <http://localhost:3000> and sign in. The System status page should show three ticks.
 
 The database is created and updated automatically. If a port is taken, change `WEB_PORT` or `API_PORT` in `.env`.
 
@@ -71,7 +108,7 @@ React app ──► FastAPI ──► Postgres (data and job queue)
 
 | Folder | Contents |
 |---|---|
-| `backend/caace` | API, worker, PDF reading, search, AI interface, quote check, maths and rules |
+| `backend/caace` | API, worker, PDF reading, search, AI interface, quote check, maths, rules, review and accounts |
 | `backend/accuracy` | Hand-read answers for real filings, and the script that compares |
 | `backend/migrations` | Database changes, applied in order at startup |
 | `frontend/src` | React app |

@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router'
-import { useStatus } from './api'
+import { useSession, useSignOut, useStatus } from './api'
 import { StatusMark } from './components/StatusMark'
 import { serviceNames } from './serviceNames'
 
@@ -39,6 +39,7 @@ export function Shell() {
             System status
           </NavLink>
         </nav>
+        <Account />
       </header>
 
       <div className="min-w-0 flex-1">
@@ -63,6 +64,30 @@ export function Shell() {
           <Outlet />
         </main>
       </div>
+    </div>
+  )
+}
+
+const roleNames = { VIEWER: 'Viewer', ANALYST: 'Analyst', APPROVER: 'Approver' }
+
+function Account() {
+  const user = useSession().data?.user
+  const signOut = useSignOut()
+  if (!user) return null
+  return (
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 md:border-t md:border-white/15 md:px-3 md:pt-3">
+      <p className="min-w-0 text-sm wrap-anywhere">
+        <span className="font-semibold">{user.name}</span>
+        <span className="text-white/75 md:block"> {roleNames[user.role]}</span>
+      </p>
+      <button
+        type="button"
+        disabled={signOut.isPending}
+        onClick={() => signOut.mutate()}
+        className="min-h-11 cursor-pointer text-sm underline underline-offset-4"
+      >
+        Sign out
+      </button>
     </div>
   )
 }

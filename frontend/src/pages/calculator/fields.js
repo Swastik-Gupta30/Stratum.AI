@@ -72,6 +72,9 @@ export const sections = [
   },
 ]
 
+/** What depends on the investor and not on the offer. */
+export const investorSection = sections[0]
+
 const inputs = sections
   .flatMap((section) => section.fields)
   .flatMap((field) => (field.kind === 'ratio' ? [field.buys, field.per] : [field]))

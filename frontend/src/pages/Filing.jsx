@@ -1,31 +1,71 @@
-import { useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { useFiling, useRetry } from '../api'
+import { useMemo, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { useFiling, useMay, useOutcome, useRetry } from '../api'
 import { LoadError } from '../components/LoadError'
+import { button } from '../components/looks'
 import { isWorking, statusNames } from '../filingStatus'
+import { useSettled } from '../useSettled'
+import { empty, investorSection, toRequest } from './calculator/fields'
+import { Checks } from './calculator/Details'
+import { Decision } from './filing/Decision'
+import { History } from './filing/History'
+import { Outcome } from './filing/Outcome'
 import { PageViewer } from './filing/PageViewer'
+import { Report } from './filing/Report'
 import { Steps } from './filing/Steps'
 import { Terms } from './filing/Terms'
 
+const viewNames = {
+  report: 'Report',
+  terms: 'Terms',
+  outcome: 'Outcome',
+  checks: 'Checks',
+  history: 'History',
+}
+
+function viewsOf(filing) {
+  if (filing.groups.length === 0) return []
+  if (filing.status === 'COMPLETED') return ['report', 'terms', 'history']
+  if (filing.report) return ['terms', 'history'] // approved, but the report isn't written yet
+  return ['terms', 'outcome', 'checks', 'history']
+}
+
 export function Filing() {
   const { id } = useParams()
-  // The key gives every filing its own page number and selected term.
+  // The key gives every filing its own page number, selected term and investor.
   return <FilingPage key={id} id={id} />
 }
 
+const noInvestor = Object.fromEntries(
+  investorSection.fields.map(({ name }) => [name, empty[name]]),
+)
+
 function FilingPage({ id }) {
   const { data: filing, error, refetch } = useFiling(id)
-  const [view, setView] = useState({ page: 1, term: null })
+  const [shown, setShown] = useState({ page: 1, term: null })
+  const [changed, setChanged] = useState(null) // the last correction: { name, before }
   const viewer = useRef(null)
+  const [search] = useSearchParams()
+
+  // The investor starts as the filing's example. What someone types stays on top of that.
+  const [typed, setTyped] = useState({})
+  const example = filing?.example_investor
+  const investor = useMemo(() => ({ ...noInvestor, ...example, ...typed }), [example, typed])
+  const settled = useSettled(investor, 250)
+  const request = useMemo(() => toRequest(settled), [settled])
+  const outcome = useOutcome(filing, request)
+  const outdated = investor !== settled || outcome.isPlaceholderData
 
   if (error) return <LoadError error={error} onRetry={() => refetch()} />
   if (!filing) return <p role="status" className="text-muted">Loading filing…</p>
 
   const terms = filing.groups.flatMap((group) => group.terms)
-  const selected = terms.find((term) => term.name === view.term)
+  const selected = terms.find((term) => term.name === shown.term)
+  const views = viewsOf(filing)
+  const view = views.includes(search.get('view')) ? search.get('view') : views[0]
 
   function select(term) {
-    setView({ page: term.page, term: term.name })
+    setShown({ page: term.page, term: term.name })
     // On a phone the page is below the terms.
     if (window.matchMedia('(width < 64rem)').matches) viewer.current.scrollIntoView()
   }
@@ -50,36 +90,93 @@ function FilingPage({ id }) {
         <div id="terms">
           {isWorking(filing) && <Steps status={filing.status} />}
           {filing.status === 'FAILED' && <Failure filing={filing} />}
-          {terms.length > 0 && (
-            <Terms groups={filing.groups} selected={selected} onSelect={select} />
+          {filing.status === 'REJECTED' && <Rejection filing={filing} />}
+          {views.length > 0 && <Tabs views={views} current={view} />}
+          {view === 'report' && <Report filing={filing} />}
+          {view === 'terms' && (
+            <Terms
+              filing={filing}
+              selected={selected}
+              onSelect={select}
+              changed={changed}
+              outcome={outdated ? null : outcome.data}
+              onChanged={(name) => setChanged(name && { name, before: outcome.data })}
+            />
+          )}
+          {view === 'outcome' && (
+            <Outcome
+              outcome={outcome}
+              outdated={outdated}
+              investor={investor}
+              onChange={(name, value) => setTyped((old) => ({ ...old, [name]: value }))}
+            />
+          )}
+          {view === 'checks' && outcome.data && <Checks checks={outcome.data.checks} />}
+          {view === 'history' && <History events={filing.history} />}
+          {filing.status === 'IN_REVIEW' && (
+            <Decision filing={filing} outcome={outdated ? null : outcome.data} />
           )}
         </div>
         <PageViewer
           ref={viewer}
           filing={filing}
-          page={view.page}
+          page={shown.page}
           term={selected}
-          onPage={(page) => setView((old) => ({ ...old, page }))}
+          onPage={(page) => setShown((old) => ({ ...old, page }))}
         />
       </div>
     </div>
   )
 }
 
+function Tabs({ views, current }) {
+  return (
+    <nav aria-label="Parts of this filing" className="mb-5 flex flex-wrap border-b border-line">
+      {views.map((view) => (
+        <Link
+          key={view}
+          to={`?view=${view}`}
+          replace
+          preventScrollReset
+          aria-current={view === current ? 'page' : undefined}
+          className="-mb-px flex min-h-11 items-center border-b-3 border-transparent px-3 text-muted hover:text-ink aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+        >
+          {viewNames[view]}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
 function Failure({ filing }) {
   const retry = useRetry(filing.id)
+  const mayRetry = useMay('ANALYST')
   return (
-    <div className="rounded-lg border border-bad/30 bg-bad-soft p-5">
-      <h2 className="text-lg font-bold">This filing couldn't be read</h2>
+    <div className="mb-6 rounded-lg border border-bad/30 bg-bad-soft p-5">
+      <h2 className="text-lg font-bold">
+        {filing.report ? "The report couldn't be written" : "This filing couldn't be read"}
+      </h2>
       <p className="mt-1">{retry.error?.message ?? filing.failure_reason}</p>
-      <button
-        type="button"
-        disabled={retry.isPending}
-        onClick={() => retry.mutate()}
-        className="mt-4 min-h-11 cursor-pointer rounded-md bg-ink px-4 font-semibold text-page disabled:opacity-60"
-      >
-        Try again
-      </button>
+      {mayRetry && (
+        <button
+          type="button"
+          disabled={retry.isPending}
+          onClick={() => retry.mutate()}
+          className={`mt-4 ${button.main}`}
+        >
+          Try again
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Rejection({ filing }) {
+  const { by, reason } = filing.history.find((event) => event.action === 'REJECTED')
+  return (
+    <div className="mb-6 rounded-lg border border-line bg-panel p-5">
+      <h2 className="text-lg font-bold">Rejected by {by}</h2>
+      <p className="mt-1 wrap-anywhere">{reason}</p>
     </div>
   )
 }

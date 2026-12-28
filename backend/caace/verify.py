@@ -9,7 +9,7 @@ import re
 import unicodedata
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -254,14 +254,52 @@ def _dates(text: str) -> Iterator[Value]:
             yield Value(match.start(), match.end(), day.date().isoformat())
 
 
+def typed_value(kind: Kind, text: str) -> str | None:
+    """What a person typed, in the fixed format. None unless it is exactly one possible value."""
+    text = " ".join(text.split())
+    if kind == "name":
+        return text or None
+    if kind == "yes_no":
+        return text.lower() if text.lower() in ("yes", "no") else None
+    if kind == "date" and re.fullmatch(r"\d{4}-\d\d-\d\d", text):  # what a date input sends
+        try:
+            return date.fromisoformat(text).isoformat()
+        except ValueError:
+            return None
+    if kind == "ratio":
+        value = _claimed_value(kind, text) if _SHORT_RATIO.fullmatch(text) else None
+        if not value:
+            return None
+        buys, per = (int(part) for part in value.split("/"))
+        return value if 0 < buys <= per <= 10**9 else None
+    text = _with_sign(kind, text)
+    found = list(read_values(kind, text))
+    if len(found) != 1 or (found[0].start, found[0].end) != (0, len(text)):
+        return None
+    value = found[0].value
+    if kind == "date":
+        return value
+    if kind == "count" and "." in value:
+        return None
+    return value if 0 < Decimal(value) <= (100 if kind == "percent" else 10**15) else None
+
+
+_SHORT_RATIO = re.compile(r"(\d[\d,]*)\s*(?::|/|for every)\s*(\d[\d,]*)")
+
+
+def _with_sign(kind: Kind, text: str) -> str:
+    """People and the AI may leave out a sign: "1,800" for a price."""
+    if re.fullmatch(_NUMBER, text):
+        return {"money": f"₹{text}", "percent": f"{text}%"}.get(kind, text)
+    return text
+
+
 def _claimed_value(kind: Kind, claimed: str) -> str | None:
-    """The AI's answer in the fixed format. It may leave out a sign: "1,800" for a price."""
+    """The AI's answer in the fixed format."""
     claimed = claimed.strip()
     if kind == "yes_no":
         return claimed.lower().rstrip(".")
-    short = re.fullmatch(r"(\d[\d,]*)\s*(?::|/|for every)\s*(\d[\d,]*)", claimed)
+    short = _SHORT_RATIO.fullmatch(claimed)
     if kind == "ratio" and short:
         return f"{_plain(short[1])}/{_plain(short[2])}"
-    if re.fullmatch(_NUMBER, claimed):
-        claimed = {"money": f"₹{claimed}", "percent": f"{claimed}%"}.get(kind, claimed)
-    return next((found.value for found in read_values(kind, claimed)), None)
+    return next((found.value for found in read_values(kind, _with_sign(kind, claimed))), None)

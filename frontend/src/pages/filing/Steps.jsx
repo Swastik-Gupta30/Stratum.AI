@@ -2,6 +2,13 @@ import { StatusMark } from '../../components/StatusMark'
 import { readingSteps, statusNames } from '../../filingStatus'
 
 export function Steps({ status }) {
+  if (status === 'FINALISING') {
+    return (
+      <p role="status" className="mb-6 rounded-lg border border-line bg-panel p-5">
+        Approved. CAACE is writing the report…
+      </p>
+    )
+  }
   const current = readingSteps.indexOf(status)
   return (
     <div className="rounded-lg border border-line bg-panel p-5">

@@ -18,6 +18,7 @@ services:
       groq: { condition: service_started }
   migrate:
     environment: *env
+    command: sh -c "alembic upgrade head && python tests/add_test_accounts.py"
   groq:
     build: ./backend
     command: python tests/fake_groq.py

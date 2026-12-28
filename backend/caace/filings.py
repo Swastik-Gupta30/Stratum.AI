@@ -3,6 +3,8 @@
 import hashlib
 import json
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import asdict
 from pathlib import PurePosixPath
 
@@ -12,20 +14,26 @@ from psycopg.types.json import Jsonb
 
 from caace import extract, search
 from caace.ai import AIError
+from caace.auth import User
 from caace.fields import BUYBACK, FIELDS
 from caace.pdf import Page, PdfError, read_pages, split_into_passages
+from caace.review import remember
 from caace.verify import Term, verify
 
 log = logging.getLogger(__name__)
 
 Connection = AsyncConnection[DictRow]
 
+READING = ["QUEUED", "PARSING", "EXTRACTING", "CHECKING"]
+
 
 def fingerprint(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-async def store(connection: Connection, filename: str, content: bytes, pages: int) -> str | None:
+async def store(
+    connection: Connection, user: User, filename: str, content: bytes, pages: int
+) -> str | None:
     """Save an upload and return its id, or None if the same file is already stored."""
     name = PurePosixPath(filename.replace("\\", "/").replace("\x00", "")).name or "filing.pdf"
     cursor = await connection.execute(
@@ -37,6 +45,7 @@ async def store(connection: Connection, filename: str, content: bytes, pages: in
     if not row:
         return None
     await connection.execute("INSERT INTO filing_files VALUES (%s, %s)", [row["id"], content])
+    await remember(connection, str(row["id"]), "UPLOADED", user)
     return str(row["id"])
 
 
@@ -44,45 +53,63 @@ async def read(connection: Connection, filing_id: str) -> None:
     """Read the filing up to the point where a person reviews it. Needs autocommit, so that each
     step is visible on the site as soon as it starts.
 
-    Can be run again after a failure: finished pages and AI replies are reused.
+    Can be run again after a failure or a crash: finished pages and AI replies are reused. Does
+    nothing once people review the filing.
     """
+    cursor = await connection.execute(
+        "SELECT 1 FROM filings WHERE id = %s AND status = ANY(%s)", [filing_id, READING]
+    )
+    if not await cursor.fetchone():
+        return
+
+    pages = await _load_pages(connection, filing_id)
+    if not pages:
+        await _set_status(connection, filing_id, "PARSING")
+        pages = await _parse(connection, filing_id)
+
+    await _set_status(connection, filing_id, "EXTRACTING")
+    claims: dict[str, extract.Claim] = {}
+    for group in BUYBACK:
+        passages = await search.find_passages(
+            connection, filing_id, group, extract.PASSAGE_CHARACTERS
+        )
+        claims |= await extract.ask_for_terms(connection, group, passages)
+
+    await _set_status(connection, filing_id, "CHECKING")
+    terms = [
+        verify(field, claims[name].value, claims[name].quote, pages)
+        for name, field in FIELDS.items()
+    ]
+    await _save_terms(connection, filing_id, terms)
+
+
+@asynccontextmanager
+async def failures_shown(connection: Connection, filing_id: str) -> AsyncIterator[None]:
+    """Whatever goes wrong inside, the filing says so and is never left hanging."""
     try:
-        pages = await _load_pages(connection, filing_id)
-        if not pages:
-            await _set_status(connection, filing_id, "PARSING")
-            pages = await _parse(connection, filing_id)
-
-        await _set_status(connection, filing_id, "EXTRACTING")
-        claims: dict[str, extract.Claim] = {}
-        for group in BUYBACK:
-            passages = await search.find_passages(
-                connection, filing_id, group, extract.PASSAGE_CHARACTERS
-            )
-            claims |= await extract.ask_for_terms(connection, group, passages)
-
-        await _set_status(connection, filing_id, "CHECKING")
-        terms = [
-            verify(field, claims[name].value, claims[name].quote, pages)
-            for name, field in FIELDS.items()
-        ]
-        await _save_terms(connection, filing_id, terms)
+        yield
     except (PdfError, AIError) as error:
-        await _fail(connection, filing_id, str(error))
+        await fail(connection, filing_id, str(error))
     except Exception:
-        await _fail(connection, filing_id, "Something went wrong in CAACE. The log has details.")
+        await fail(connection, filing_id, "Something went wrong in CAACE. The log has details.")
         raise
+
+
+async def fail(connection: Connection, filing_id: str, reason: str) -> None:
+    """Does nothing if no work on the filing was going on."""
+    log.warning("Filing %s failed: %s", filing_id, reason)
+    async with connection.transaction():
+        cursor = await connection.execute(
+            """UPDATE filings SET status = 'FAILED', failure_reason = %s
+               WHERE id = %s AND status = ANY(%s) RETURNING id""",
+            [reason, filing_id, [*READING, "FINALISING"]],
+        )
+        if await cursor.fetchone():
+            await remember(connection, filing_id, "FAILED", reason=reason)
 
 
 async def _set_status(connection: Connection, filing_id: str, status: str) -> None:
     await connection.execute("UPDATE filings SET status = %s WHERE id = %s", [status, filing_id])
-
-
-async def _fail(connection: Connection, filing_id: str, reason: str) -> None:
-    log.warning("Filing %s failed: %s", filing_id, reason)
-    await connection.execute(
-        "UPDATE filings SET status = 'FAILED', failure_reason = %s WHERE id = %s",
-        [reason, filing_id],
-    )
 
 
 async def _load_pages(connection: Connection, filing_id: str) -> list[Page]:
@@ -151,3 +178,4 @@ async def _save_terms(connection: Connection, filing_id: str, terms: list[Term])
             "UPDATE filings SET status = 'IN_REVIEW', company_name = %s WHERE id = %s",
             [company.value if company.status == "VERIFIED" else None, filing_id],
         )
+        await remember(connection, filing_id, "READ")

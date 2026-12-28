@@ -1,7 +1,8 @@
 import os
 import subprocess
 import uuid
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import AsyncExitStack
 from pathlib import Path
 
 import httpx
@@ -9,7 +10,7 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
-from caace import ai, status
+from caace import ai, auth, status
 from caace.config import get_settings
 
 BACKEND = Path(__file__).parents[1]
@@ -38,7 +39,7 @@ def database() -> Iterator[str]:
 def db(database: str) -> Iterator[psycopg.Connection]:
     with psycopg.connect(database, autocommit=True) as connection:
         yield connection
-        connection.execute("TRUNCATE filings, ai_replies, procrastinate_jobs CASCADE")
+        connection.execute("TRUNCATE filings, users, ai_replies, procrastinate_jobs CASCADE")
         connection.execute("DELETE FROM procrastinate_workers")
 
 
@@ -76,7 +77,8 @@ def groq_replies(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[Reply]]:
 
 
 @pytest.fixture
-async def api() -> AsyncIterator[httpx.AsyncClient]:
+async def visitor(db: psycopg.Connection) -> AsyncIterator[httpx.AsyncClient]:
+    """The API, seen by someone who isn't signed in."""
     from caace.api import app
 
     async with (
@@ -84,3 +86,39 @@ async def api() -> AsyncIterator[httpx.AsyncClient]:
         httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://test") as client,
     ):
         yield client
+
+
+SignIn = Callable[[str], Awaitable[httpx.AsyncClient]]
+
+
+@pytest.fixture
+async def as_role(
+    visitor: httpx.AsyncClient, connection: psycopg.AsyncConnection
+) -> AsyncIterator[SignIn]:
+    """`await as_role("ANALYST")` is the API, seen by Asha Analyst. Skips the slow password hash."""
+    async with AsyncExitStack() as clients:
+
+        async def sign_in(role: str) -> httpx.AsyncClient:
+            name = f"Asha {role.title()}"
+            cursor = await connection.execute(
+                """INSERT INTO users (username, name, password_hash, role)
+                   VALUES (%s, %s, '', %s) ON CONFLICT (username) DO UPDATE SET role = excluded.role
+                   RETURNING id""",
+                [role.lower(), name, role],
+            )
+            token = await auth.start_session(connection, (await cursor.fetchone())["id"])
+            return await clients.enter_async_context(
+                httpx.AsyncClient(
+                    transport=visitor._transport,
+                    base_url="http://test",
+                    cookies={auth.COOKIE: token},
+                )
+            )
+
+        yield sign_in
+
+
+@pytest.fixture
+async def api(as_role: SignIn) -> httpx.AsyncClient:
+    """The API, seen by an approver, who may do everything."""
+    return await as_role("APPROVER")

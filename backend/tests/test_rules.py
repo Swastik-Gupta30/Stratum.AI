@@ -61,6 +61,20 @@ def test_missing_facts_are_not_checked(rule, missing, reason):
     assert (found.result, found.reason) == ("not_checked", reason)
 
 
+@pytest.mark.parametrize(
+    ("rule", "changes", "reason"),
+    [
+        ("LETTER", {"letter_date": date(2025, 11, 13)}, "is before the record date"),
+        ("OPENING", {"open_date": date(2025, 11, 13)}, "is before the record date"),
+        ("WINDOW", {"close_date": date(2025, 11, 19)}, "is before the opening date"),
+        ("SIZE", dict.fromkeys(INFOSYS), "dates of the offer are missing"),
+    ],
+)
+def test_contradicting_dates_never_pass(rule, changes, reason):
+    found = one(rule, **changes)
+    assert found.result == "not_checked" and reason in found.reason
+
+
 @pytest.mark.parametrize("rule", RULES, ids=lambda rule: rule.id)
 def test_rules_start_on_9_march_2023(rule):
     name = rule.id.removeprefix("BUYBACK-")

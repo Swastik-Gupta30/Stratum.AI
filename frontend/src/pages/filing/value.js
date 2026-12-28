@@ -29,6 +29,13 @@ const formats = {
   yes_no: (value) => (value === 'yes' ? 'Yes' : 'No'),
 }
 
+export const format = (kind, value) => formats[kind](value)
+
 /** What to show for a term, or null if nothing was found. */
-export const display = (term) =>
-  term.value === null ? term.written : formats[term.kind](term.value)
+export function display(term) {
+  if (term.value !== null) return format(term.kind, term.value)
+  return term.status === 'CORRECTED' ? 'Not stated' : term.written
+}
+
+const moment = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+export const when = (iso) => moment.format(new Date(iso))

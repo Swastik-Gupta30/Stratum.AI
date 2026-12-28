@@ -1,7 +1,8 @@
 import { StatusMark } from '../../components/StatusMark'
 import { date, difference, isZero, percent, rupees, whole } from './format'
 
-export function Details({ result }) {
+/** `showChecks` is false where the checks have a place of their own. */
+export function Details({ result, showChecks = true }) {
   return (
     <div className="space-y-10">
       {result.warnings.map((warning) => (
@@ -12,7 +13,7 @@ export function Details({ result }) {
       <Accepted result={result} />
       <Comparison result={result} />
       <TaxRule result={result} />
-      <Checks checks={result.checks} />
+      {showChecks && <Checks checks={result.checks} />}
       <Limits />
     </div>
   )
@@ -161,7 +162,7 @@ const outcomes = {
   not_checked: { ok: null, label: 'Not checked' },
 }
 
-function Checks({ checks }) {
+export function Checks({ checks }) {
   return (
     <Section title="SEBI checks">
       <ul className="divide-y divide-line rounded-lg border border-line">

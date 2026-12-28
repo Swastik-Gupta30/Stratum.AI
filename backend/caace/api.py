@@ -3,20 +3,20 @@
 import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from caace import filings, jobs, pdf
+from caace import auth, filings, jobs, pdf, review
+from caace.auth import Analyst, Approver, Viewer
 from caace.buyback import BuybackInput, BuybackResult, calculate, today_in_india
 from caace.db import Pool, create_pool
-from caace.fields import BUYBACK, Kind
 from caace.status import Status, get_status
 
 log = logging.getLogger(__name__)
@@ -42,6 +42,17 @@ async def database_unavailable(_: Request, error: psycopg.OperationalError) -> J
     return JSONResponse({"detail": "The database isn't responding."}, status_code=503)
 
 
+@app.exception_handler(review.Refused)
+async def refused(_: Request, error: review.Refused) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=error.status)
+
+
+def _connection(request: Request) -> AbstractAsyncContextManager[review.Connection]:
+    """A transaction: saved when the block ends, undone if it raises."""
+    pool: Pool = request.app.state.pool
+    return pool.connection()
+
+
 class Filing(BaseModel):
     id: UUID
     filename: str
@@ -58,27 +69,18 @@ FILING_COLUMNS = """id, filename, event_type, company_name, status, failure_reas
                     created_at, updated_at"""
 
 
-class FilingTerm(BaseModel):
-    name: str
-    label: str
-    kind: Kind
-    status: str
-    value: str | None
-    written: str | None
-    quote: str | None
-    page: int | None
-    quote_boxes: list[pdf.Box]
-    value_boxes: list[pdf.Box]
-    note: str | None
-
-
-class TermGroup(BaseModel):
-    title: str
-    terms: list[FilingTerm]
+class WrittenReport(review.Report):
+    summary: str | None  # with codes such as [offer_price] where the approved values go
+    summary_note: str | None  # why the summary isn't the AI's
 
 
 class FilingDetails(Filing):
-    groups: list[TermGroup]  # empty until the filing has been read
+    version: int  # sent back with every change
+    notes: str
+    groups: list[review.TermGroup]  # empty until the filing has been read
+    example_investor: review.Investor
+    history: list[review.Event]  # newest first
+    report: WrittenReport | None  # once approved
 
 
 class NewFiling(BaseModel):
@@ -96,10 +98,58 @@ async def status(request: Request) -> Status:
     return await get_status(request.app.state.pool)
 
 
+class SignIn(BaseModel):
+    username: Annotated[str, Field(max_length=100)]
+    password: Annotated[str, Field(max_length=200)]
+
+
+class Session(BaseModel):
+    user: auth.User | None
+    accounts_exist: bool
+
+
+@app.get("/api/session")
+async def session(request: Request) -> Session:
+    """Who is signed in, if anyone."""
+    user = await auth.user_of(request)
+    if user:
+        return Session(user=user, accounts_exist=True)
+    async with _connection(request) as connection:
+        cursor = await connection.execute("SELECT 1 FROM users LIMIT 1")
+        return Session(user=None, accounts_exist=await cursor.fetchone() is not None)
+
+
+@app.post("/api/session")
+async def sign_in(request: Request, response: Response, given: SignIn) -> Session:
+    async with _connection(request) as connection:
+        signed_in = await auth.sign_in(connection, given.username, given.password)
+    if not signed_in:
+        raise HTTPException(401, "The username or the password is wrong.")
+    user, token = signed_in
+    # Strict: another site can't make the browser send this cookie, so it can't act as the user.
+    response.set_cookie(
+        auth.COOKIE,
+        token,
+        max_age=auth.SESSION_HOURS * 3600,
+        httponly=True,
+        samesite="strict",
+        secure=request.url.scheme == "https",
+    )
+    return Session(user=user, accounts_exist=True)
+
+
+@app.delete("/api/session")
+async def sign_out(request: Request, response: Response) -> Session:
+    if token := request.cookies.get(auth.COOKIE):
+        async with _connection(request) as connection:
+            await auth.sign_out(connection, token)
+    response.delete_cookie(auth.COOKIE)
+    return Session(user=None, accounts_exist=True)
+
+
 @app.get("/api/filings", response_model=list[Filing])
-async def list_filings(request: Request) -> list[dict[str, Any]]:
-    pool: Pool = request.app.state.pool
-    async with pool.connection() as connection:
+async def list_filings(request: Request, _: Viewer) -> list[dict[str, Any]]:
+    async with _connection(request) as connection:
         cursor = await connection.execute(
             f"SELECT {FILING_COLUMNS} FROM filings ORDER BY created_at DESC LIMIT 200"  # noqa: S608
         )
@@ -107,7 +157,7 @@ async def list_filings(request: Request) -> list[dict[str, Any]]:
 
 
 @app.post("/api/filings", status_code=201)
-async def upload(request: Request, file: UploadFile) -> NewFiling:
+async def upload(request: Request, user: Analyst, file: UploadFile) -> NewFiling:
     if (file.size or 0) > pdf.MAX_BYTES:
         limit = pdf.MAX_BYTES // 1024 // 1024
         raise HTTPException(413, f"This file is too large. The limit is {limit} MB.")
@@ -117,9 +167,8 @@ async def upload(request: Request, file: UploadFile) -> NewFiling:
     except pdf.PdfError as error:
         raise HTTPException(422, str(error)) from error
 
-    pool: Pool = request.app.state.pool
-    async with pool.connection() as connection:
-        filing_id = await filings.store(connection, file.filename or "", content, pages)
+    async with _connection(request) as connection:
+        filing_id = await filings.store(connection, user, file.filename or "", content, pages)
         if filing_id:
             await jobs.queue_reading(connection, filing_id)
             return NewFiling(id=UUID(filing_id))
@@ -136,37 +185,41 @@ async def upload(request: Request, file: UploadFile) -> NewFiling:
     )
 
 
-@app.get("/api/filings/{filing_id}")
-async def filing_details(request: Request, filing_id: UUID) -> FilingDetails:
-    pool: Pool = request.app.state.pool
-    async with pool.connection() as connection:
-        cursor = await connection.execute(
-            f"SELECT {FILING_COLUMNS} FROM filings WHERE id = %s",  # noqa: S608
-            [filing_id],
-        )
-        filing = await cursor.fetchone()
-        if not filing:
-            raise HTTPException(404, "This filing doesn't exist.")
-        cursor = await connection.execute("SELECT * FROM terms WHERE filing_id = %s", [filing_id])
-        terms = {row["name"]: row for row in await cursor.fetchall()}
-    groups = [
+async def _details(connection: review.Connection, filing_id: UUID) -> FilingDetails:
+    cursor = await connection.execute(
+        f"""SELECT {FILING_COLUMNS}, version, notes, content, summary, summary_note
+            FROM filings LEFT JOIN reports ON filing_id = id WHERE id = %s""",  # noqa: S608
+        [filing_id],
+    )
+    filing = await cursor.fetchone()
+    if not filing:
+        raise review.Unknown("This filing doesn't exist.")
+    groups = await review.load_groups(connection, str(filing_id))
+    report = filing["content"] and {
+        **filing["content"],
+        "summary": filing["summary"],
+        "summary_note": filing["summary_note"],
+    }
+    return FilingDetails.model_validate(
         {
-            "title": group.title,
-            "terms": [
-                {**terms[field.name], "label": field.label, "kind": field.kind}
-                for field in group.fields
-            ],
+            **filing,
+            "groups": groups,
+            "example_investor": review.example_investor(groups),
+            "history": await review.load_history(connection, str(filing_id)),
+            "report": report,
         }
-        for group in BUYBACK
-        if terms
-    ]
-    return FilingDetails.model_validate({**filing, "groups": groups})
+    )
+
+
+@app.get("/api/filings/{filing_id}")
+async def filing_details(request: Request, filing_id: UUID, _: Viewer) -> FilingDetails:
+    async with _connection(request) as connection:
+        return await _details(connection, filing_id)
 
 
 @app.get("/api/filings/{filing_id}/pages/{number}")
-async def page_image(request: Request, filing_id: UUID, number: int) -> Response:
-    pool: Pool = request.app.state.pool
-    async with pool.connection() as connection:
+async def page_image(request: Request, filing_id: UUID, number: int, _: Viewer) -> Response:
+    async with _connection(request) as connection:
         cursor = await connection.execute(
             """SELECT content FROM filing_files JOIN filings ON id = filing_id
                WHERE id = %s AND %s BETWEEN 1 AND page_count""",
@@ -182,18 +235,110 @@ async def page_image(request: Request, filing_id: UUID, number: int) -> Response
 
 
 @app.post("/api/filings/{filing_id}/retry", status_code=202)
-async def retry(request: Request, filing_id: UUID) -> NewFiling:
-    pool: Pool = request.app.state.pool
-    async with pool.connection() as connection:
+async def retry(request: Request, filing_id: UUID, user: Analyst) -> NewFiling:
+    async with _connection(request) as connection:
         cursor = await connection.execute(
-            """UPDATE filings SET status = 'QUEUED', failure_reason = NULL
-               WHERE id = %s AND status = 'FAILED' RETURNING id""",
+            """UPDATE filings SET failure_reason = NULL, status = CASE
+                   WHEN EXISTS (SELECT 1 FROM reports WHERE filing_id = id) THEN 'FINALISING'
+                   ELSE 'QUEUED' END
+               WHERE id = %s AND status = 'FAILED' RETURNING status""",
             [filing_id],
         )
-        if not await cursor.fetchone():
+        row = await cursor.fetchone()
+        if not row:
             raise HTTPException(409, "Only a filing that failed can be tried again.")
-        await jobs.queue_reading(connection, str(filing_id))
+        await review.remember(connection, str(filing_id), "RETRIED", user)
+        queue = jobs.queue_report if row["status"] == "FINALISING" else jobs.queue_reading
+        await queue(connection, str(filing_id))
     return NewFiling(id=filing_id)
+
+
+@app.post("/api/filings/{filing_id}/outcome")
+async def outcome(
+    request: Request, filing_id: UUID, _: Viewer, investor: review.Investor
+) -> review.ReviewOutcome:
+    """The result for any investor, with the values as they are now. Changes nothing."""
+    async with _connection(request) as connection:
+        groups = await review.load_groups(connection, str(filing_id))
+    return review.work_out(groups, investor, today_in_india())
+
+
+Text = Annotated[str, Field(max_length=5000)]
+
+
+class Change(BaseModel):
+    version: int
+
+
+class TermChange(Change):
+    value: Annotated[str, Field(max_length=300)] | None  # null: the filing doesn't state it
+    reason: Text
+
+
+class NotesChange(Change):
+    notes: Text
+
+
+class Approval(Change):
+    investor: review.Investor
+
+
+class Rejection(Change):
+    reason: Text
+
+
+# These four answer with the changed filing. If one is refused, its transaction changes nothing.
+
+
+@app.put("/api/filings/{filing_id}/terms/{name}")
+async def correct(
+    request: Request, filing_id: UUID, name: str, user: Analyst, given: TermChange
+) -> FilingDetails:
+    async with _connection(request) as connection:
+        await review.correct(
+            connection,
+            str(filing_id),
+            user,
+            version=given.version,
+            name=name,
+            typed=given.value,
+            reason=given.reason,
+        )
+        return await _details(connection, filing_id)
+
+
+@app.put("/api/filings/{filing_id}/notes")
+async def take_notes(
+    request: Request, filing_id: UUID, user: Analyst, given: NotesChange
+) -> FilingDetails:
+    async with _connection(request) as connection:
+        await review.take_notes(
+            connection, str(filing_id), user, version=given.version, notes=given.notes
+        )
+        return await _details(connection, filing_id)
+
+
+@app.post("/api/filings/{filing_id}/approve")
+async def approve(
+    request: Request, filing_id: UUID, user: Approver, given: Approval
+) -> FilingDetails:
+    async with _connection(request) as connection:
+        await review.approve(
+            connection, str(filing_id), user, version=given.version, investor=given.investor
+        )
+        await jobs.queue_report(connection, str(filing_id))
+        return await _details(connection, filing_id)
+
+
+@app.post("/api/filings/{filing_id}/reject")
+async def reject(
+    request: Request, filing_id: UUID, user: Approver, given: Rejection
+) -> FilingDetails:
+    async with _connection(request) as connection:
+        await review.reject(
+            connection, str(filing_id), user, version=given.version, reason=given.reason
+        )
+        return await _details(connection, filing_id)
 
 
 @app.post("/api/calculator/buyback")

@@ -5,7 +5,7 @@ export const statusNames = {
   EXTRACTING: 'Finding the terms',
   CHECKING: 'Checking the quotes',
   IN_REVIEW: 'Ready for review',
-  FINALISING: 'Finalising',
+  FINALISING: 'Writing the report',
   COMPLETED: 'Completed',
   REJECTED: 'Rejected',
   FAILED: 'Failed',
@@ -13,4 +13,4 @@ export const statusNames = {
 
 export const readingSteps = ['QUEUED', 'PARSING', 'EXTRACTING', 'CHECKING']
 
-export const isWorking = (filing) => readingSteps.includes(filing.status)
+export const isWorking = ({ status }) => readingSteps.includes(status) || status === 'FINALISING'

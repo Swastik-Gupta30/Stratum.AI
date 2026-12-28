@@ -1,19 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useBuyback } from '../api'
+import { useSettled } from '../useSettled'
 import { Details } from './calculator/Details'
-import { empty, infosys, toRequest } from './calculator/fields'
+import { empty, infosys, sections, toRequest } from './calculator/fields'
 import { Form } from './calculator/Form'
 import { Verdict } from './calculator/Verdict'
-
-/** The value once it has stopped changing, so typing "1800" asks the server once. */
-function useSettled(value, milliseconds) {
-  const [settled, setSettled] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), milliseconds)
-    return () => clearTimeout(timer)
-  }, [value, milliseconds])
-  return settled
-}
 
 export function Calculator() {
   const [values, setValues] = useState(infosys)
@@ -35,6 +26,7 @@ export function Calculator() {
       <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div>
           <Form
+            sections={sections}
             values={values}
             errors={error?.fields ?? {}}
             onChange={(name, value) => setValues((old) => ({ ...old, [name]: value }))}

@@ -12,6 +12,10 @@ async function serve(page, { services = working, filings = [] } = {}) {
     route.fulfill({ json: { ok: services.every((s) => s.ok), services } }),
   )
   await page.route('**/api/filings', (route) => route.fulfill({ json: filings }))
+  const user = { id: 1, username: 'asha', name: 'Asha Rao', role: 'APPROVER' }
+  await page.route('**/api/session', (route) =>
+    route.fulfill({ json: { user, accounts_exist: true } }),
+  )
 }
 
 let consoleErrors

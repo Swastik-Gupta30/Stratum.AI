@@ -9,6 +9,7 @@ CAACE reads Indian corporate-action filings (buybacks, open offers and others). 
 ## Rules that must hold
 
 - AI never calculates and never decides what runs next.
+- AI never writes a number into a report. It writes codes such as `[offer_price]`.
 - A failure is shown as a failure. Never substitute `"0"`, a default or a guess for a missing value.
 - Money and ratios use `Decimal`, never `float`.
 - A feature is done when it works in the UI and a browser test proves it.
@@ -29,7 +30,7 @@ From `frontend/`: `npm run dev` (:5173, proxies `/api` to :8100), `npm run lint`
 docker compose -f docker-compose.yml -f docker-compose.browser-test.yml up -d --build --wait api worker
 ```
 
-`python backend/accuracy/check.py` reads five real filings through the running app on :8100 and compares them with hand-read answers. It uses real AI quota: 3 calls a filing, 100 a day on the free plan.
+`python backend/accuracy/check.py` reads five real filings through the running app on :8100 and compares them with hand-read answers. It asks for an account, and uses real AI quota: 3 calls a filing, 100 a day on the free plan.
 
 The backend runs in Docker only: async psycopg doesn't support the default Windows event loop.
 
@@ -37,13 +38,17 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 
 - `backend/caace/config.py`: settings. A missing one stops startup with a readable message.
 - `backend/caace/ai.py`: the only module that calls the AI provider. Failures raise `AIError` with a message for the user.
-- `backend/caace/jobs.py`: Procrastinate app. Jobs are queued in Postgres, in the same transaction as the filing.
+- `backend/caace/jobs.py`: Procrastinate app. Jobs are queued in Postgres, in the same transaction as the filing. Also starts jobs again whose worker was killed.
 - `backend/caace/filings.py`: stores an upload and reads it step by step: pages, passages, AI answers, quote check.
 - `backend/caace/fields.py`: the one list of terms. Search, AI, quote check, API and site all use it.
 - `backend/caace/pdf.py`: upload checks, text with word positions, page images, passages.
 - `backend/caace/search.py`: picks passages by keyword and by meaning.
 - `backend/caace/extract.py`: the prompt. One AI call per group of fields.
 - `backend/caace/verify.py`: the quote check. Only this module may decide that a term is Verified.
+- `backend/caace/review.py`: corrections, notes, approve, reject and history. A corrected value lives only in `history`; `terms` keeps what was read from the PDF.
+- `backend/caace/report.py`: the report's summary and its number check. The rest of a report is fixed at approval.
+- `backend/caace/auth.py`: passwords, sessions and roles. Every route needs `Viewer`, `Analyst` or `Approver`; `tests/test_auth.py` lists the public ones.
+- `backend/caace/users.py`: the command that manages accounts.
 - `backend/caace/buyback.py`: tender-or-sell calculation. `BuybackInput` and `BuybackResult` are the API contract.
 - `backend/caace/tax.py`: tax rules by date. A change in the law is a new entry, never an edit to an old one.
 - `backend/caace/rules.py`: SEBI checks: pass, fail or not checked, always with a reason.

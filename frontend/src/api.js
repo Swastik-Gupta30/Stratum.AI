@@ -4,8 +4,8 @@ import { isWorking } from './filingStatus'
 const UNREACHABLE = "CAACE's server isn't responding."
 
 /**
- * Errors have a message for the user. `fields` is set when single inputs were refused, and
- * `filingId` when an uploaded file is already stored.
+ * Errors have a message for the user and, if the server answered, its `status`. `fields` is set
+ * when single inputs were refused, and `filingId` when an uploaded file is already stored.
  */
 async function request(path, options) {
   let response
@@ -17,20 +17,62 @@ async function request(path, options) {
   const body = await response.json().catch(() => null)
   if (response.ok && body !== null) return body
 
-  if (response.status === 422 && Array.isArray(body?.detail)) {
-    const error = new Error('Some values are missing or wrong.')
-    error.fields = Object.fromEntries(
-      body.detail.map(({ loc, type, msg }) => [
+  const { detail } = body ?? {}
+  if (response.status === 422 && Array.isArray(detail)) {
+    const fields = Object.fromEntries(
+      detail.map(({ loc, type, msg }) => [
         loc.at(-1),
         { missing: type === 'missing', message: msg.replace(/^Value error, /, '') },
       ]),
     )
-    throw error
+    throw failure('Some values are missing or wrong.', { status: 422, fields })
   }
-  if (body?.detail?.message) {
-    throw Object.assign(new Error(body.detail.message), { filingId: body.detail.filing_id })
-  }
-  throw new Error(typeof body?.detail === 'string' ? body.detail : UNREACHABLE)
+  const message = detail?.message ?? (typeof detail === 'string' ? detail : UNREACHABLE)
+  throw failure(message, { status: response.status, filingId: detail?.filing_id })
+}
+
+const failure = (message, details) => Object.assign(new Error(message), details)
+
+const send = (method, path, body) =>
+  request(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+/** { user: { username, name, role } | null, accounts_exist } */
+export const useSession = () =>
+  useQuery({
+    queryKey: ['session'],
+    queryFn: ({ signal }) => request('/session', { signal }),
+    staleTime: Infinity, // main.jsx changes it when the server says that nobody is signed in
+  })
+
+export function useSignIn() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (given) => send('POST', '/session', given),
+    onSuccess: (session) => client.setQueryData(['session'], session),
+  })
+}
+
+export function useSignOut() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => request('/session', { method: 'DELETE' }),
+    onSuccess: (session) => {
+      client.setQueryData(['session'], session)
+      for (const key of ['filings', 'outcome']) client.removeQueries({ queryKey: [key] })
+    },
+  })
+}
+
+const ranks = ['VIEWER', 'ANALYST', 'APPROVER']
+
+/** Whether the signed-in user has this role or a higher one. The server checks it again. */
+export function useMay(role) {
+  const user = useSession().data?.user
+  return !!user && ranks.indexOf(user.role) >= ranks.indexOf(role)
 }
 
 /** { ok, services: [{ id: 'database' | 'worker' | 'ai', ok, message }] } */
@@ -78,19 +120,37 @@ export function useRetry(id) {
   })
 }
 
+/**
+ * Changes a filing: { method, path, body }. The server answers with the whole changed filing.
+ * After a refusal the latest state is loaded, because someone else may have changed it.
+ */
+export function useChange(id) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ method, path, body }) => send(method, `/filings/${id}${path}`, body),
+    onSuccess: (filing) => {
+      client.setQueryData(['filings', id], filing)
+      return client.invalidateQueries({ queryKey: ['filings'], exact: true })
+    },
+    onError: () => client.invalidateQueries({ queryKey: ['filings', id] }),
+  })
+}
+
+/** The fields of `ReviewOutcome` in backend/caace/review.py, for this version of the filing. */
+export const useOutcome = (filing, investor) =>
+  useQuery({
+    queryKey: ['outcome', filing?.id, filing?.version, investor],
+    queryFn: () => send('POST', `/filings/${filing.id}/outcome`, investor),
+    enabled: !!filing?.groups.length,
+    placeholderData: keepPreviousData,
+  })
+
 export const pageImage = (id, number) => `/api/filings/${id}/pages/${number}`
 
 /** Takes `BuybackInput` and returns `BuybackResult`, both in backend/caace/buyback.py. */
 export const useBuyback = (input) =>
   useQuery({
     queryKey: ['buyback', input],
-    queryFn: ({ signal }) =>
-      request('/calculator/buyback', {
-        signal,
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      }),
+    queryFn: () => send('POST', '/calculator/buyback', input),
     placeholderData: keepPreviousData,
-    retry: (failures, error) => !error.fields && failures < 1,
   })

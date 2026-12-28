@@ -30,7 +30,7 @@ services:
 
   worker:
     <<: *backend
-    command: procrastinate --app=caace.jobs.app worker
+    command: procrastinate --app=caace.jobs.app worker --delete-jobs=successful
     depends_on:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped

@@ -45,6 +45,12 @@ TERMS: dict[str, tuple[str | None, str | None]] = {
 }
 
 
+# What a good AI writes for the report: codes instead of values.
+SUMMARY = (
+    "[company_name] wants to buy back up to [max_shares] shares and pays [offer_price] for each."
+)
+
+
 def completion(content: str | None) -> dict:
     return {
         "id": "1",
@@ -65,6 +71,8 @@ def completion(content: str | None) -> dict:
 def answer(question: dict, company: str = "Banyan Looms Limited") -> dict:
     """The reply to one of CAACE's questions: every field its answer format asks for."""
     names = question["response_format"]["json_schema"]["schema"]["properties"]
+    if list(names) == ["text"]:
+        return completion(json.dumps({"text": SUMMARY}))
     terms = {}
     for name in names:
         value, quote = (text and text.format(company=company) for text in TERMS[name])
@@ -89,6 +97,11 @@ class Handler(BaseHTTPRequestHandler):
         text = " ".join(question["messages"][1]["content"].split())
         found = re.search(r"Shareholder of (\S+ (?:Looms|Outage) Limited)", text)
         company = found[1] if found else "Banyan Looms Limited"
+        summary = question["response_format"]["json_schema"]["name"] == "Summary"
+        if summary and "Invented Looms" in text:  # a report must never show this number
+            invented = "The company pays 641 rupees for each share."
+            self.reply(200, completion(json.dumps({"text": invented})))
+            return
         # "… Outage Limited" fails once, so a test can see the failure and then try again.
         if "Outage" in company and company not in self.refused:
             self.refused.add(company)

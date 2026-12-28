@@ -15,6 +15,7 @@
   /* Always shown with words or a shape too, never as the only signal. */
   --color-good: light-dark(#0f7a45, #4cc98a);
   --color-check: light-dark(#8a5a00, #f0b84b);
+  --color-changed: light-dark(#1f56c4, #8ab4ff);
   --color-bad: light-dark(#b3261e, #ff8f86);
   --color-bad-soft: light-dark(#fdeceb, #3a1a1c);
 }

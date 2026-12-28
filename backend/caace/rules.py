@@ -34,12 +34,12 @@ class Offer:
     letter_date: date | None
     open_date: date | None
     close_date: date | None
-    payment_date: date
+    payment_date: date | None
     size_percent: Decimal | None
 
 
 class _NotGiven(Exception):
-    pass
+    """The offer's own facts are missing or contradict each other."""
 
 
 def _need[T](value: T | None, name: str) -> T:
@@ -48,25 +48,39 @@ def _need[T](value: T | None, name: str) -> T:
     return value
 
 
+def _period(
+    first: date | None, first_name: str, last: date | None, last_name: str
+) -> tuple[date, date]:
+    start, end = _need(first, first_name), _need(last, last_name)
+    if end < start:
+        raise _NotGiven(f"{last_name} is before {first_name[0].lower()}{first_name[1:]}.")
+    return start, end
+
+
 def _days(count: int) -> str:
     return f"{count} working day{'' if count == 1 else 's'}"
 
 
 def _letter(offer: Offer) -> tuple[bool, str]:
-    record = _need(offer.record_date, "The record date")
-    taken = working_days_after(record, _need(offer.letter_date, "The letter of offer date"))
+    taken = working_days_after(
+        *_period(
+            offer.record_date, "The record date", offer.letter_date, "The letter of offer date"
+        )
+    )
     return taken <= 2, f"Sent {_days(taken)} after the record date. The limit is 2."
 
 
 def _opening(offer: Offer) -> tuple[bool, str]:
-    record = _need(offer.record_date, "The record date")
-    taken = working_days_after(record, _need(offer.open_date, "The opening date"))
+    taken = working_days_after(
+        *_period(offer.record_date, "The record date", offer.open_date, "The opening date")
+    )
     return taken <= 4, f"Opened {_days(taken)} after the record date. The limit is 4."
 
 
 def _window(offer: Offer) -> tuple[bool, str]:
-    opened = _need(offer.open_date, "The opening date")
-    length = count_working_days(opened, _need(offer.close_date, "The closing date"))
+    length = count_working_days(
+        *_period(offer.open_date, "The opening date", offer.close_date, "The closing date")
+    )
     return length == 5, f"Open for {_days(length)}. It must be exactly 5."
 
 
@@ -126,6 +140,8 @@ RULES = [
 
 def _run(rule: Rule, offer: Offer) -> tuple[Literal["pass", "fail", "not_checked"], str]:
     day = offer.record_date or offer.open_date or offer.payment_date
+    if day is None:
+        return "not_checked", "The dates of the offer are missing."
     if day < rule.start or (rule.end and day > rule.end):
         return "not_checked", f"This rule wasn't in force on {day:%d %b %Y}."
     try:

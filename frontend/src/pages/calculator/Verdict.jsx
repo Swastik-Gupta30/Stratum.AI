@@ -44,7 +44,7 @@ function Problem({ error, onRetry }) {
   )
 }
 
-function Answer({ result }) {
+export function Answer({ result }) {
   if (!result) return <p>Calculating…</p>
   const { tender, sell, gain_after_tax: gain, accepted_shares: accepted } = result
   if (accepted === 0) {

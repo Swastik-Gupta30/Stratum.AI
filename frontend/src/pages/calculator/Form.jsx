@@ -1,5 +1,3 @@
-import { sections } from './fields'
-
 const box = (error) =>
   // The scroll margin keeps a focused input clear of the sticky result.
   `h-11 w-full min-w-0 scroll-mt-44 rounded-md border bg-page px-3 ${error ? 'border-bad' : 'border-control'}`
@@ -87,7 +85,7 @@ function Ratio({ field, values, errors, onChange }) {
   )
 }
 
-export function Form(props) {
+export function Form({ sections, ...props }) {
   return (
     <form onSubmit={(event) => event.preventDefault()} className="space-y-8">
       {sections.map((section) => (
