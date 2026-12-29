@@ -51,7 +51,10 @@ class Groq:
                 found = json.loads(reply["choices"][0]["message"]["content"])
                 found |= {name: term for name, term in self.terms.items() if name in names}
             case "Doubts":
-                found = {name: self.doubts.get(name) for name in names}
+                found = {
+                    name: fake_groq.doubt(self.doubts[name]) if name in self.doubts else None
+                    for name in names
+                }
             case "Orders":
                 found = {name: self.orders.get(name, LEAVE) for name in names}
             case "Move":
@@ -124,7 +127,45 @@ async def test_too_many_doubts_for_one_answer_are_asked_for_in_halves(api, db, g
     assert sorted(doubted) == ["close_date", "offer_price"]
 
 
+async def test_a_reason_that_agrees_is_no_doubt(api, db, groq, groq_replies):
+    def agree(request: httpx.Request) -> httpx.Response:
+        names = json.loads(request.content)["response_format"]["json_schema"]["schema"][
+            "properties"
+        ]
+        agrees = fake_groq.doubt("The text gives this date, i.e. it is right.", contradicts=False)
+        reply = dict.fromkeys(names) | {"record_date": agrees}
+        return httpx.Response(200, json=fake_groq.completion(json.dumps(reply)))
+
+    groq_replies[3:3] = [agree]  # after the three specialists
+    found = await read(api)
+    assert terms_of(found)["record_date"]["status"] == "VERIFIED"
+    assert steps(found, "critic") == ["Agreed with 12 of 12 quotes."]
+
+
 # ---- Supervisor and second look ----
+
+
+NO_FORMAT = httpx.Response(400, json={"error": {"code": "json_validate_failed"}})
+
+
+async def test_an_unusable_reply_costs_the_specialist_a_move(api, db, groq, groq_replies):
+    groq.orders = {"size_percent": AGAIN}
+    groq.moves = [{"tool": "answer", "terms": {"size_percent": RIGHT}}]
+    groq_replies[5:5] = [NO_FORMAT]  # after the reading, the critic and the supervisor
+    found = await read(api)
+    assert terms_of(found)["size_percent"]["status"] == "VERIFIED"
+    assert "Gave a reply that couldn't be used." in steps(found, "price")
+    [move] = groq.asked["Move"]
+    assert "It had no usable format." in move and "Moves left: 2" in move
+
+
+async def test_only_unusable_replies_leave_the_first_reading(api, db, groq, groq_replies):
+    groq.orders = {"size_percent": AGAIN}
+    groq_replies[5:5] = [NO_FORMAT] * 4
+    found = await read(api)
+    assert found["status"] == "IN_REVIEW"
+    assert terms_of(found)["size_percent"]["status"] == "NEEDS_CHECK"
+    assert steps(found, "price")[-1].startswith("Couldn't finish the second look.")
 
 
 async def test_no_supervisor_when_nothing_is_wrong(api, db, groq):

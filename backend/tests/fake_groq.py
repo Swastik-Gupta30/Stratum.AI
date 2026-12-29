@@ -118,6 +118,10 @@ RULE_POINTS = {
 }
 
 
+def doubt(why: str, contradicts: bool = True) -> dict:
+    return {"why": why, "contradicts": contradicts}
+
+
 def points_about(question: str) -> list[dict]:
     """The agent's answer to a question. What it says depends on a word in the question."""
     if "promoters" in question:
@@ -139,9 +143,9 @@ def answer(question: dict, company: str = "Banyan Looms Limited") -> dict:
         doubts = dict.fromkeys(names)
         for name in names:
             if f"<{name}>\nStatement: Doubtful" in text:
-                doubts[name] = "The quote says the opposite."
+                doubts[name] = doubt("The quote says the opposite.")
         if "Doubt Looms" in text and "record_date" in names:
-            doubts["record_date"] = "This is another date."
+            doubts["record_date"] = doubt("This is another date.")
         return completion(json.dumps(doubts))
     if asked["name"] == "Orders":
         # Only a second look at this value is worth it. See `terms` below.

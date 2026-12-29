@@ -6,7 +6,7 @@ import json
 import httpx
 import pytest
 
-from caace.agents import doubt_in
+from caace.agents import Doubt, doubt_in
 from caace.regulations import PROVISIONS
 from caace.rules import RULES
 from caace.verify import Proof, prove
@@ -30,7 +30,10 @@ class Brain:
         asked = question["response_format"]["json_schema"]
         self.asked.append((asked["name"], question["messages"][1]["content"]))
         if asked["name"] == "Doubts":
-            found = {name: self.doubts.get(name) for name in asked["schema"]["properties"]}
+            found = {
+                name: fake_groq.doubt(self.doubts[name]) if name in self.doubts else None
+                for name in asked["schema"]["properties"]
+            }
         else:
             move = self.moves.pop(0)
             found = {"points": move} if isinstance(move, list) else move
@@ -153,10 +156,13 @@ async def test_the_critic_can_only_doubt(api, filing, groq_replies):
     assert found["steps"][-1] == "The critic agreed with 1 of 2."
 
 
-@pytest.mark.parametrize("reply", [None, "null", " Null. ", "none"])
-def test_no_doubt_is_no_doubt_however_the_critic_writes_it(reply):
-    assert doubt_in(reply) is None
-    assert doubt_in("None of this is in the quote.") == "None of this is in the quote."
+@pytest.mark.parametrize("why", ["null", " Null. ", "none"])
+def test_no_doubt_is_no_doubt_however_the_critic_writes_it(why):
+    assert doubt_in(None) is None
+    assert doubt_in(Doubt(why=why, contradicts=True)) is None
+    assert doubt_in(Doubt(why="It says so, i.e. yes.", contradicts=False)) is None
+    real = "None of this is in the quote."
+    assert doubt_in(Doubt(why=real, contradicts=True)) == real
 
 
 async def test_who_may_ask_and_what(api, as_role, filing, groq_replies):
