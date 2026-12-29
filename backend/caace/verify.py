@@ -155,6 +155,120 @@ def _title(asked: Field) -> str:
     return asked.label[0].lower() + asked.label[1:]
 
 
+_NUMBER = r"\d+(?:,\d+)*(?:\.\d+)?"
+_UNITS = {"crore": 10**7, "lakh": 10**5, "lac": 10**5, "million": 10**6, "billion": 10**9}
+
+
+# ---- Statements about a text ----
+
+
+@dataclass(frozen=True)
+class Proof:
+    page: int
+    quote: str
+    boxes: list[Box]
+
+
+MIN_QUOTE_LETTERS = 12  # "the Company" is in every filing and proves nothing
+
+
+def prove(statement: str, quote: str, pages: list[Page]) -> Proof | str:
+    """Where the quote of a statement is, or why it proves nothing.
+
+    This can't tell whether the quote means what the statement says. That is for the critic.
+    """
+    if not statement:
+        return "The statement is empty."
+    if len(_letters(quote)[0]) < MIN_QUOTE_LETTERS:
+        return "The quote is too short to prove anything."
+    found = next(_find(quote, pages), None)
+    if not found:
+        return "The quote isn't in the text."
+    page, start, end = found
+    words = page.text[start:end]
+    if made_up := _stated(statement) - _stated(words, with_parts=True):
+        return f"The quote doesn't have this number or date: {', '.join(sorted(made_up))}."
+    return Proof(page.number, " ".join(words.split()), _boxes(page, start, end))
+
+
+_SMALL = {
+    word: number
+    for number, word in enumerate(
+        "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+        "sixteen seventeen eighteen nineteen".split(),
+        start=1,
+    )
+} | {
+    word: number * 10
+    for number, word in enumerate(
+        "twenty thirty forty fifty sixty seventy eighty ninety".split(), start=2
+    )
+}
+_BIG = {"hundred": 100, "thousand": 1000, **_UNITS}
+_WORDS = "|".join([*sorted(_SMALL, key=len, reverse=True), *_BIG])
+_IN_WORDS = re.compile(rf"\b(?:{_WORDS})s?(?:[\s-]+(?:and\s+)?(?:{_WORDS})s?)*\b", re.IGNORECASE)
+_IN_DIGITS = re.compile(
+    rf"(?P<number>{_NUMBER})(?P<units>(?:\s*(?:{'|'.join(_BIG)})s?\b)*)", re.IGNORECASE
+)
+_FRACTIONS = re.compile(r"\b(?:half|quarter|twice|thrice|double|triple|dozen)\b", re.IGNORECASE)
+_MONTH_NAMES = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+_MONTH_WORD = re.compile(
+    r"\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may(?=\s+\d)|june?|july?|aug(?:ust)?"
+    r"|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b",
+    re.IGNORECASE,
+)
+# "One" is mostly a pronoun. It counts as a number where something is being counted.
+_COUNTED = re.compile(
+    r"\s+(?:working|calendar|trading|days?|weeks?|months?|years?|equity|shares?|per\s?cent)\b",
+    re.IGNORECASE,
+)
+
+
+def _stated(text: str, *, with_parts: bool = False) -> set[str]:
+    """Every number, date and month in `text`, in one format, however it is written.
+
+    `with_parts` adds the day, month and year of each date, so "in March" fits "March 9, 2027".
+    """
+    found = set()
+    text = re.sub(r"[\u2010-\u2015]", "-", text)  # AI likes to write "twenty‑five" with these
+    for day in list(_dates(text)):
+        found.add(day.value)
+        if with_parts:
+            year, month, number = day.value.split("-")
+            found |= {year, str(int(number)), _MONTH_NAMES[int(month) - 1]}
+        text = text[: day.start] + " " * (day.end - day.start) + text[day.end :]
+    for match in _IN_DIGITS.finditer(text):
+        unit = 1
+        for word in re.findall(r"[a-z]+", match["units"].lower()):
+            unit *= _BIG[word.removesuffix("s")]
+        found.add(_plain(match["number"], unit))
+    without_digits = _IN_DIGITS.sub(" # ", text)
+    for match in _IN_WORDS.finditer(without_digits):
+        words = re.findall(r"[a-z]+", match[0].lower())
+        if words != ["one"] or _COUNTED.match(without_digits, match.end()):
+            found.add(str(_from_words(words)))
+    found |= {match[0].lower() for match in _FRACTIONS.finditer(text)}
+    return found | {match[0][:3].lower() for match in _MONTH_WORD.finditer(text)}
+
+
+def _from_words(words: list[str]) -> int:
+    """["twelve", "lakh", "fifty", "thousand"] is 1250000."""
+    total = current = 0
+    for word in (word if word in _SMALL else word.removesuffix("s") for word in words):
+        if word in _SMALL:
+            current += _SMALL[word]
+        elif word == "hundred":
+            current = max(current, 1) * 100
+        elif word in _BIG:
+            # "one lakh crore" multiplies what is already there
+            total, current = (
+                (total * _BIG[word], 0)
+                if total and not current
+                else (total + max(current, 1) * _BIG[word], 0)
+            )
+    return total + current
+
+
 # ---- Finding a quote ----
 
 
@@ -230,8 +344,6 @@ class Value:
     value: str  # in one fixed format per kind, so two spellings of a value compare equal
 
 
-_NUMBER = r"\d+(?:,\d+)*(?:\.\d+)?"
-_UNITS = {"crore": 10**7, "lakh": 10**5, "lac": 10**5, "million": 10**6, "billion": 10**9}
 _UNIT = r"(?P<unit>crore|lakh|lac|million|billion)s?\b"
 # "`" is how a rupee sign comes out of some older PDF fonts.
 _MONEY = re.compile(

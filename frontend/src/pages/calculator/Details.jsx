@@ -1,4 +1,5 @@
 import { StatusMark } from '../../components/StatusMark'
+import { RuleText } from './RuleText'
 import { date, difference, isZero, percent, rupees, whole } from './format'
 
 /** `showChecks` is false where the checks have a place of their own. */
@@ -179,6 +180,7 @@ export function Checks({ checks }) {
                 <p className="mt-0.5 text-sm text-muted">
                   <Source href={check.url}>{check.reference}</Source>
                 </p>
+                <RuleText id={check.id} title={check.title} />
               </div>
             </li>
           )

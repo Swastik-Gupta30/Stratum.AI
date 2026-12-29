@@ -91,12 +91,15 @@ export const useFilings = () =>
     refetchInterval: ({ state }) => state.data?.some(isWorking) && 2000,
   })
 
+const isAnswering = ({ questions }) =>
+  questions.some(({ points, error }) => points === null && error === null)
+
 /** The fields of `FilingDetails` in backend/caace/api.py. */
 export const useFiling = (id) =>
   useQuery({
     queryKey: ['filings', id],
     queryFn: ({ signal }) => request(`/filings/${id}`, { signal }),
-    refetchInterval: ({ state }) => state.data && isWorking(state.data) && 1000,
+    refetchInterval: ({ state }) => state.data && (isWorking(state.data) || isAnswering(state.data)) && 1000,
   })
 
 /** Takes a File and returns { id }. */
@@ -157,6 +160,15 @@ export function useForget() {
     onError: () => client.invalidateQueries({ queryKey: ['lessons'] }),
   })
 }
+
+/** The fields of `Explanation` in backend/caace/regulations.py. */
+export const useRule = (id) =>
+  useQuery({
+    queryKey: ['rules', id],
+    queryFn: ({ signal }) => request(`/rules/${id}`, { signal }),
+    // The law doesn't change while someone reads. An answer that is missing is worth another try.
+    staleTime: ({ state }) => (state.data?.points.length ? Infinity : 0),
+  })
 
 export const pageImage = (id, number) => `/api/filings/${id}/pages/${number}`
 

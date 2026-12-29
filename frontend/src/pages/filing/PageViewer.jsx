@@ -4,7 +4,7 @@ import { pageImage } from '../../api'
 const button =
   'min-h-11 cursor-pointer rounded-md border border-control px-3 font-semibold disabled:cursor-default disabled:opacity-40'
 
-/** One page of the filing as a picture, with the selected term marked on it. */
+/** One page of the filing as a picture, with the selected term or statement marked on it. */
 export function PageViewer({ ref, filing, page, term, onPage }) {
   const [loaded, setLoaded] = useState(null) // { page, ok }
   const [zoomed, setZoomed] = useState(false)
@@ -106,9 +106,16 @@ export function PageViewer({ ref, filing, page, term, onPage }) {
           {marked && (
             <>
               {term.quote_boxes.map((box, index) => (
-                <Mark key={index} box={box} ref={index ? undefined : quoteMark} color="#ffec99" />
+                <Mark
+                  key={index}
+                  box={box}
+                  ref={index ? undefined : quoteMark}
+                  color="#ffec99"
+                  // A statement has no value inside its quote, so the quote gets the name.
+                  label={index || term.value_boxes ? undefined : term.quote}
+                />
               ))}
-              {term.value_boxes.map((box, index) => (
+              {term.value_boxes?.map((box, index) => (
                 <Mark
                   key={index}
                   box={box}

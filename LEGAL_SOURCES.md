@@ -40,6 +40,8 @@ All from the [SEBI (Buy-Back of Securities) Regulations 2018][sebi], as amended 
 | Small shareholder: holding worth at most ₹2,00,000 at the record date's closing price | 2(1)(n) |
 | "Working day" means a working day of SEBI | 2(1)(s) |
 
+**The words shown on the site.** "Explain this rule" shows the text of regulations 2(i)(s), 4(i), 8(i)(a), 9(ii), 9(v) and 9(vi), kept in [`backend/caace/regulations.py`](backend/caace/regulations.py). It was compared with SEBI's PDF letter by letter on 29 December 2026, leaving out the marks and footnotes of earlier amendments. SHA-256 of that PDF: `06989a0e064e5e204127b6687fcf913be6637ffa3b2b188ab1fe53b9ef86e4ce`.
+
 **Working days.** Regulation 2(1)(s) counts SEBI's working days, not the stock exchanges'. The calendar is [SEBI's own holiday list][holidays] for its Mumbai head office, 2023 to 2027. The two differ: on 19 March 2026 SEBI was closed and the exchanges traded. One-off closures that SEBI hasn't added to its list aren't counted. For other years the checks say "Not checked".
 
 ## Reference case

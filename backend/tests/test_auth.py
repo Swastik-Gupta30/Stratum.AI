@@ -26,6 +26,7 @@ ANALYSTS = {
     ("PUT", "/api/filings/{filing_id}/terms/{name}"),
     ("PUT", "/api/filings/{filing_id}/notes"),
     ("POST", "/api/filings/{filing_id}/terms/{name}/search"),
+    ("POST", "/api/filings/{filing_id}/questions"),
 }
 APPROVERS = {
     ("POST", "/api/filings/{filing_id}/approve"),
@@ -60,6 +61,7 @@ async def codes(client, wanted: set[tuple[str, str]]) -> dict[tuple[str, str], i
     valid = {
         "/terms/{name}": {"version": 1, "value": "1", "reason": "r"},
         "/search": {"version": 1, "hint": "h"},
+        "/questions": {"question": "q"},
         "/notes": {"version": 1, "notes": "n"},
         "/approve": {"version": 1, "investor": {}},
         "/reject": {"version": 1, "reason": "r"},
@@ -67,7 +69,9 @@ async def codes(client, wanted: set[tuple[str, str]]) -> dict[tuple[str, str], i
     }
     found = {}
     for method, path in wanted:
-        url = path.format(filing_id=SOME_ID, lesson_id=0, number=1, name="offer_price")
+        url = path.format(
+            filing_id=SOME_ID, lesson_id=0, number=1, name="offer_price", rule_id="NONE"
+        )
         body = next((body for end, body in valid.items() if path.endswith(end)), None)
         options = (
             {"files": {"file": ("a.pdf", b"not a PDF")}}

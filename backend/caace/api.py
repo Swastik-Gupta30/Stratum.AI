@@ -13,10 +13,10 @@ from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from caace import agents, auth, filings, hints, jobs, memory, pdf, review
+from caace import agents, ask, auth, filings, hints, jobs, memory, pdf, regulations, review
 from caace.auth import Analyst, Approver, Viewer
 from caace.buyback import BuybackInput, BuybackResult, calculate, today_in_india
-from caace.db import Pool, create_pool
+from caace.db import Pool, connect, create_pool
 from caace.status import Status, get_status
 
 log = logging.getLogger(__name__)
@@ -82,6 +82,7 @@ class FilingDetails(Filing):
     example_investor: review.Investor
     history: list[review.Event]  # newest first
     agent_steps: list[agents.Step]  # oldest first
+    questions: list[ask.Question]  # newest first
     report: WrittenReport | None  # once approved
 
 
@@ -209,6 +210,7 @@ async def _details(connection: review.Connection, filing_id: UUID) -> FilingDeta
             "example_investor": review.example_investor(groups),
             "history": await review.load_history(connection, str(filing_id)),
             "agent_steps": await agents.load_steps(connection, str(filing_id)),
+            "questions": await ask.load(connection, str(filing_id)),
             "report": report,
         }
     )
@@ -358,6 +360,31 @@ async def reject(
         )
         await jobs.queue_workflow(connection, str(filing_id))
         return await _details(connection, filing_id)
+
+
+class NewQuestion(BaseModel):
+    question: Annotated[str, Field(max_length=300)]
+
+
+@app.post("/api/filings/{filing_id}/questions")
+async def ask_filing(
+    request: Request, filing_id: UUID, user: Analyst, given: NewQuestion
+) -> FilingDetails:
+    """The answer comes later, in `questions`. Only analysts ask, because it uses AI quota."""
+    async with _connection(request) as connection:
+        question_id = await ask.put(connection, str(filing_id), user, given.question)
+        await jobs.queue_question(connection, question_id)
+        return await _details(connection, filing_id)
+
+
+@app.get("/api/rules/{rule_id}")
+async def explain_rule(rule_id: str, _: Viewer) -> regulations.Explanation:
+    """SEBI's text behind a check, and what it means. The AI is asked once, then never again."""
+    async with await connect() as connection:
+        explanation = await regulations.explain(connection, rule_id)
+    if not explanation:
+        raise HTTPException(404, "This rule doesn't exist.")
+    return explanation
 
 
 @app.get("/api/lessons")

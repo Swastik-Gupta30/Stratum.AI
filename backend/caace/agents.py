@@ -124,13 +124,18 @@ async def criticise(
         first = await criticise(connection, terms[:half], pages)
         return first | await criticise(connection, terms[half:], pages)
     doubts: dict[str, str | None] = {term.name: getattr(reply, term.name) for term in terms}
-    return {
-        name: None if doubt is None else _short(doubt) or "It gave no reason."
-        for name, doubt in doubts.items()
-    }
+    return {name: doubt_in(doubt) for name, doubt in doubts.items()}
 
 
-def _short(text: str) -> str:
+def doubt_in(reply: str | None) -> str | None:
+    """The critic's doubt. Now and then it writes the word "null" where it has none."""
+    if reply is None or reply.strip(" .\"'").lower() in ("null", "none"):
+        return None
+    return shorten(reply) or "It gave no reason."
+
+
+def shorten(text: str) -> str:
+    """An AI's words on one line, and never too long for the page."""
     text = " ".join(text.split())
     return text if len(text) <= 300 else f"{text[:299]}…"
 
@@ -169,7 +174,7 @@ async def supervise(
     reply = await ai.ask(connection, _SUPERVISOR, asked, answer)
     orders: dict[str, Order] = {term.name: getattr(reply, term.name) for term in problems}
     return {
-        name: Order(instruction=_short(order.instruction), look_again=order.look_again)
+        name: Order(instruction=shorten(order.instruction), look_again=order.look_again)
         for name, order in orders.items()
     }
 
@@ -245,14 +250,14 @@ async def look_again(
 
     # The first search is always a good idea, so it doesn't cost a move.
     seen = [
-        Seen(f"Search for {field.label}", _passages(found))
+        Seen(f"Search for {field.label}", passages_text(found))
         for field in asked
         if (found := await search.find(connection, filing_id, field.wording, field.keywords, 3))
     ]
     answer: dict[str, Claim] = {}
     for number in range(1, MAX_MOVES + 1):
         last = number == MAX_MOVES
-        question = f"The filing has {len(pages)} pages.\n\n{task}\n\n{_fit(seen)}\n\n" + (
+        question = f"The filing has {len(pages)} pages.\n\n{task}\n\n{fit(seen)}\n\n" + (
             "This is your last move. Answer now." if last else f"Moves left: {MAX_MOVES - number}."
         )
         reply: Any = await ai.ask(
@@ -274,7 +279,7 @@ async def look_again(
                 break
             seen.append(Seen("The check of your answer", text))
             continue
-        text, result = await _use(connection, filing_id, reply, pages)
+        text, result = await use_tool(connection, filing_id, reply, pages)
         await note(connection, filing_id, round_, agent, number, text)
         seen.append(Seen(text, result))
     return answer
@@ -290,15 +295,21 @@ def _result(field: Field, term: Term) -> str:
             return f"{field.label}: not proven. {term.note}"
 
 
-async def _use(
-    connection: Connection, filing_id: str, move: Any, pages: list[Page]
+async def use_tool(
+    connection: Connection, filing_id: str, move: Any, pages: list[Page], known: str = ""
 ) -> tuple[str, str]:
-    """Do what the move asks. What to tell the user, and what to show the specialist."""
+    """Do what the move asks. What to tell the user, and what to show the agent.
+
+    A search leaves out passages that are in `known` already, so there is room for others.
+    """
     if move.tool == "search" and move.words and move.words.strip():
-        words = _short(move.words)
-        found = await search.find(connection, filing_id, words, search.any_of(words), 4)
+        words = shorten(move.words)
+        best = await search.find(connection, filing_id, words, search.any_of(words), 10)
+        found = [passage for passage in best if passage.text not in known][:4]
         places = ", ".join(str(number) for number in sorted({passage.page for passage in found}))
-        return f"Searched for “{words}”. Best passages: page {places or 'none'}.", _passages(found)
+        return f"Searched for “{words}”. Best passages: page {places or 'none'}.", passages_text(
+            found
+        )
     if move.tool == "open_page" and move.page is not None:
         for page in pages:
             if page.number == move.page:
@@ -307,11 +318,11 @@ async def _use(
     return "Made a move that was incomplete.", f"`{move.tool}` was missing what it needs."
 
 
-def _passages(found: list[Passage]) -> str:
+def passages_text(found: list[Passage]) -> str:
     return "\n\n".join(f"[Page {passage.page}]\n{passage.text}" for passage in found)
 
 
-def _fit(seen: list[Seen]) -> str:
+def fit(seen: list[Seen]) -> str:
     """The newest things the specialist saw, as many as fit. Of older ones only the title."""
     space, parts = SEEN_CHARACTERS, []
     for one in reversed(seen):

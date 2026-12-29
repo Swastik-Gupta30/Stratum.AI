@@ -94,6 +94,41 @@ def next_move(text: str) -> dict:
     return move
 
 
+PROMOTERS = {
+    "quote": "have expressed their intention to not participate in the Buyback vide their letters dated February 25, 2027",
+    "text": "No, the promoters said on February 25, 2027 that they won't take part.",
+}
+RULE_POINTS = {
+    "remain open": {
+        "quote": "shall remain open for a period of five working days",
+        "text": "The offer must stay open for 5 working days.",
+    },
+    "date of the opening": {
+        "quote": "not later than four working days from the record date",
+        "text": "The offer must open within 4 working days of the record date.",
+    },
+    "maximum limit": {
+        "quote": "The maximum limit of any buy-back shall be twenty-five per cent or less",
+        "text": "A company may buy back at most 25% of its capital and free reserves.",
+    },
+    "Schedule III": {
+        "quote": "within two working days from the record date",
+        "text": "The company has 2 working days after the record date.",
+    },
+}
+
+
+def points_about(question: str) -> list[dict]:
+    """The agent's answer to a question. What it says depends on a word in the question."""
+    if "promoters" in question:
+        return [PROMOTERS]
+    if "invent" in question:  # the quote is real, the number isn't
+        return [PROMOTERS, PROMOTERS | {"text": "They hold 61% of the shares."}]
+    if "doubt" in question:
+        return [PROMOTERS | {"text": "Doubtful: they will take part."}]
+    return []
+
+
 def answer(question: dict, company: str = "Banyan Looms Limited") -> dict:
     """The reply to one of CAACE's questions: every field its answer format asks for."""
     asked = question["response_format"]["json_schema"]
@@ -102,6 +137,9 @@ def answer(question: dict, company: str = "Banyan Looms Limited") -> dict:
         return completion(json.dumps({"text": SUMMARY}))
     if asked["name"] == "Doubts":
         doubts = dict.fromkeys(names)
+        for name in names:
+            if f"<{name}>\nStatement: Doubtful" in text:
+                doubts[name] = "The quote says the opposite."
         if "Doubt Looms" in text and "record_date" in names:
             doubts["record_date"] = "This is another date."
         return completion(json.dumps(doubts))
@@ -114,6 +152,17 @@ def answer(question: dict, company: str = "Banyan Looms Limited") -> dict:
         if "9.28%" in text:
             orders["size_percent"] = {"instruction": "Look near “represents”.", "look_again": True}
         return completion(json.dumps(orders))
+    if asked["name"] in ("NextMove", "Explained"):
+        if "<question>" not in text:
+            points = [point for words, point in RULE_POINTS.items() if words in text]
+            return completion(json.dumps({"points": points}))
+        points = points_about(text.split("<question>")[1].split("</question>")[0])
+        if asked["name"] == "Explained":
+            return completion(json.dumps({"points": points}))
+        move = {"tool": "answer", "words": None, "page": None, "points": points}
+        if "Moves left: 3" in text and points:
+            move |= {"tool": "search", "words": "intention to participate", "points": None}
+        return completion(json.dumps(move))
     if asked["name"] == "Move":
         return completion(json.dumps(next_move(text)))
     terms = {}

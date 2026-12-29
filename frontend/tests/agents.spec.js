@@ -182,3 +182,70 @@ test('a search that finds nothing takes nothing away', async ({ page, browser },
   await expect(price).toContainText('₹640')
   await expect(price).toContainText('Verified')
 })
+
+test('a question is answered with a place in the PDF', async ({ page, browser }, info) => {
+  const { url } = await addFiling(page, browser, info)
+  await page.goto(url)
+  await tab(page, 'Ask').click()
+  await page.getByRole('button', { name: 'Will the promoters take part?' }).click()
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
+
+  const questions = page.getByRole('list', { name: 'Questions' }).locator('> li')
+  await expect(questions).toHaveCount(1)
+  const answer = questions.first()
+  await expect(answer).toContainText('Test Analyst')
+  const statement = answer.getByRole('button', { name: /^No, the promoters said on February 25/ })
+  await expect(statement).toContainText('Page 3', { timeout: 60_000 })
+  await expect(statement).toContainText('“have expressed their intention to not participate')
+  await answer.getByText('How the agent got there').click()
+  await expect(answer).toContainText('Searched for “intention to participate”.')
+  await expect(answer).toContainText('The critic agreed with 1 of 1.')
+
+  await statement.click()
+  await expect(statement).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('img', { name: 'Page 3 of letter.pdf' })).toBeInViewport()
+  await expect(page.getByRole('img', { name: /^Marked: .*intention to not participate/ })).toBeInViewport()
+
+  // Newest first. What can't be proven is never shown, and what the critic doubts is marked.
+  const ask = async (question) => {
+    await page.getByLabel('Ask about this filing').fill(question)
+    await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    await expect(questions.first()).toContainText(question)
+    await expect(questions.first().getByRole('status')).toHaveCount(0, { timeout: 60_000 })
+    return questions.first()
+  }
+  const invented = await ask('Please invent something')
+  await expect(invented).toContainText('1 statement was left out')
+  await expect(invented).not.toContainText('61%')
+  await expect(await ask('Is there any doubt?')).toContainText(
+    'The critic doubts this: The quote says the opposite.',
+  )
+  await expect(await ask('What is the weather?')).toContainText(
+    'The agent found nothing in this filing that answers this.',
+  )
+  await page.reload()
+  await expect(questions).toHaveCount(4)
+
+  await signIn(page, 'viewer')
+  await page.reload()
+  await expect(questions).toHaveCount(4)
+  await expect(page.getByLabel('Ask about this filing')).toHaveCount(0)
+})
+
+test("a rule is explained with SEBI's own words", async ({ page, browser }, info) => {
+  const { url } = await addFiling(page, browser, info)
+  await signIn(page, 'viewer')
+  await page.goto(`${url}?view=checks`)
+  const name = 'Offer open for 5 working days'
+  await page.getByRole('button', { name: `: ${name}` }).click()
+  const explanation = page.getByRole('region', { name: `Explanation: ${name}` })
+  await expect(explanation).toContainText('The offer must stay open for 5 working days.')
+  await expect(explanation).toContainText('“shall remain open for a period of five working days.”')
+  await expect(explanation).toContainText('(vi) The offer for buy-back shall remain open for a period')
+  await expect(explanation.getByRole('link', { name: /^Regulation 9\(vi\)/ }).first()).toHaveAttribute(
+    'href',
+    /^https:\/\/www\.sebi\.gov\.in\/.*\.pdf#page=16$/,
+  )
+  await page.getByRole('button', { name: `: ${name}` }).click()
+  await expect(explanation).toHaveCount(0)
+})

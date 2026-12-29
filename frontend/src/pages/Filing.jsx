@@ -8,6 +8,7 @@ import { useSettled } from '../useSettled'
 import { empty, investorSection, toRequest } from './calculator/fields'
 import { Checks } from './calculator/Details'
 import { Agents } from './filing/Agents'
+import { Ask } from './filing/Ask'
 import { Decision } from './filing/Decision'
 import { History } from './filing/History'
 import { Outcome } from './filing/Outcome'
@@ -21,15 +22,16 @@ const viewNames = {
   terms: 'Terms',
   outcome: 'Outcome',
   checks: 'Checks',
+  ask: 'Ask',
   agents: 'Agents',
   history: 'History',
 }
 
 function viewsOf(filing) {
   if (filing.groups.length === 0) return []
-  if (filing.status === 'COMPLETED') return ['report', 'terms', 'agents', 'history']
-  if (filing.report) return ['terms', 'agents', 'history'] // approved, but the report isn't written yet
-  return ['terms', 'outcome', 'checks', 'agents', 'history']
+  if (filing.status === 'COMPLETED') return ['report', 'terms', 'ask', 'agents', 'history']
+  if (filing.report) return ['terms', 'ask', 'agents', 'history'] // approved, but the report isn't written yet
+  return ['terms', 'outcome', 'checks', 'ask', 'agents', 'history']
 }
 
 export function Filing() {
@@ -44,7 +46,7 @@ const noInvestor = Object.fromEntries(
 
 function FilingPage({ id }) {
   const { data: filing, error, refetch } = useFiling(id)
-  const [shown, setShown] = useState({ page: 1, term: null })
+  const [shown, setShown] = useState({ page: 1, term: null, point: null })
   const [changed, setChanged] = useState(null) // the last correction: { name, before }
   const viewer = useRef(null)
   const [search] = useSearchParams()
@@ -62,13 +64,16 @@ function FilingPage({ id }) {
   if (!filing) return <p role="status" className="text-muted">Loading filing…</p>
 
   const terms = filing.groups.flatMap((group) => group.terms)
+  const points = filing.questions.flatMap((question) => question.points ?? [])
   const selected = terms.find((term) => term.name === shown.term)
+  const point = points.find((point) => keyOf(point) === shown.point)
   const views = viewsOf(filing)
   const view = views.includes(search.get('view')) ? search.get('view') : views[0]
 
-  function select(term) {
-    setShown({ page: term.page, term: term.name })
-    // On a phone the page is below the terms.
+  /** Opens the place in the PDF of a term, or of a statement in an answer. */
+  function select(source) {
+    setShown({ page: source.page, term: source.name, point: source.name ? null : keyOf(source) })
+    // On a phone the page is below.
     if (window.matchMedia('(width < 64rem)').matches) viewer.current.scrollIntoView()
   }
 
@@ -114,6 +119,7 @@ function FilingPage({ id }) {
             />
           )}
           {view === 'checks' && outcome.data && <Checks checks={outcome.data.checks} />}
+          {view === 'ask' && <Ask filing={filing} selected={point} onSelect={select} />}
           {view === 'agents' && <Agents filing={filing} />}
           {view === 'history' && <History events={filing.history} />}
           {filing.status === 'IN_REVIEW' && (
@@ -124,13 +130,16 @@ function FilingPage({ id }) {
           ref={viewer}
           filing={filing}
           page={shown.page}
-          term={selected}
+          term={selected ?? point}
           onPage={(page) => setShown((old) => ({ ...old, page }))}
         />
       </div>
     </div>
   )
 }
+
+/** Loading the filing again gives new objects, so a statement is known by its words. */
+const keyOf = ({ text, quote }) => `${text} ${quote}`
 
 function Tabs({ views, current }) {
   return (

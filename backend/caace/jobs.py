@@ -9,7 +9,7 @@ import logging
 import procrastinate
 from procrastinate.jobs import Status
 
-from caace import filings, workflow
+from caace import ask, filings, workflow
 from caace.config import get_settings
 from caace.db import connect
 
@@ -39,6 +39,19 @@ async def queue_workflow(connection: filings.Connection, filing_id: str) -> None
     )
 
 
+@app.task(name="answer_question")
+async def answer_question(question_id: int) -> None:
+    async with await connect() as connection:
+        await ask.answer(connection, question_id)
+
+
+async def queue_question(connection: filings.Connection, question_id: int) -> None:
+    """Someone waits for the answer, so it goes before filings that haven't started yet."""
+    await answer_question.configure(
+        connection=connection, lock=f"question {question_id}", priority=5
+    ).defer_async(question_id=question_id)
+
+
 @app.periodic(cron="* * * * *", priority=10)
 @app.task(name="recover_lost_jobs", queueing_lock="recover_lost_jobs")
 async def recover_lost_jobs(timestamp: int) -> None:
@@ -51,11 +64,10 @@ async def recover_lost_jobs(timestamp: int) -> None:
             log.warning("Job %s lost its worker. It starts again.", job.id)
             await app.job_manager.retry_job(job)
             continue
-        if filing_id := job.task_kwargs.get("filing_id"):
-            async with await connect() as connection:
-                await filings.fail(
-                    connection,
-                    str(filing_id),
-                    f"CAACE stopped {MAX_STARTS} times while doing this.",
-                )
+        reason = f"CAACE stopped {MAX_STARTS} times while doing this."
+        async with await connect() as connection:
+            if filing_id := job.task_kwargs.get("filing_id"):
+                await filings.fail(connection, str(filing_id), reason)
+            if question_id := job.task_kwargs.get("question_id"):
+                await ask.fail(connection, int(str(question_id)), reason)
         await app.job_manager.finish_job(job, Status.FAILED, delete_job=False)

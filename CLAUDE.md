@@ -42,14 +42,16 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `backend/caace/workflow.py`: the LangGraph workflow of a filing, paused at `review` until a person decides. Its saved progress holds which step is next and what the agents claim; steps work out every status again with `verify.assess` and read the rest from CAACE's tables, must be safe to repeat, and open their own database connection. Never rename `review`: paused filings wait there.
 - `backend/caace/agents.py`: critic, supervisor and the specialists' second look with its tools, and the lines of the Agents tab. Each workflow step calls `start` first, which puts its agent in `filings.working` for the live view; whoever ends the work clears it. The critic's model may write only 1,000 tokens a minute on Groq's free plan, so keep its answers short.
 - `backend/caace/hints.py`: "Search again": a person's hint for one term. The status is `SEARCHING` meanwhile, which closes the review; a failed search opens it again and never fails the filing.
+- `backend/caace/ask.py`: questions about a filing, as a second LangGraph graph, run by its own job. Statements are only shown after `verify.prove`. `regulations.py` uses the same checks.
+- `backend/caace/regulations.py`: SEBI's own words behind each check, and their explanation. The text must match the official PDF letter by letter, apart from amendment marks. A new rule in `rules.py` needs its text here.
 - `backend/caace/memory.py`: lessons from approved corrections. A lesson must never hold a value: everything saved goes through `without_values`.
-- `backend/caace/jobs.py`: Procrastinate app with one job, which starts a filing's workflow or carries it on. Jobs are queued in Postgres, in the same transaction as the filing or the decision. Also starts jobs again whose worker was killed.
+- `backend/caace/jobs.py`: Procrastinate app with two jobs: one starts a filing's workflow or carries it on, the other answers a question. Jobs are queued in Postgres, in the same transaction as the filing or the decision. Also starts jobs again whose worker was killed.
 - `backend/caace/filings.py`: stores an upload, its pages and passages, and the terms that were read.
 - `backend/caace/fields.py`: the one list of terms. Search, AI, quote check, API and site all use it.
 - `backend/caace/pdf.py`: upload checks, text with word positions, page images, passages.
 - `backend/caace/search.py`: picks passages by keyword and by meaning.
 - `backend/caace/extract.py`: the prompt of the first reading. One AI call per group of fields.
-- `backend/caace/verify.py`: the quote check, and whether the values fit together. Only this module may decide that a term is Verified.
+- `backend/caace/verify.py`: the quote check, and whether the values fit together. Only this module may decide that a term is Verified, or that a statement is proven (`prove`: the quote is there and has every number of the statement).
 - `backend/caace/review.py`: corrections, notes, approve, reject and history. A corrected value lives only in `history`; `terms` keeps what was read from the PDF.
 - `backend/caace/report.py`: the report's summary and its number check, with one more try for the AI. The rest of a report is fixed at approval.
 - `backend/caace/auth.py`: passwords, sessions and roles. Every route needs `Viewer`, `Analyst` or `Approver`; `tests/test_auth.py` lists the public ones.

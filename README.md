@@ -18,7 +18,7 @@ CAACE helps an analyst check Indian corporate-action filings such as buybacks an
 | 2 | Buyback maths, tax by date, SEBI rules, calculator page | Built |
 | 3 | PDF upload and extraction with verified sources | Built |
 | 4 | Review, correct, approve, history, logins | Built |
-| Agents | LangGraph workflow, agents that check and repair each other's work, memory of corrections, a live view of the agents, and searching again with a hint (built). Next: questions about a filing | In progress |
+| Agents | LangGraph workflow, agents that check and repair each other's work, memory of corrections, a live view of the agents, searching again with a hint, questions about a filing, and SEBI rules explained (built). Next: measuring | In progress |
 | 5 | Finished interface | Planned |
 | 6 | Other event types and published accuracy results | Planned |
 | 7 | Public demo | Planned |
@@ -53,6 +53,24 @@ A filing that was read has five tabs next to its PDF:
 An approver then approves or rejects the filing. Approving needs every "Needs check" term to be settled first. It fixes the values, and CAACE writes the report. One more AI call words the summary, but the AI never writes a number: it writes codes such as `[offer_price]`, and code puts the approved values there. If the AI adds a number of its own, it is told so and tries once more. If that fails too, or the AI can't be reached, a summary put together by code is used, and the report says so.
 
 If two people work on the same filing, nobody can overwrite or approve something they haven't seen. If the worker is killed, the filing's workflow starts again by itself and carries on where it stopped.
+
+## Questions and rules
+
+- **Ask:** an analyst can ask about a filing in their own words. An agent searches the filing, opens pages, and answers in short statements, each with its own quote and page. Code shows a statement only if its quote is in the PDF word for word and contains every number and date of the statement. Then the critic says whether the quote really means that, and a doubt is shown beside the statement. If nothing can be proven, the page says so.
+- **Explain this rule:** each SEBI check shows the exact words of the regulation, and an explanation in plain words that passes the same checks. The official text is there even if the AI fails.
+
+The checks prove where a statement comes from and that its numbers are right. Whether it says exactly what the quote means is judged by an AI, which can miss something. So the quote is always shown. A question takes two to six AI calls, and a rule is explained once and then saved.
+
+```mermaid
+flowchart LR
+    question([Question]) --> search[Search the filing]
+    search --> agent[Agent chooses a move]
+    agent -- search or open a page --> tools[Tools]
+    tools --> agent
+    agent -- answer --> check[Code checks quotes and numbers]
+    check -- not proven, moves left --> agent
+    check --> critic[Critic] --> answer([Answer with pages])
+```
 
 ## The agents
 
