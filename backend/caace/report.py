@@ -120,7 +120,7 @@ async def finish(connection: Connection, filing_id: str) -> None:
     summary, note = await write_summary(connection, report.groups)
     async with connection.transaction():
         cursor = await connection.execute(
-            """UPDATE filings SET status = 'COMPLETED'
+            """UPDATE filings SET status = 'COMPLETED', working = NULL
                WHERE id = %s AND status = 'FINALISING' RETURNING id""",
             [filing_id],
         )

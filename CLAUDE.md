@@ -9,7 +9,7 @@ CAACE reads Indian corporate-action filings (buybacks, open offers and others). 
 ## Rules that must hold
 
 - AI never calculates, verifies or approves.
-- Agents may choose searches, pages and who looks again, but only within limits set in code: one second look, `MAX_MOVES` moves. AI can lower a term (the critic) and never raise one.
+- Agents may choose searches, pages and who looks again, but only within limits set in code: one second look, `MAX_MOVES` moves. Only a person can ask for more, one term at a time, with a hint. AI can lower a term (the critic) and never raise one.
 - AI never writes a number into a report. It writes codes such as `[offer_price]`.
 - A failure is shown as a failure. Never substitute `"0"`, a default or a guess for a missing value.
 - Money and ratios use `Decimal`, never `float`.
@@ -40,7 +40,8 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `backend/caace/config.py`: settings. A missing one stops startup with a readable message.
 - `backend/caace/ai.py`: the only module that calls the AI provider. Failures raise `AIError` with a message for the user.
 - `backend/caace/workflow.py`: the LangGraph workflow of a filing, paused at `review` until a person decides. Its saved progress holds which step is next and what the agents claim; steps work out every status again with `verify.assess` and read the rest from CAACE's tables, must be safe to repeat, and open their own database connection. Never rename `review`: paused filings wait there.
-- `backend/caace/agents.py`: critic, supervisor and the specialists' second look with its tools, and the lines of the Agents tab. The critic's model may write only 1,000 tokens a minute on Groq's free plan, so keep its answers short.
+- `backend/caace/agents.py`: critic, supervisor and the specialists' second look with its tools, and the lines of the Agents tab. Each workflow step calls `start` first, which puts its agent in `filings.working` for the live view; whoever ends the work clears it. The critic's model may write only 1,000 tokens a minute on Groq's free plan, so keep its answers short.
+- `backend/caace/hints.py`: "Search again": a person's hint for one term. The status is `SEARCHING` meanwhile, which closes the review; a failed search opens it again and never fails the filing.
 - `backend/caace/memory.py`: lessons from approved corrections. A lesson must never hold a value: everything saved goes through `without_values`.
 - `backend/caace/jobs.py`: Procrastinate app with one job, which starts a filing's workflow or carries it on. Jobs are queued in Postgres, in the same transaction as the filing or the decision. Also starts jobs again whose worker was killed.
 - `backend/caace/filings.py`: stores an upload, its pages and passages, and the terms that were read.

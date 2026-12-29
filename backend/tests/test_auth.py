@@ -25,6 +25,7 @@ ANALYSTS = {
     ("POST", "/api/filings/{filing_id}/retry"),
     ("PUT", "/api/filings/{filing_id}/terms/{name}"),
     ("PUT", "/api/filings/{filing_id}/notes"),
+    ("POST", "/api/filings/{filing_id}/terms/{name}/search"),
 }
 APPROVERS = {
     ("POST", "/api/filings/{filing_id}/approve"),
@@ -58,6 +59,7 @@ async def codes(client, wanted: set[tuple[str, str]]) -> dict[tuple[str, str], i
     """The answer of each route to a request that can only fail, so nothing is changed."""
     valid = {
         "/terms/{name}": {"version": 1, "value": "1", "reason": "r"},
+        "/search": {"version": 1, "hint": "h"},
         "/notes": {"version": 1, "notes": "n"},
         "/approve": {"version": 1, "investor": {}},
         "/reject": {"version": 1, "reason": "r"},

@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { signIn } from './accounts.js'
 import { addFiling, correct, settle, tab, term } from './filing.js'
+import { letterPdf } from './letter.js'
 
 test.setTimeout(120_000)
 
@@ -87,4 +88,97 @@ test('an approved correction becomes a lesson that an approver can remove', asyn
   await expect(lessons).toHaveCount(1)
   await page.reload()
   await expect(lessons).toHaveCount(1)
+})
+
+const agent = (page, name) =>
+  page.getByRole('list', { name: 'Agents' }).getByRole('listitem').filter({ hasText: name }).last()
+
+test('the agents can be watched while they read a filing', async ({ page, browser }, info) => {
+  const company = `${info.project.name}${Date.now()}-Slow Looms Limited` // see fake_groq.py
+  await signIn(page, 'analyst')
+  await page.goto('/filings')
+  await page.getByLabel('Upload a filing').setInputFiles({
+    name: 'letter.pdf',
+    mimeType: 'application/pdf',
+    buffer: await letterPdf(browser, company),
+  })
+  await expect(page.getByRole('heading', { name: 'Reading this filing' })).toBeVisible()
+  await expect(agent(page, 'Person')).toContainText('Waiting')
+
+  // Other tests share the worker, so this filing may have to wait for its turn.
+  await expect(agent(page, 'Critic')).toContainText('Working', { timeout: 90_000 })
+  await expect(page.getByText('Working now: Critic')).toBeVisible()
+  await expect(agent(page, 'Price agent')).toContainText('Done')
+  await expect(agent(page, 'Supervisor')).toContainText('Waiting')
+  const log = page.getByRole('region', { name: 'First reading' })
+  await expect(log).toContainText('Read 3 pages and cut them into')
+  await expect(log).toContainText('Not proven: Share of capital and reserves.')
+
+  await expect(page.getByRole('heading', { level: 1, name: company })).toBeVisible({
+    timeout: 60_000,
+  })
+  await tab(page, 'Agents').click()
+  for (const name of ['PDF reader', 'Dates agent', 'Critic', 'Supervisor']) {
+    await expect(agent(page, name)).toContainText('Done')
+  }
+  await expect(agent(page, 'Person')).toContainText('Your team decides')
+  await expect(agent(page, 'Report writer')).toContainText('Waiting')
+})
+
+test('a hint sends an agent back, and it finds the value', async ({ page, browser }, info) => {
+  const { url } = await addFiling(page, browser, info, '-Slow')
+  await page.goto(url)
+  const price = term(page, 'Price on the record date')
+  await expect(price).toContainText('Not found')
+  await price.getByRole('button', { name: 'Search again for Price on the record date' }).click()
+  const form = page.getByRole('form', { name: 'Search again for Price on the record date' })
+  await form.getByLabel('Hint for the agent').fill('The closing price is on page 3')
+  await form.getByRole('button', { name: 'Search again' }).click()
+
+  // Nobody can change the filing meanwhile, and everybody can see why.
+  await expect(form).toHaveCount(0)
+  await expect(price.getByRole('status')).toContainText(/is working…|Waiting to start…/)
+  await expect(page.getByText(/· Searching again$/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Edit/ })).toHaveCount(0)
+
+  await expect(price).toContainText('₹512.35', { timeout: 60_000 })
+  await expect(price).toContainText('Verified')
+  await expect(price.getByRole('status')).toHaveText(
+    'Searched again. The agent found it, proven on page 3.',
+  )
+  await expect(page.getByRole('button', { name: 'Edit Price on the record date' })).toBeVisible()
+
+  await tab(page, 'Agents').click()
+  const search = page.getByRole('region', { name: 'Search again: Price on the record date' })
+  await expect(search).toContainText('Test Analyst: “The closing price is on page 3”')
+  await expect(search).toContainText('Entitlement agent')
+  await expect(search).toContainText('Price on the record date: proven on page 3.')
+  await expect(search).toContainText('Agreed with this quote.')
+  await tab(page, 'History').click()
+  const history = page.getByRole('list', { name: 'History' }).getByRole('listitem')
+  await expect(history.nth(0)).toContainText('CAACE finished the search for Price on the record date')
+  await expect(history.nth(1)).toContainText('sent an agent to search again for Price on the record date')
+})
+
+test('a search that finds nothing takes nothing away', async ({ page, browser }, info) => {
+  const { url } = await addFiling(page, browser, info)
+  await page.goto(url)
+  const price = term(page, 'Buyback price')
+  await expect(price.getByRole('button', { name: /^Search again/ })).toHaveCount(0) // it's verified
+  await price.getByRole('button', { name: 'Edit Buyback price' }).click()
+  await page.getByRole('button', { name: 'Let the agent search again instead' }).click()
+  const form = page.getByRole('form', { name: 'Search again for Buyback price' })
+  await form.getByLabel('Hint for the agent').fill('   ')
+  await form.getByRole('button', { name: 'Search again' }).click()
+  await expect(form.getByRole('alert')).toHaveText(
+    'Give a hint, such as a page or words to look for.',
+  )
+  await form.getByLabel('Hint for the agent').fill('See the cover')
+  await form.getByRole('button', { name: 'Search again' }).click()
+  await expect(price.getByRole('status')).toHaveText(
+    'Searched again. The agent found nothing, so nothing changed.',
+    { timeout: 60_000 },
+  )
+  await expect(price).toContainText('₹640')
+  await expect(price).toContainText('Verified')
 })

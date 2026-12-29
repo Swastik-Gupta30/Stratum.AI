@@ -18,7 +18,7 @@ CAACE helps an analyst check Indian corporate-action filings such as buybacks an
 | 2 | Buyback maths, tax by date, SEBI rules, calculator page | Built |
 | 3 | PDF upload and extraction with verified sources | Built |
 | 4 | Review, correct, approve, history, logins | Built |
-| Agents | LangGraph workflow, agents that check and repair each other's work, and memory of corrections (built). Next: a live view, and questions about a filing | In progress |
+| Agents | LangGraph workflow, agents that check and repair each other's work, memory of corrections, a live view of the agents, and searching again with a hint (built). Next: questions about a filing | In progress |
 | 5 | Finished interface | Planned |
 | 6 | Other event types and published accuracy results | Planned |
 | 7 | Public demo | Planned |
@@ -46,7 +46,8 @@ A filing that was read has five tabs next to its PDF:
 - **Terms:** the 14 terms. **Edit** corrects one and shows at once what that changes. Every correction needs a reason.
 - **Outcome:** tendering against selling, after tax, for an investor you can change. Only values with proof in the PDF, or set by a person, enter the maths.
 - **Checks:** the SEBI rules, each with its result, reason and source.
-- **Agents:** what each agent did: its searches, the doubts, and the supervisor's instructions.
+- **Agents:** who does what, and what each agent did: its searches, the doubts, and the supervisor's instructions. While a filing is being read, the page shows this live.
+- **Search again:** if a value is missing or looks wrong, an analyst can give the agent a hint, such as “Look at the table on page 12”. The filing can't be changed or approved while the agent searches. What it finds has to pass the same quote check and the critic, and never replaces a better answer or a value that a person set. The hint and the result are in the history.
 - **History:** who did what, when and why. The database refuses to change or delete these lines.
 
 An approver then approves or rejects the filing. Approving needs every "Needs check" term to be settled first. It fixes the values, and CAACE writes the report. One more AI call words the summary, but the AI never writes a number: it writes codes such as `[offer_price]`, and code puts the approved values there. If the AI adds a number of its own, it is told so and tries once more. If that fails too, or the AI can't be reached, a summary put together by code is used, and the report says so.
@@ -81,6 +82,8 @@ flowchart LR
     supervisor -. chosen agents look again .-> price & dates & entitlement
     critic --> review{{Pause: a person reviews}}
     supervisor -- nothing worth a second look --> review
+    review -. a person's hint .-> again[One agent searches again, the critic checks]
+    again --> review
     review -- approved --> learn[Remember corrections]
     learn --> report[Write the report]
     review -- rejected --> done([End])

@@ -13,8 +13,8 @@ import { History } from './filing/History'
 import { Outcome } from './filing/Outcome'
 import { PageViewer } from './filing/PageViewer'
 import { Report } from './filing/Report'
-import { Steps } from './filing/Steps'
 import { Terms } from './filing/Terms'
+import { Working } from './filing/Working'
 
 const viewNames = {
   report: 'Report',
@@ -90,7 +90,7 @@ function FilingPage({ id }) {
       </p>
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div id="terms">
-          {isWorking(filing) && <Steps status={filing.status} />}
+          {isWorking(filing) && filing.status !== 'SEARCHING' && <Working filing={filing} />}
           {filing.status === 'FAILED' && <Failure filing={filing} />}
           {filing.status === 'REJECTED' && <Rejection filing={filing} />}
           {views.length > 0 && <Tabs views={views} current={view} />}
@@ -114,7 +114,7 @@ function FilingPage({ id }) {
             />
           )}
           {view === 'checks' && outcome.data && <Checks checks={outcome.data.checks} />}
-          {view === 'agents' && <Agents steps={filing.agent_steps} />}
+          {view === 'agents' && <Agents filing={filing} />}
           {view === 'history' && <History events={filing.history} />}
           {filing.status === 'IN_REVIEW' && (
             <Decision filing={filing} outcome={outdated ? null : outcome.data} />

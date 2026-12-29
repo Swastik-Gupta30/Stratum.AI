@@ -9,7 +9,7 @@ const examples = {
 }
 
 /** The form under a term. The value is checked by the server, which knows every format. */
-export function CorrectTerm({ filing, term, onSaved, onClose }) {
+export function CorrectTerm({ filing, term, onSaved, onSearch, onClose }) {
   const change = useChange(filing.id)
   const [value, setValue] = useState(term.value ?? (term.kind === 'ratio' ? '/' : ''))
   const [notStated, setNotStated] = useState(false)
@@ -82,6 +82,15 @@ export function CorrectTerm({ filing, term, onSaved, onClose }) {
           Cancel
         </button>
       </div>
+      {!term.correction && (
+        <button
+          type="button"
+          onClick={onSearch}
+          className="min-h-11 cursor-pointer text-sm underline underline-offset-4"
+        >
+          Let the agent search again instead
+        </button>
+      )}
     </form>
   )
 }

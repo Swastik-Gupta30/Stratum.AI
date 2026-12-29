@@ -88,7 +88,7 @@ test('a made-up quote needs a check and is never shown as verified', async ({ pa
   await expect(wrong).toContainText("The AI's quote isn't in the filing.")
   await expect(wrong).toContainText('The AI wrote: “represents 9.27%')
   await expect(wrong).not.toContainText('Verified')
-  await expect(wrong.getByRole('button')).toHaveText(['Edit']) // there is no page to open
+  await expect(wrong.getByRole('button')).toHaveText(['Edit', 'Search again']) // there is no page to open
 
   const missing = term(page, 'Price on the record date')
   await expect(missing).toContainText('Not found')

@@ -37,6 +37,17 @@ def agent_of(term: str) -> str:
 # ---- What they did, for the user ----
 
 
+async def start(connection: Connection, filing_id: str, agent: str) -> None:
+    """Show who is busy with this filing. Whoever ends the work clears that in the same moment, so
+    a step that is repeated later must not set it again.
+    """
+    await connection.execute(
+        """UPDATE filings SET working = %s WHERE id = %s
+           AND status NOT IN ('IN_REVIEW', 'COMPLETED', 'REJECTED', 'FAILED')""",
+        [agent, filing_id],
+    )
+
+
 async def note(
     connection: Connection, filing_id: str, round_: int, agent: str, number: int, text: str
 ) -> None:
@@ -181,7 +192,7 @@ def _problem(term: Term, lessons: list[str]) -> str:
 
 _SPECIALIST = """\
 You find terms in a letter of offer for a share buyback in India. A first reading had problems \
-with the terms below, and your supervisor asks you to look again. You make one move at a time:
+with the terms below, and you are asked to look again. You make one move at a time:
 - search: give `words` that the filing itself would use. You get the best passages.
 - open_page: give a `page`. You get its text.
 - answer: give `terms`, once you have seen the words that prove them.
@@ -207,6 +218,7 @@ class Seen:
 async def look_again(
     connection: Connection,
     filing_id: str,
+    round_: int,
     agent: str,
     orders: dict[str, str],
     lessons: dict[str, list[str]],
@@ -226,7 +238,7 @@ async def look_again(
     task = "\n\n".join(
         "\n".join(
             [f"<term name={field.name}>", f"Meaning: {field.meaning}"]
-            + [f"Your supervisor: {orders[field.name]}", *lessons.get(field.name, []), "</term>"]
+            + [orders[field.name], *lessons.get(field.name, []), "</term>"]
         )
         for field in asked
     )
@@ -256,14 +268,14 @@ async def look_again(
             text = " ".join(
                 _result(field, term) for field, term in zip(asked, checked, strict=True)
             )
-            await note(connection, filing_id, 1, agent, number, text)
+            await note(connection, filing_id, round_, agent, number, text)
             unproven = [term for term in checked if term.status == "NEEDS_CHECK"]
             if not unproven or last:
                 break
             seen.append(Seen("The check of your answer", text))
             continue
         text, result = await _use(connection, filing_id, reply, pages)
-        await note(connection, filing_id, 1, agent, number, text)
+        await note(connection, filing_id, round_, agent, number, text)
         seen.append(Seen(text, result))
     return answer
 

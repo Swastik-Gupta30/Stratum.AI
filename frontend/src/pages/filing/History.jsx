@@ -9,6 +9,8 @@ const sentences = {
   RETRIED: () => 'tried again',
   CORRECTED: (event) =>
     `changed ${event.label} from ${show(event, event.old_value, 'no proven value')} to ${show(event, event.new_value, 'not stated')}`,
+  SEARCHED: (event) => `sent an agent to search again for ${event.label}`,
+  SEARCH_ENDED: (event) => `finished the search for ${event.label}`,
   NOTED: (event) => (event.new_value ? 'changed the notes' : 'removed the notes'),
   APPROVED: () => 'approved the filing',
   REJECTED: () => 'rejected the filing',

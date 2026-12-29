@@ -3,6 +3,7 @@ import { useMay } from '../../api'
 import { StatusMark } from '../../components/StatusMark'
 import { Change } from './Change'
 import { CorrectTerm } from './CorrectTerm'
+import { SearchAgain, SearchResult } from './SearchAgain'
 import { display } from './value'
 
 const looks = {
@@ -25,8 +26,9 @@ export function TermStatus({ status }) {
 }
 
 export function Terms({ filing, selected, onSelect, changed, outcome, onChanged }) {
-  const [editing, setEditing] = useState(null)
+  const [open, setOpen] = useState(null) // the form under a term: { name, form }
   const mayCorrect = useMay('ANALYST') && filing.status === 'IN_REVIEW'
+  const isOpen = (term, form) => open?.name === term.name && open.form === form
   const terms = filing.groups.flatMap((group) => group.terms)
   const count = (status) => terms.filter((term) => term.status === status).length
   return (
@@ -54,26 +56,44 @@ export function Terms({ filing, selected, onSelect, changed, outcome, onChanged 
                 <div className="flex items-start">
                   <Term term={term} isSelected={term === selected} onSelect={onSelect} />
                   {mayCorrect && (
-                    <button
-                      type="button"
-                      aria-label={`Edit ${term.label}`}
-                      aria-expanded={editing === term.name}
-                      onClick={() => setEditing(editing === term.name ? null : term.name)}
-                      className="min-h-11 flex-none cursor-pointer px-4 py-3 text-sm underline underline-offset-4 -outline-offset-2"
-                    >
-                      Edit
-                    </button>
+                    <div className="flex flex-none flex-col items-end">
+                      {formsFor(term).map(([form, name, label]) => (
+                        <button
+                          key={form}
+                          type="button"
+                          aria-label={label}
+                          aria-expanded={isOpen(term, form)}
+                          onClick={() => setOpen(isOpen(term, form) ? null : { name: term.name, form })}
+                          className="min-h-11 cursor-pointer px-4 py-2 text-sm underline underline-offset-4 -outline-offset-2"
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
-                {mayCorrect && editing === term.name && (
+                {mayCorrect && isOpen(term, 'edit') && (
                   <CorrectTerm
                     filing={filing}
                     term={term}
                     onSaved={() => onChanged(term.name)}
-                    onClose={() => setEditing(null)}
+                    onSearch={() => setOpen({ name: term.name, form: 'search' })}
+                    onClose={() => setOpen(null)}
                   />
                 )}
-                {mayCorrect && editing !== term.name && changed?.name === term.name && (
+                {mayCorrect && isOpen(term, 'search') && (
+                  <SearchAgain
+                    filing={filing}
+                    term={term}
+                    onSent={() => {
+                      onChanged(null)
+                      setOpen(null)
+                    }}
+                    onClose={() => setOpen(null)}
+                  />
+                )}
+                {open?.name !== term.name && <SearchResult filing={filing} term={term} />}
+                {mayCorrect && open?.name !== term.name && changed?.name === term.name && (
                   <Change
                     before={changed.before}
                     after={outcome}
@@ -87,6 +107,13 @@ export function Terms({ filing, selected, onSelect, changed, outcome, onChanged 
       ))}
     </>
   )
+}
+
+/** A search is offered right away for open terms, and inside the edit form for the others. */
+function formsFor({ label, status }) {
+  const edit = ['edit', 'Edit', `Edit ${label}`]
+  const isOpen = status === 'NEEDS_CHECK' || status === 'NOT_FOUND'
+  return isOpen ? [edit, ['search', 'Search again', `Search again for ${label}`]] : [edit]
 }
 
 function Term({ term, isSelected, onSelect }) {

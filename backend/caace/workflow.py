@@ -1,8 +1,9 @@
 """The workflow of a filing, as a LangGraph graph.
 
     parse ─┬─ price_agent ───────┬─ check ── critic ─┬─ save ── review ─┬─ learn ── write_report
-           ├─ dates_agent ───────┤                   │         (pauses) └─ end, if rejected
-           └─ entitlement_agent ─┘                   │
+           ├─ dates_agent ───────┤                   │         (pauses) ├─ end, if rejected
+           └─ entitlement_agent ─┘                   │            ▲     └─ search_again, with a
+                                                     │            └──────────┘   person's hint
                    ▲                                 │ problems, once
                    └────────── supervisor ◄──────────┘
 
@@ -24,7 +25,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from caace import agents, extract, filings, memory, report, search
+from caace import agents, extract, filings, hints, memory, report, search
 from caace.ai import AIError
 from caace.db import connect
 from caace.fields import BUYBACK, FIELDS, Group
@@ -84,7 +85,18 @@ async def _start_at(state: State) -> Literal["parse", "review"]:
 
 async def _parse(state: State) -> dict[str, Any]:
     async with await connect() as connection:
-        await filings.parse(connection, state["filing_id"])
+        filing_id = state["filing_id"]
+        await agents.start(connection, filing_id, "reader")
+        await filings.parse(connection, filing_id)
+        cursor = await connection.execute(
+            """SELECT (SELECT count(*) FROM pages WHERE filing_id = %(id)s) AS pages,
+                      (SELECT count(*) FROM passages WHERE filing_id = %(id)s) AS passages""",
+            {"id": filing_id},
+        )
+        row = await cursor.fetchone()
+        if row:
+            text = f"Read {row['pages']} pages and cut them into {row['passages']} passages."
+            await agents.note(connection, filing_id, 0, "reader", 0, text)
     return {}
 
 
@@ -92,6 +104,7 @@ def _specialist(group: Group) -> Any:  # a step, like the others
     async def step(state: State) -> dict[str, Any]:
         look = _look_again if state["round"] else _read
         async with await connect() as connection:
+            await agents.start(connection, state["filing_id"], group.agent)
             return {"claims": await look(connection, state, group)}
 
     return step
@@ -118,13 +131,18 @@ async def _look_again(
 ) -> dict[str, Said]:
     """Only an answer that is better than the first one replaces it."""
     filing_id = state["filing_id"]
-    orders = {f.name: state["orders"][f.name] for f in group.fields if f.name in state["orders"]}
+    orders = {
+        field.name: f"Your supervisor: {state['orders'][field.name]}"
+        for field in group.fields
+        if field.name in state["orders"]
+    }
     pages = await filings.load_pages(connection, filing_id)
     before = {term.name: term for term in _terms(state, pages)}
     try:
         answer = await agents.look_again(
             connection,
             filing_id,
+            1,
             group.agent,
             orders,
             await _lessons(connection, before, orders),
@@ -159,6 +177,7 @@ async def _check(state: State) -> dict[str, Any]:
     """Tell people what the quote check says. The steps after this one ask it again themselves."""
     async with await connect() as connection:
         await filings.show_step(connection, state["filing_id"], "CHECKING")
+        await agents.start(connection, state["filing_id"], "check")
         terms = _terms(state, await filings.load_pages(connection, state["filing_id"]))
         by_status = {
             status: [term.name for term in terms if term.status == status]
@@ -187,6 +206,7 @@ async def _critic(state: State) -> dict[str, Any]:
         ]
         if not new:
             return {}
+        await agents.start(connection, filing_id, "critic")
         doubts = await agents.criticise(connection, new, pages)
         doubted = [f"{FIELDS[name].label}: {doubt}" for name, doubt in doubts.items() if doubt]
         text = f"Agreed with {len(new) - len(doubted)} of {len(new)} quotes."
@@ -216,6 +236,7 @@ async def _supervisor(
     async with await connect() as connection:
         terms = _terms(state, await filings.load_pages(connection, filing_id))
         problems = {term.name: term for term in terms if term.status != "VERIFIED"}
+        await agents.start(connection, filing_id, "supervisor")
         try:
             orders = await agents.supervise(
                 connection,
@@ -244,19 +265,28 @@ async def _save(state: State) -> dict[str, Any]:
     return {}
 
 
-async def _review(state: State) -> Command[Literal["learn", "__end__"]]:
+async def _review(state: State) -> Command[Literal["learn", "search_again", "__end__"]]:
     """Wait for a person. This step starts over when the workflow goes on, so it only reads."""
     async with await connect() as connection:
         status = await filings.status_of(connection, state["filing_id"])
     if status == "IN_REVIEW":
-        interrupt("Waiting for a person to approve or reject this filing")
+        interrupt("Waiting for a person to approve or reject this filing, or to give a hint")
+    if status == "SEARCHING":
+        return Command(goto="search_again")
     if status == "FINALISING":
         return Command(goto="learn")
     return Command(goto="__end__")
 
 
+async def _search_again(state: State) -> dict[str, Any]:
+    async with await connect() as connection:
+        await hints.carry_out(connection, state["filing_id"])
+    return {}
+
+
 async def _learn(state: State) -> dict[str, Any]:
     async with await connect() as connection:
+        await agents.start(connection, state["filing_id"], "memory")
         learned = await memory.learn(connection, state["filing_id"])
         if learned:
             text = f"Remembered {learned} corrections for later filings."
@@ -268,7 +298,16 @@ async def _learn(state: State) -> dict[str, Any]:
 
 async def _write_report(state: State) -> dict[str, Any]:
     async with await connect() as connection:
+        await agents.start(connection, state["filing_id"], "writer")
         await report.finish(connection, state["filing_id"])
+        cursor = await connection.execute(
+            "SELECT summary_note FROM reports WHERE filing_id = %s", [state["filing_id"]]
+        )
+        row = await cursor.fetchone()
+        text = "Worded the summary. Code put the approved values in."
+        if row and row["summary_note"]:
+            text = f"Code wrote the summary instead. {row['summary_note']}"
+        await agents.note(connection, state["filing_id"], 2, "writer", 0, text)
     return {}
 
 
@@ -280,6 +319,7 @@ def _build() -> StateGraph[State, None, State, State]:
     graph.add_node("supervisor", _supervisor)
     graph.add_node("save", _save)
     graph.add_node("review", _review)
+    graph.add_node("search_again", _search_again)
     graph.add_node("learn", _learn)
     graph.add_node("write_report", _write_report)
     graph.add_conditional_edges(START, _start_at)
@@ -293,6 +333,7 @@ def _build() -> StateGraph[State, None, State, State]:
     graph.add_edge("check", "critic")
     graph.add_conditional_edges("critic", _after_critic)
     graph.add_edge("save", "review")
+    graph.add_edge("search_again", "review")
     graph.add_edge("learn", "write_report")
     graph.add_edge("write_report", END)
     return graph

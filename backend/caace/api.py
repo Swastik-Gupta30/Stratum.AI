@@ -13,7 +13,7 @@ from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from caace import agents, auth, filings, jobs, memory, pdf, review
+from caace import agents, auth, filings, hints, jobs, memory, pdf, review
 from caace.auth import Analyst, Approver, Viewer
 from caace.buyback import BuybackInput, BuybackResult, calculate, today_in_india
 from caace.db import Pool, create_pool
@@ -76,6 +76,7 @@ class WrittenReport(review.Report):
 
 class FilingDetails(Filing):
     version: int  # sent back with every change
+    working: str | None  # the agent that is busy right now
     notes: str
     groups: list[review.TermGroup]  # empty until the filing has been read
     example_investor: review.Investor
@@ -188,7 +189,7 @@ async def upload(request: Request, user: Analyst, file: UploadFile) -> NewFiling
 
 async def _details(connection: review.Connection, filing_id: UUID) -> FilingDetails:
     cursor = await connection.execute(
-        f"""SELECT {FILING_COLUMNS}, version, notes, content, summary, summary_note
+        f"""SELECT {FILING_COLUMNS}, version, working, notes, content, summary, summary_note
             FROM filings LEFT JOIN reports ON filing_id = id WHERE id = %s""",  # noqa: S608
         [filing_id],
     )
@@ -275,6 +276,10 @@ class TermChange(Change):
     reason: Text
 
 
+class Hint(Change):
+    hint: Annotated[str, Field(max_length=500)]
+
+
 class NotesChange(Change):
     notes: Text
 
@@ -287,7 +292,7 @@ class Rejection(Change):
     reason: Text
 
 
-# These four answer with the changed filing. If one is refused, its transaction changes nothing.
+# These answer with the changed filing. If one is refused, its transaction changes nothing.
 
 
 @app.put("/api/filings/{filing_id}/terms/{name}")
@@ -304,6 +309,19 @@ async def correct(
             typed=given.value,
             reason=given.reason,
         )
+        return await _details(connection, filing_id)
+
+
+@app.post("/api/filings/{filing_id}/terms/{name}/search")
+async def search_again(
+    request: Request, filing_id: UUID, name: str, user: Analyst, given: Hint
+) -> FilingDetails:
+    """Send the term's agent back into the filing. The review is closed until it is done."""
+    async with _connection(request) as connection:
+        await hints.send(
+            connection, str(filing_id), user, version=given.version, name=name, hint=given.hint
+        )
+        await jobs.queue_workflow(connection, str(filing_id))
         return await _details(connection, filing_id)
 
 

@@ -247,13 +247,14 @@ async def remember(
 
 
 _CLOSED = {
+    "SEARCHING": "An agent is searching this filing right now. Wait until it is done.",
     "FINALISING": "This filing is already approved.",
     "COMPLETED": "This filing is already approved.",
     "REJECTED": "This filing is already rejected.",
 }
 
 
-async def _lock(connection: Connection, filing_id: str, version: int) -> DictRow:
+async def lock(connection: Connection, filing_id: str, version: int) -> DictRow:
     """Lock the filing until the caller's transaction ends, and count the change."""
     cursor = await connection.execute(
         "SELECT status, version, notes FROM filings WHERE id = %s FOR UPDATE", [filing_id]
@@ -304,7 +305,7 @@ async def correct(
     if not reason.strip():
         raise Invalid("Give a reason. It goes into the history.")
 
-    await _lock(connection, filing_id, version)
+    await lock(connection, filing_id, version)
     now = _all(await load_groups(connection, filing_id))[name]
     if now.value == value and now.status != "NEEDS_CHECK":
         raise Invalid("That is already the value.")
@@ -327,7 +328,7 @@ async def correct(
 async def take_notes(
     connection: Connection, filing_id: str, user: User, *, version: int, notes: str
 ) -> None:
-    filing = await _lock(connection, filing_id, version)
+    filing = await lock(connection, filing_id, version)
     if filing["notes"] == notes.strip():
         raise Invalid("The notes haven't changed.")
     await connection.execute(
@@ -342,7 +343,7 @@ async def approve(
     connection: Connection, filing_id: str, user: User, *, version: int, investor: Investor
 ) -> None:
     """Fix the report's content. The caller queues the workflow, which adds the summary."""
-    filing = await _lock(connection, filing_id, version)
+    filing = await lock(connection, filing_id, version)
     groups = await load_groups(connection, filing_id)
     terms = _all(groups)
     unproven = [term.label for term in terms.values() if term.status == "NEEDS_CHECK"]
@@ -374,7 +375,7 @@ async def reject(
 ) -> None:
     if not reason.strip():
         raise Invalid("Give a reason. It goes into the history.")
-    await _lock(connection, filing_id, version)
+    await lock(connection, filing_id, version)
     await connection.execute("UPDATE filings SET status = 'REJECTED' WHERE id = %s", [filing_id])
     await remember(connection, filing_id, "REJECTED", user, reason=reason.strip())
 

@@ -29,6 +29,8 @@ class Term:
     quote_boxes: list[Box] = field(default_factory=list)
     value_boxes: list[Box] = field(default_factory=list)
     note: str | None = None
+    proven: bool = False  # the quote proves the value, whatever else speaks against it
+    doubt: str | None = None  # what the critic holds against it
 
 
 def verify(asked: Field, value: str | None, quote: str | None, pages: list[Page]) -> Term:
@@ -55,16 +57,23 @@ def assess(
     `doubts` what the critic holds against some of them. A doubt can only lower a term.
     """
     terms = [verify(asked, *claims[name], pages) for name, asked in FIELDS.items()]
-    proven = {term.name: term.value for term in terms if term.status == "VERIFIED" and term.value}
-    notes = disagreements(proven) | {
-        name: f"The critic doubts this: {doubt}" for name, doubt in doubts.items()
-    }
-    return [
-        replace(term, status="NEEDS_CHECK", note=notes[term.name])
-        if term.status == "VERIFIED" and term.name in notes
-        else term
-        for term in terms
-    ]
+    return settle([replace(term, doubt=doubts.get(term.name)) for term in terms], {})
+
+
+def settle(terms: list[Term], set_by_people: dict[str, str | None]) -> list[Term]:
+    """Work out again which of the proven terms can count as Verified: those that nothing speaks
+    against. Values that people set count too, and nothing changes those.
+    """
+    values = {term.name: term.value for term in terms if term.proven} | set_by_people
+    notes = disagreements({name: value for name, value in values.items() if value})
+    settled = []
+    for term in terms:
+        if term.proven and term.name not in set_by_people:
+            doubted = f"The critic doubts this: {term.doubt}" if term.doubt else None
+            note = doubted or notes.get(term.name)
+            term = replace(term, status="NEEDS_CHECK" if note else "VERIFIED", note=note)
+        settled.append(term)
+    return settled
 
 
 _ORDER = ("record_date", "open_date", "close_date", "payment_date")
@@ -116,6 +125,7 @@ def _check(asked: Field, claimed: str, page: Page, start: int, end: int) -> Term
             quote_boxes=_boxes(page, start, end),
             value_boxes=_boxes(page, start + found.start, start + found.end) if found else [],
             note=note,
+            proven=not note,
         )
 
     if asked.kind == "name":

@@ -1,0 +1,29 @@
+import { statusNames } from '../../filingStatus'
+import { AgentLog } from './Agents'
+import { agentNames } from './agentNames'
+import { Flow } from './Flow'
+
+/** What the agents are doing right now, while a filing is read or its report is written. */
+export function Working({ filing }) {
+  const { status, working } = filing
+  const finalising = status === 'FINALISING'
+  return (
+    <div className="mb-6 rounded-lg border border-line bg-panel p-4 sm:p-5">
+      <h2 className="text-lg font-bold">
+        {finalising ? 'Approved. Writing the report' : 'Reading this filing'}
+      </h2>
+      <p role="status" className="mt-1">
+        {working ? `Working now: ${agentNames[working]}` : statusNames[status]}
+      </p>
+      {!finalising && (
+        <>
+          <p className="mt-1 mb-4 text-muted">
+            This usually takes a few minutes. You can leave this page and come back.
+          </p>
+          <Flow filing={filing} />
+          <AgentLog filing={filing} />
+        </>
+      )}
+    </div>
+  )
+}

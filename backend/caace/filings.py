@@ -117,8 +117,24 @@ async def fail(connection: Connection, filing_id: str, reason: str) -> None:
     """Does nothing if no work on the filing was going on."""
     log.warning("Filing %s failed: %s", filing_id, reason)
     async with connection.transaction():
+        # A search that failed takes nothing away: the review just opens again.
         cursor = await connection.execute(
-            """UPDATE filings SET status = 'FAILED', failure_reason = %s
+            """UPDATE filings SET status = 'IN_REVIEW', working = NULL, version = version + 1
+               WHERE id = %s AND status = 'SEARCHING' RETURNING id""",
+            [filing_id],
+        )
+        if await cursor.fetchone():
+            await connection.execute(
+                """INSERT INTO history (filing_id, action, term, old_value, new_value, reason)
+                   SELECT filing_id, 'SEARCH_ENDED', name, value, value, %s
+                   FROM terms WHERE filing_id = %s AND name = (
+                       SELECT term FROM history WHERE filing_id = %s AND action = 'SEARCHED'
+                       ORDER BY id DESC LIMIT 1)""",
+                [f"The search failed, so nothing changed. {reason}", filing_id, filing_id],
+            )
+            return
+        cursor = await connection.execute(
+            """UPDATE filings SET status = 'FAILED', working = NULL, failure_reason = %s
                WHERE id = %s AND status = ANY(%s) RETURNING id""",
             [reason, filing_id, [*READING, "FINALISING"]],
         )
@@ -143,19 +159,30 @@ def _compact(value: object) -> str:
 async def save_terms(connection: Connection, filing_id: str, terms: list[Term]) -> None:
     """Save what was read and open the review."""
     company = next(term for term in terms if term.name == "company_name")
-    async with connection.transaction(), connection.cursor() as rows:
-        await rows.execute(
-            """UPDATE filings SET status = 'IN_REVIEW', company_name = %s
+    async with connection.transaction():
+        cursor = await connection.execute(
+            """UPDATE filings SET status = 'IN_REVIEW', working = NULL, company_name = %s
                WHERE id = %s AND status = ANY(%s) RETURNING id""",
             [company.value if company.status == "VERIFIED" else None, filing_id, READING],
         )
-        if not await rows.fetchone():
+        if not await cursor.fetchone():
             return  # saved just before a crash, so people may have worked on it since
+        await write_terms(connection, filing_id, terms)
+        await remember(connection, filing_id, "READ")
+
+
+async def write_terms(connection: Connection, filing_id: str, terms: list[Term]) -> None:
+    async with connection.cursor() as rows:
         await rows.executemany(
             """INSERT INTO terms (filing_id, name, status, value, written, quote, page,
-                                  quote_boxes, value_boxes, note)
+                                  quote_boxes, value_boxes, note, proven, doubt)
                VALUES (%(filing_id)s, %(name)s, %(status)s, %(value)s, %(written)s, %(quote)s,
-                       %(page)s, %(quote_boxes)s, %(value_boxes)s, %(note)s)""",
+                       %(page)s, %(quote_boxes)s, %(value_boxes)s, %(note)s, %(proven)s, %(doubt)s)
+               ON CONFLICT (filing_id, name) DO UPDATE SET
+                   status = excluded.status, value = excluded.value, written = excluded.written,
+                   quote = excluded.quote, page = excluded.page, note = excluded.note,
+                   quote_boxes = excluded.quote_boxes, value_boxes = excluded.value_boxes,
+                   proven = excluded.proven, doubt = excluded.doubt""",
             [
                 asdict(term)
                 | {
@@ -166,4 +193,3 @@ async def save_terms(connection: Connection, filing_id: str, terms: list[Term]) 
                 for term in terms
             ],
         )
-        await remember(connection, filing_id, "READ")

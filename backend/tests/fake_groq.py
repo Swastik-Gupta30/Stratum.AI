@@ -5,6 +5,7 @@ Run as a server it lets the browser tests use the real API, worker and database 
 
 import json
 import re
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # value, quote. What a good AI answers for tests/files/letter.pdf, apart from two terms.
@@ -68,17 +69,28 @@ def completion(content: str | None) -> dict:
     }
 
 
+FOUND_LATER = {
+    "size_percent": {
+        "value": "9.72%",
+        "quote": "The Buyback Offer Size represents 9.72% and 8.15% of the aggregate of the total paid-up share capital and free reserves",
+    },
+    "record_price": {
+        "value": "₹ 512.35",
+        "quote": "the closing price on NSE, the stock exchange having the highest trading volume, was ₹ 512.35 per Equity Share",
+    },
+}
+
+
 def next_move(text: str) -> dict:
-    """Search, then open a page, then give the right answer for the one that was made up."""
+    """Search, then open a page, then give the right answer for what the first reading missed."""
     move = {"tool": "search", "words": "free reserves standalone", "page": None, "terms": None}
     if "Moves left: 2" in text:
         return move | {"tool": "open_page", "words": None, "page": 1}
     if "Moves left: 1" in text:
-        found = {
-            "value": "9.72%",
-            "quote": "The Buyback Offer Size represents 9.72% and 8.15% of the aggregate of the total paid-up share capital and free reserves",
-        }
-        return move | {"tool": "answer", "words": None, "terms": {"size_percent": found}}
+        nothing = {"value": None, "quote": None}
+        asked = re.findall(r"<term name=(\w+)>", text)
+        found = {name: FOUND_LATER.get(name, nothing) for name in asked}
+        return move | {"tool": "answer", "words": None, "terms": found}
     return move
 
 
@@ -133,6 +145,8 @@ class Handler(BaseHTTPRequestHandler):
         text = " ".join(question["messages"][1]["content"].split())
         found = re.search(r"Shareholder of (\S+ (?:Looms|Outage) Limited)", text)
         company = found[1] if found else "Banyan Looms Limited"
+        if "Slow Looms" in text:  # so that a test can watch the agents at work
+            time.sleep(1.5)
         summary = question["response_format"]["json_schema"]["name"] == "Summary"
         if summary and "Invented Looms" in text:  # a report must never show this number
             invented = "The company pays 641 rupees for each share."

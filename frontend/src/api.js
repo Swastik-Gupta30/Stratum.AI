@@ -96,7 +96,7 @@ export const useFiling = (id) =>
   useQuery({
     queryKey: ['filings', id],
     queryFn: ({ signal }) => request(`/filings/${id}`, { signal }),
-    refetchInterval: ({ state }) => state.data && isWorking(state.data) && 2000,
+    refetchInterval: ({ state }) => state.data && isWorking(state.data) && 1000,
   })
 
 /** Takes a File and returns { id }. */
