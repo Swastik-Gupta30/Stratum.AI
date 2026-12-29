@@ -102,13 +102,13 @@ export const useFiling = (id) =>
     refetchInterval: ({ state }) => state.data && (isWorking(state.data) || isAnswering(state.data)) && 1000,
   })
 
-/** Takes a File and returns { id }. */
+/** Takes a File, or the promise of one, and returns { id }. */
 export function useUpload() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (file) => {
+    mutationFn: async (file) => {
       const body = new FormData()
-      body.append('file', file)
+      body.append('file', await file)
       return request('/filings', { method: 'POST', body })
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ['filings'] }),
@@ -170,6 +170,7 @@ export const useRule = (id) =>
     staleTime: ({ state }) => (state.data?.points.length ? Infinity : 0),
   })
 
+export const reportFile = (id, type) => `/api/filings/${id}/report.${type}`
 export const pageImage = (id, number) => `/api/filings/${id}/pages/${number}`
 
 /** Takes `BuybackInput` and returns `BuybackResult`, both in backend/caace/buyback.py. */

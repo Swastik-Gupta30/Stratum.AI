@@ -4,7 +4,7 @@ import { StatusMark } from './components/StatusMark'
 import { serviceNames } from './serviceNames'
 
 const navLink = ({ isActive }) =>
-  `flex min-h-11 items-center rounded-md px-3 ${isActive ? 'bg-white/15 font-semibold' : 'hover:bg-white/10'}`
+  `flex min-h-11 items-center rounded-md px-2 md:px-3 ${isActive ? 'bg-white/15 font-semibold' : 'hover:bg-white/10'}`
 
 export function Shell() {
   const status = useStatus()
@@ -19,16 +19,19 @@ export function Shell() {
         }))
 
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
+    <div className="flex min-h-dvh flex-col md:flex-row print:block">
       <a href="#main" className="sr-only focus:not-sr-only">
         Skip to content
       </a>
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-1 bg-navy px-4 py-2 text-white md:sticky md:top-0 md:h-dvh md:w-60 md:flex-col md:flex-nowrap md:items-stretch md:px-3 md:py-5">
-        <Link to="/filings" className="flex items-center gap-2.5 text-lg font-bold md:mb-6 md:px-3">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 bg-navy px-4 py-2 text-white print:hidden md:sticky md:top-0 md:h-dvh md:w-60 md:flex-col md:flex-nowrap md:items-stretch md:px-3 md:py-5">
+        <Link to="/" className="flex min-h-11 items-center gap-2.5 text-lg font-bold md:mb-4 md:px-3">
           <img src="/icon.svg" alt="" className="size-7 rounded-md ring-1 ring-white/25" />
           CAACE
         </Link>
-        <nav aria-label="Main" className="flex flex-wrap gap-1 md:flex-1 md:flex-col md:flex-nowrap">
+        <nav
+          aria-label="Main"
+          className="-mx-2 flex flex-wrap gap-x-1 max-md:order-last max-md:basis-full md:mx-0 md:flex-1 md:flex-col md:flex-nowrap md:gap-1"
+        >
           <NavLink to="/filings" className={navLink}>
             Filings
           </NavLink>
@@ -39,14 +42,14 @@ export function Shell() {
             Calculator
           </NavLink>
           <NavLink to="/status" className={navLink}>
-            System status
+            Status
           </NavLink>
         </nav>
         <Account />
       </header>
 
       <div className="min-w-0 flex-1">
-        <div role="alert">
+        <div role="alert" className="print:hidden">
           {problems.length > 0 && (
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 border-b border-bad/30 bg-bad-soft px-4 py-3 md:px-10">
               <ul className="space-y-1">
@@ -63,7 +66,7 @@ export function Shell() {
             </div>
           )}
         </div>
-        <main id="main" className="mx-auto max-w-5xl px-4 py-8 has-data-wide:max-w-[100rem] md:px-10 md:py-12">
+        <main id="main" className="mx-auto max-w-5xl px-4 py-8 has-data-wide:max-w-[100rem] md:px-10 md:py-12 print:max-w-none print:p-0">
           <Outlet />
         </main>
       </div>
@@ -81,7 +84,7 @@ function Account() {
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 md:border-t md:border-white/15 md:px-3 md:pt-3">
       <p className="min-w-0 text-sm wrap-anywhere">
         <span className="font-semibold">{user.name}</span>
-        <span className="text-white/75 md:block"> {roleNames[user.role]}</span>
+        <span className="text-white/75 max-md:hidden md:block"> {roleNames[user.role]}</span>
       </p>
       <button
         type="button"

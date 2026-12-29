@@ -13,27 +13,38 @@ export function Decision({ filing, outcome }) {
   const [asking, setAsking] = useState(null)
 
   const unsaved = draft !== null && draft.trim() !== filing.notes
-  const unproven = filing.groups
-    .flatMap((group) => group.terms)
-    .filter((term) => term.status === 'NEEDS_CHECK')
-  const obstacle = unproven.length
-    ? `First correct: ${unproven.map((term) => term.label).join(', ')}.`
-    : unsaved && 'Save your notes first.'
+  const labelsOf = (status) =>
+    filing.groups
+      .flatMap((group) => group.terms)
+      .filter((term) => term.status === status)
+      .map((term) => term.label)
+      .join(', ')
+  const unproven = labelsOf('NEEDS_CHECK')
+  const missing = labelsOf('NOT_FOUND')
+  const obstacle = unproven ? `First correct: ${unproven}.` : unsaved && 'Save your notes first.'
 
   if (!mayWrite && !filing.notes) return null
   return (
-    <section aria-label="Decision" className="mt-8 border-t border-line pt-6">
-      {mayWrite ? (
-        <Notes filing={filing} draft={draft} onDraft={setDraft} unsaved={unsaved} />
-      ) : (
-        <>
-          <h2 className="text-lg font-bold">Notes</h2>
-          <p className="mt-1 whitespace-pre-line wrap-anywhere">{filing.notes}</p>
-        </>
-      )}
+    <>
+      <section className="mt-8 border-t border-line py-6">
+        {mayWrite ? (
+          <Notes filing={filing} draft={draft} onDraft={setDraft} unsaved={unsaved} />
+        ) : (
+          <>
+            <h2 className="text-lg font-bold">Notes</h2>
+            <p className="mt-1 whitespace-pre-line wrap-anywhere">{filing.notes}</p>
+          </>
+        )}
+        {mayWrite && !mayDecide && (
+          <p className="mt-4 text-sm text-muted">Someone with the Approver role decides.</p>
+        )}
+      </section>
       {mayDecide && (
-        <>
-          <div className="mt-6 flex flex-wrap gap-3">
+        <section
+          aria-label="Decision"
+          className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-page px-1 py-3"
+        >
+          <div className="flex gap-3">
             <button
               type="button"
               disabled={!!obstacle || !outcome}
@@ -47,19 +58,16 @@ export function Decision({ filing, outcome }) {
               Reject
             </button>
           </div>
-          <p id="obstacle" className="mt-2 text-sm text-muted">
-            {obstacle}
+          <p id="obstacle" className="min-w-0 flex-1 basis-40 text-sm text-muted">
+            {obstacle || (missing ? `Not found: ${missing}.` : 'Every term is settled.')}
           </p>
-        </>
-      )}
-      {mayWrite && !mayDecide && (
-        <p className="mt-4 text-sm text-muted">Someone with the Approver role decides.</p>
+        </section>
       )}
       {asking === 'approve' && (
         <Approve filing={filing} outcome={outcome} onClose={() => setAsking(null)} />
       )}
       {asking === 'reject' && <Reject filing={filing} onClose={() => setAsking(null)} />}
-    </section>
+    </>
   )
 }
 

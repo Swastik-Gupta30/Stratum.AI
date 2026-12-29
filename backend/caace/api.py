@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import datetime
 from typing import Annotated, Any
+from urllib.parse import quote
 from uuid import UUID
 
 import psycopg
@@ -13,7 +14,7 @@ from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from caace import agents, ask, auth, filings, hints, jobs, memory, pdf, regulations, review
+from caace import agents, ask, auth, export, filings, hints, jobs, memory, pdf, regulations, review
 from caace.auth import Analyst, Approver, Viewer
 from caace.buyback import BuybackInput, BuybackResult, calculate, today_in_india
 from caace.db import Pool, connect, create_pool
@@ -61,12 +62,18 @@ class Filing(BaseModel):
     status: str
     failure_reason: str | None
     page_count: int
+    to_check: int  # terms that a person still has to settle
     created_at: datetime
     updated_at: datetime
 
 
 FILING_COLUMNS = """id, filename, event_type, company_name, status, failure_reason, page_count,
-                    created_at, updated_at"""
+                    created_at, updated_at,
+                    (SELECT count(*) FROM terms WHERE terms.filing_id = filings.id
+                     AND terms.status = 'NEEDS_CHECK' AND NOT EXISTS (
+                         SELECT FROM history WHERE history.filing_id = filings.id
+                         AND history.term = terms.name AND history.action = 'CORRECTED')
+                    ) AS to_check"""
 
 
 class WrittenReport(review.Report):
@@ -360,6 +367,27 @@ async def reject(
         )
         await jobs.queue_workflow(connection, str(filing_id))
         return await _details(connection, filing_id)
+
+
+def _file(report: export.ExportedReport, ending: str) -> dict[str, str]:
+    name = quote(f"{report.company or report.filename} buyback report.{ending}", safe="")
+    return {"Content-Disposition": f"attachment; filename*=UTF-8''{name}"}
+
+
+@app.get("/api/filings/{filing_id}/report.json")
+async def report_as_json(request: Request, filing_id: UUID, _: Viewer) -> Response:
+    async with _connection(request) as connection:
+        report = await export.load(connection, str(filing_id))
+    content = report.model_dump_json(indent=2)
+    return Response(content, media_type="application/json", headers=_file(report, "json"))
+
+
+@app.get("/api/filings/{filing_id}/report.pdf")
+async def report_as_pdf(request: Request, filing_id: UUID, _: Viewer) -> Response:
+    async with _connection(request) as connection:
+        report = await export.load(connection, str(filing_id))
+    content = await asyncio.to_thread(export.as_pdf, report)
+    return Response(content, media_type="application/pdf", headers=_file(report, "pdf"))
 
 
 class NewQuestion(BaseModel):

@@ -19,7 +19,7 @@ CAACE helps an analyst check Indian corporate-action filings such as buybacks an
 | 3 | PDF upload and extraction with verified sources | Built |
 | 4 | Review, correct, approve, history, logins | Built |
 | Agents | LangGraph workflow, agents that check and repair each other's work, memory of corrections, a live view of the agents, searching again with a hint, questions about a filing, and SEBI rules explained | Built |
-| 5 | Finished interface | Planned |
+| 5 | Finished interface: home page with a sample letter, search and filters, open terms first, keyboard shortcuts, phone layout, and the report as PDF and JSON | Built |
 | 6 | Other event types and published accuracy results | Planned |
 | 7 | Public demo | Planned |
 
@@ -27,13 +27,15 @@ The earlier version is in the git history, up to commit `104fb5a`.
 
 ## Reading a filing
 
-Open **Filings** and upload the letter of offer of a tender-offer buyback. CAACE reads it in the background, finds 14 terms (price, size, dates, entitlement ratios and whether the promoters take part), and marks each one on its page of the PDF. A long letter takes a few minutes on Groq's free plan.
+Open **Filings** and upload the letter of offer of a tender-offer buyback, or choose **Try the sample**, the letter of a made-up company. CAACE reads it in the background, finds 14 terms (price, size, dates, entitlement ratios and whether the promoters take part), and marks each one on its page of the PDF. A long letter takes a few minutes on Groq's free plan.
 
 Each term has one of three states:
 
 - **Verified:** the quote is in the PDF word for word, it says what the value is, and the value was read from the PDF's own text.
 - **Needs check:** the AI gave an answer, but the quote doesn't prove it, the critic doubts it, or it can't be right together with another value. The reason is shown.
 - **Not found:** the AI found nothing. No value is made up.
+
+The list of filings can be searched and filtered, and starts with those that need a person.
 
 A filing takes four AI calls if everything is found at once, and around ten if agents have to look again. The report takes one or two more. Replies are saved, so trying again after a failure repeats no finished call. Scanned PDFs aren't supported yet.
 
@@ -48,7 +50,7 @@ A filing takes four AI calls if everything is found at once, and around ten if a
 
 - **Wrong but Verified:** none, in either version. Every other term was marked "Needs check".
 - **Repaired:** the agents settled 9 of the 10 terms that were open without them.
-- **Still open:** in one case the critic wrote a "doubt" that in fact agreed with the answer. In the other it rightly objected to a quote from the wrong row of a table, but an unusable AI reply ended the second look.
+- **Still open:** in one case the critic wrote a "doubt" that in fact agreed with the answer. In the other it rightly objected to a quote from the wrong row of a table, but an unusable AI reply ended the second look. Both weaknesses have been fixed since, and these numbers are from before that.
 - **Cost:** 5.7 AI calls and 18,600 tokens a filing on average, instead of 3 calls and 12,300 tokens. Unusable replies aren't counted.
 - **Time:** 73 to 151 seconds a filing with the agents, in rounds 2 and 3, on Groq's free plan.
 
@@ -58,16 +60,20 @@ The search and the prompts were tuned on these same five letters, so expect less
 
 A filing that was read has six tabs next to its PDF:
 
-- **Terms:** the 14 terms. **Edit** corrects one and shows at once what that changes. Every correction needs a reason.
+- **Terms:** the 14 terms, starting with those a person has to check. **Edit** corrects one and shows at once what that changes. Every correction needs a reason.
 - **Outcome:** tendering against selling, after tax, for an investor you can change. Only values with proof in the PDF, or set by a person, enter the maths.
 - **Checks:** the SEBI rules, each with its result, reason and source.
 - **Ask:** questions about the filing, answered with quotes and pages. See below.
 - **Agents:** who does what, and what each agent did: its searches, the doubts, and the supervisor's instructions. While a filing is being read, the page shows this live.
 - **History:** who did what, when and why. The database refuses to change or delete these lines.
 
+On a laptop, single keys move through the terms: `J` and `K` for the next and the previous one, `N` for the next one to check, `E` to edit and `?` for the list. They can be turned off there. On a phone, a switch shows either the details or the PDF.
+
 **Search again:** on the Terms tab, if a value is missing or looks wrong, an analyst can give the agent a hint, such as “Look at the table on page 12”. The filing can't be changed or approved while the agent searches. What it finds has to pass the same quote check and the critic, and never replaces a better answer or a value that a person set. The hint and the result are in the history.
 
 An approver then approves or rejects the filing. Approving needs every "Needs check" term to be settled first. It fixes the values, and CAACE writes the report. One more AI call words the summary, but the AI never writes a number: it writes codes such as `[offer_price]`, and code puts the approved values there. If the AI adds a number of its own, it is told so and tries once more. If that fails too, or the AI can't be reached, a summary put together by code is used, and the report says so.
+
+The report can be printed, or downloaded as a **PDF** to pass on and as **JSON** for other programs. Both only repeat what was fixed at approval, and name the SHA-256 fingerprint of the filing they are about.
 
 If two people work on the same filing, nobody can overwrite or approve something they haven't seen. If the worker is killed, the filing's workflow starts again by itself and carries on where it stopped.
 
@@ -143,7 +149,7 @@ It asks for a password. The other commands are `password`, `role`, `disable` and
 | Analyst | Also upload, correct and write notes |
 | Approver | Also approve, reject and remove lessons |
 
-The calculator and the status page need no account.
+The home page, the calculator and the status page need no account.
 
 ## The buyback calculator
 
@@ -168,7 +174,7 @@ You need [Docker](https://docs.docker.com/get-started/get-docker/) and a free [G
    docker compose exec api python -m caace.users add yourname "Your Name" approver
    ```
 
-4. Open <http://localhost:3000> and sign in. The System status page should show three ticks.
+4. Open <http://localhost:3000> and sign in. The Status page should show three ticks.
 
 The database is created and updated automatically. If a port is taken, change `WEB_PORT` or `API_PORT` in `.env`.
 

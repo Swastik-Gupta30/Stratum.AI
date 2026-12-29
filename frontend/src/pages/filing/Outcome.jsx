@@ -1,4 +1,5 @@
 import { LoadError } from '../../components/LoadError'
+import { Loading } from '../../components/Loading'
 import { Details } from '../calculator/Details'
 import { investorSection } from '../calculator/fields'
 import { Form } from '../calculator/Form'
@@ -13,7 +14,7 @@ const section = {
 export function Outcome({ outcome, outdated, investor, onChange }) {
   const { data, error, refetch } = outcome
   if (error) return <LoadError error={error} onRetry={() => refetch()} />
-  if (!data) return <p role="status" className="text-muted">Calculating…</p>
+  if (!data) return <Loading>Calculating…</Loading>
   // Problems with a term have its label. The others belong to an input of the form.
   const errors = Object.fromEntries(
     data.problems.filter(({ label }) => !label).map((problem) => [problem.field, problem]),

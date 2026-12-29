@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useForget, useLessons, useMay } from '../api'
 import { Dialog } from '../components/Dialog'
 import { LoadError } from '../components/LoadError'
+import { Loading } from '../components/Loading'
 import { button } from '../components/looks'
 import { when } from './filing/value'
 
@@ -21,7 +22,7 @@ export function Lessons() {
       ) : data ? (
         <List lessons={data} />
       ) : (
-        <p role="status" className="text-muted">Loading lessons…</p>
+        <Loading>Loading lessons…</Loading>
       )}
     </>
   )

@@ -1,7 +1,7 @@
 // These use the real API, worker and database, with a fake AI. See docker-compose.browser-test.yml.
 import { expect, test } from '@playwright/test'
 import { signIn } from './accounts.js'
-import { addFiling, correct, settle, tab, term } from './filing.js'
+import { addFiling, backToDetails, correct, settle, tab, term } from './filing.js'
 import { letterPdf } from './letter.js'
 
 test.setTimeout(120_000)
@@ -138,7 +138,7 @@ test('a hint sends an agent back, and it finds the value', async ({ page, browse
   // Nobody can change the filing meanwhile, and everybody can see why.
   await expect(form).toHaveCount(0)
   await expect(price.getByRole('status')).toContainText(/is working…|Waiting to start…/)
-  await expect(page.getByText(/· Searching again$/)).toBeVisible()
+  await expect(page.getByRole('main').getByText('Searching again', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Edit/ })).toHaveCount(0)
 
   await expect(price).toContainText('₹512.35', { timeout: 60_000 })
@@ -202,9 +202,10 @@ test('a question is answered with a place in the PDF', async ({ page, browser },
   await expect(answer).toContainText('The critic agreed with 1 of 1.')
 
   await statement.click()
-  await expect(statement).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('img', { name: 'Page 3 of letter.pdf' })).toBeInViewport()
   await expect(page.getByRole('img', { name: /^Marked: .*intention to not participate/ })).toBeInViewport()
+  await backToDetails(page)
+  await expect(statement).toHaveAttribute('aria-pressed', 'true')
 
   // Newest first. What can't be proven is never shown, and what the critic doubts is marked.
   const ask = async (question) => {

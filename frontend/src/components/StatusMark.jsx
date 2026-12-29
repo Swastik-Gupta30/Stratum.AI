@@ -1,3 +1,5 @@
+import { isWorking, statusNames } from '../filingStatus'
+
 const looks = {
   true: { label: 'Working', color: 'text-good', path: 'M6 10.5l2.7 2.7L14 7.5' },
   false: { label: 'Problem', color: 'text-bad', path: 'M7 7l6 6M13 7l-6 6' },
@@ -27,5 +29,34 @@ export function StatusMark({ ok, label }) {
         strokeLinecap="round"
       />
     </svg>
+  )
+}
+
+export function Spinner() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-block size-4 flex-none rounded-full border-2 border-line border-t-changed motion-safe:animate-spin"
+    />
+  )
+}
+
+const marks = { IN_REVIEW: 'check', COMPLETED: true, REJECTED: null, FAILED: false }
+
+/** The status of a filing in words, with its mark. */
+export function FilingStatus({ filing }) {
+  return (
+    <span className="flex items-baseline gap-1.5">
+      {isWorking(filing) ? (
+        <span className="mt-1 flex self-start">
+          <Spinner />
+        </span>
+      ) : (
+        <span aria-hidden="true" className="self-start">
+          <StatusMark ok={marks[filing.status]} />
+        </span>
+      )}
+      <span>{statusNames[filing.status]}</span>
+    </span>
   )
 }

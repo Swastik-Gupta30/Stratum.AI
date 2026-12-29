@@ -54,6 +54,7 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `backend/caace/verify.py`: the quote check, and whether the values fit together. Only this module may decide that a term is Verified, or that a statement is proven (`prove`: the quote is there and has every number of the statement).
 - `backend/caace/review.py`: corrections, notes, approve, reject and history. A corrected value lives only in `history`; `terms` keeps what was read from the PDF.
 - `backend/caace/report.py`: the report's summary and its number check, with one more try for the AI. The rest of a report is fixed at approval.
+- `backend/caace/export.py`: an approved report as PDF and JSON. It only repeats `reports.content`. Its number and date formats must match `value.js` and `format.js` in the frontend.
 - `backend/caace/auth.py`: passwords, sessions and roles. Every route needs `Viewer`, `Analyst` or `Approver`; `tests/test_auth.py` lists the public ones.
 - `backend/caace/users.py`: the command that manages accounts.
 - `backend/caace/buyback.py`: tender-or-sell calculation. `BuybackInput` and `BuybackResult` are the API contract.
@@ -65,8 +66,9 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `backend/caace/api.py`: FastAPI routes, all under `/api`.
 - `backend/migrations/versions/`: Alembic migrations in plain SQL. There is no ORM. Never edit one that has been merged; add a new one. LangGraph's tables are here too; don't call its `setup()`.
 - `backend/tests/conftest.py`: creates a temporary database per run and fakes Groq at the HTTP level. Tests never call Groq.
-- `backend/tests/files/letter.html`: a made-up letter of offer. After changing it, run `node tests/make-letter.js` in `frontend/` and update `backend/tests/fake_groq.py`.
+- `backend/tests/files/letter.html`: a made-up letter of offer. After changing it, run `node tests/make-letter.js` in `frontend/`, which also writes the sample that the site offers (`frontend/public/sample-letter.pdf`), and update `backend/tests/fake_groq.py`.
 - `frontend/src/api.js`: every API call. The frontend is plain JavaScript, so nothing checks these fields against the Pydantic models except the browser tests.
-- `frontend/src/index.css`: colour tokens for light and dark.
+- `frontend/src/index.css`: colour tokens for light and dark, and the print styles.
+- `frontend/tests/accessibility.spec.js`: checks every screen in light and dark with axe, and that the console stays empty. Add new screens there.
 
 Compose settings come from `.env` (see `.env.example`). Only variables named in `docker-compose.yml` reach the containers.

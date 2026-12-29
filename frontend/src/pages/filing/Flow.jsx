@@ -1,4 +1,4 @@
-import { StatusMark } from '../../components/StatusMark'
+import { Spinner, StatusMark } from '../../components/StatusMark'
 import { readingSteps } from '../../filingStatus'
 import { agentNames } from './agentNames'
 
@@ -101,15 +101,6 @@ function Node({ name, look, text, className = '' }) {
         {text}
       </span>
     </li>
-  )
-}
-
-export function Spinner() {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-block size-4 flex-none rounded-full border-2 border-line border-t-changed motion-safe:animate-spin"
-    />
   )
 }
 

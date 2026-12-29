@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useChange, useMay } from '../../api'
 import { button, input } from '../../components/looks'
-import { StatusMark } from '../../components/StatusMark'
-import { Spinner } from './Flow'
+import { Spinner, StatusMark } from '../../components/StatusMark'
 import { when } from './value'
 
 const examples = [

@@ -22,6 +22,28 @@
 
 :root {
   color-scheme: light dark;
+  /* So the bars that stay in view never cover what has the focus. */
+  scroll-padding-block: 5rem;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  .bg-navy {
+    print-color-adjust: exact;
+  }
+
+  tr,
+  li {
+    break-inside: avoid-page;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid-page;
+  }
 }
 
 body {

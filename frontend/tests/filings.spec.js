@@ -1,6 +1,7 @@
 // These use the real API, worker and database, with a fake AI. See docker-compose.browser-test.yml.
 import { expect, test } from '@playwright/test'
 import { signIn } from './accounts.js'
+import { backToDetails } from './filing.js'
 import { letterPdf, printPdf } from './letter.js'
 
 test.setTimeout(120_000)
@@ -31,7 +32,12 @@ test('reads an uploaded filing and shows where each term is', async ({ page, bro
 
   // The page moves on by itself.
   await expect(page.getByRole('heading', { level: 1, name: company })).toBeVisible(reading)
-  await expect(page.getByText('12 verified, 1 needs check, 1 not found.')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Terms' }).getByRole('listitem')).toHaveText([
+    '12 verified',
+    '1 needs check',
+    '1 not found',
+  ])
+  await expect(page.getByText(/^letter\.pdf · 3 pages · read in (\d+ min )?\d+ s$/)).toBeVisible()
   for (const [label, value] of [
     ['Buyback price', '₹640'],
     ['Shares to be bought', '12,50,000'],
@@ -54,11 +60,13 @@ test('reads an uploaded filing and shows where each term is', async ({ page, bro
   const mark = page.getByRole('img', { name: 'Marked: March 15, 2027' })
   await expect(picture).toBeInViewport()
   await expect(mark).toBeInViewport()
+  await backToDetails(page)
   await expect(term(page, 'Offer opens')).toContainText(
     '“Buyback Window Opening Date | March 15, 2027”',
   )
 
   // The mark is where the API says the words are. The API's own tests check those places.
+  await openTerm(page, 'Offer opens')
   const filing = await (await page.request.get(page.url().replace('/filings/', '/api/filings/'))).json()
   const opens = filing.groups.flatMap((g) => g.terms).find((t) => t.name === 'open_date')
   const [left, top, right, bottom] = opens.value_boxes[0]
@@ -75,6 +83,7 @@ test('reads an uploaded filing and shows where each term is', async ({ page, bro
   await page.getByRole('textbox', { name: 'Page' }).fill('99')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('img', { name: 'Page 3 of letter.pdf' })).toBeVisible()
+  await backToDetails(page)
   await openTerm(page, 'Offer opens')
   await expect(mark).toBeInViewport()
   await page.getByRole('button', { name: 'Zoom in' }).click()
@@ -137,12 +146,24 @@ test('a filing fits a small screen', async ({ page, browser }, info) => {
   await expect(page.getByText('12 verified')).toBeVisible(reading)
   await openTerm(page, 'Payment date')
   await expect(page.getByRole('img', { name: 'Marked: March 30, 2027' })).toBeInViewport()
-  await page.getByRole('link', { name: 'Back to terms' }).click()
-  await expect(page.getByText('12 verified')).toBeInViewport()
+  await expect(term(page, 'Payment date')).toHaveCount(0)
+  await backToDetails(page)
+  await expect(term(page, 'Payment date')).toBeInViewport() // not back at the top
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )
   expect(overflow).toBe(0)
+})
+
+test('the sample can be tried without a file, again and again', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Try the sample' }).click()
+  await expect(page).toHaveURL(/\/filings\/.+/)
+  const sample = page.url()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Banyan Looms Limited', reading)
+  await page.goto('/filings')
+  await page.getByRole('button', { name: 'Try the sample' }).click()
+  await expect(page).toHaveURL(sample)
 })
 
 test('an unknown filing is explained', async ({ page }) => {

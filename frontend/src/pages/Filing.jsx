@@ -1,9 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useFiling, useMay, useOutcome, useRetry } from '../api'
 import { LoadError } from '../components/LoadError'
+import { Loading } from '../components/Loading'
 import { button } from '../components/looks'
-import { isWorking, statusNames } from '../filingStatus'
+import { FilingStatus } from '../components/StatusMark'
+import { duration, isWorking, readingTime } from '../filingStatus'
 import { useSettled } from '../useSettled'
 import { empty, investorSection, toRequest } from './calculator/fields'
 import { Checks } from './calculator/Details'
@@ -14,7 +16,7 @@ import { History } from './filing/History'
 import { Outcome } from './filing/Outcome'
 import { PageViewer } from './filing/PageViewer'
 import { Report } from './filing/Report'
-import { Terms } from './filing/Terms'
+import { Terms, TermStatus, termStatuses } from './filing/Terms'
 import { Working } from './filing/Working'
 
 const viewNames = {
@@ -48,7 +50,7 @@ function FilingPage({ id }) {
   const { data: filing, error, refetch } = useFiling(id)
   const [shown, setShown] = useState({ page: 1, term: null, point: null })
   const [changed, setChanged] = useState(null) // the last correction: { name, before }
-  const viewer = useRef(null)
+  const [pane, showPane] = usePane()
   const [search] = useSearchParams()
 
   // The investor starts as the filing's example. What someone types stays on top of that.
@@ -61,7 +63,7 @@ function FilingPage({ id }) {
   const outdated = investor !== settled || outcome.isPlaceholderData
 
   if (error) return <LoadError error={error} onRetry={() => refetch()} />
-  if (!filing) return <p role="status" className="text-muted">Loading filing…</p>
+  if (!filing) return <Loading>Loading filing…</Loading>
 
   const terms = filing.groups.flatMap((group) => group.terms)
   const points = filing.questions.flatMap((question) => question.points ?? [])
@@ -72,9 +74,12 @@ function FilingPage({ id }) {
 
   /** Opens the place in the PDF of a term, or of a statement in an answer. */
   function select(source) {
-    setShown({ page: source.page, term: source.name, point: source.name ? null : keyOf(source) })
-    // On a phone the page is below.
-    if (window.matchMedia('(width < 64rem)').matches) viewer.current.scrollIntoView()
+    setShown((old) => ({
+      page: source.page ?? old.page, // a term that wasn't found has no page
+      term: source.name,
+      point: source.name ? null : keyOf(source),
+    }))
+    if (source.page) showPane('pdf')
   }
 
   const title = filing.company_name ?? filing.filename
@@ -83,18 +88,14 @@ function FilingPage({ id }) {
       <title>{`${title} · CAACE`}</title>
       <Link
         to="/filings"
-        className="inline-flex min-h-11 items-center underline underline-offset-4"
+        className="inline-flex min-h-11 items-center underline underline-offset-4 print:hidden"
       >
         All filings
       </Link>
-      <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">{title}</h1>
-      <p className="mt-1 mb-6 text-muted wrap-anywhere">
-        {filing.company_name && `${filing.filename} · `}
-        {filing.page_count} {filing.page_count === 1 ? 'page' : 'pages'} ·{' '}
-        {statusNames[filing.status]}
-      </p>
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div id="terms">
+      <Header filing={filing} title={title} terms={terms} />
+      <Panes pane={pane} onChange={showPane} />
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)]">
+        <div className={pane === 'pdf' ? 'max-lg:hidden' : ''}>
           {isWorking(filing) && filing.status !== 'SEARCHING' && <Working filing={filing} />}
           {filing.status === 'FAILED' && <Failure filing={filing} />}
           {filing.status === 'REJECTED' && <Rejection filing={filing} />}
@@ -127,14 +128,88 @@ function FilingPage({ id }) {
           )}
         </div>
         <PageViewer
-          ref={viewer}
           filing={filing}
           page={shown.page}
           term={selected ?? point}
           onPage={(page) => setShown((old) => ({ ...old, page }))}
+          className={pane === 'pdf' ? '' : 'max-lg:hidden'}
         />
       </div>
     </div>
+  )
+}
+
+/**
+ * On a phone or a tablet, either the details or the PDF are shown. Going back to the details
+ * leads to the place where one left them.
+ */
+function usePane() {
+  const [pane, setPane] = useState('details')
+  const left = useRef(0)
+  useLayoutEffect(() => {
+    if (pane === 'details' && left.current) window.scrollTo(0, left.current)
+  }, [pane])
+  function showPane(next) {
+    if (!window.matchMedia('(width < 64rem)').matches) return // both are there
+    if (pane === 'details') left.current = window.scrollY
+    setPane(next)
+  }
+  return [pane, showPane]
+}
+
+function Panes({ pane, onChange }) {
+  return (
+    <div
+      role="group"
+      aria-label="Show"
+      className="sticky top-0 z-10 -mx-1 mb-5 grid grid-cols-2 gap-1 bg-page px-1 py-2 lg:hidden print:hidden"
+    >
+      {[
+        ['details', 'Details'],
+        ['pdf', 'PDF'],
+      ].map(([name, label]) => (
+        <button
+          key={name}
+          type="button"
+          aria-pressed={pane === name}
+          onClick={() => onChange(name)}
+          className="min-h-11 cursor-pointer rounded-md border border-control font-semibold aria-pressed:bg-ink aria-pressed:text-page"
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Header({ filing, title, terms }) {
+  const { start, end } = readingTime(filing)
+  return (
+    <header className="mb-6">
+      <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">{title}</h1>
+      <p className="mt-1 text-muted wrap-anywhere">
+        {filing.company_name && `${filing.filename} · `}
+        {filing.page_count} {filing.page_count === 1 ? 'page' : 'pages'}
+        {start && end && ` · read in ${duration(start, end)}`}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <strong className="font-semibold">
+          <FilingStatus filing={filing} />
+        </strong>
+        {terms.length > 0 && (
+          <ul aria-label="Terms" className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {termStatuses
+              .map((status) => [status, terms.filter((term) => term.status === status).length])
+              .filter(([, count]) => count)
+              .map(([status, count]) => (
+                <li key={status}>
+                  <TermStatus status={status} count={count} />
+                </li>
+              ))}
+          </ul>
+        )}
+      </div>
+    </header>
   )
 }
 
@@ -143,7 +218,7 @@ const keyOf = ({ text, quote }) => `${text} ${quote}`
 
 function Tabs({ views, current }) {
   return (
-    <nav aria-label="Parts of this filing" className="mb-5 flex flex-wrap border-b border-line">
+    <nav aria-label="Parts of this filing" className="mb-5 flex flex-wrap border-b border-line print:hidden">
       {views.map((view) => (
         <Link
           key={view}
@@ -151,7 +226,7 @@ function Tabs({ views, current }) {
           replace
           preventScrollReset
           aria-current={view === current ? 'page' : undefined}
-          className="-mb-px flex min-h-11 items-center border-b-3 border-transparent px-3 text-muted hover:text-ink aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+          className="-mb-px flex min-h-11 items-center border-b-3 border-transparent px-1.5 text-[0.9375rem] text-muted sm:px-2 sm:text-base hover:text-ink aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink"
         >
           {viewNames[view]}
         </Link>

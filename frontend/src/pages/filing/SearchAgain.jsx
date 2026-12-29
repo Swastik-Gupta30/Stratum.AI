@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useChange } from '../../api'
 import { button, input } from '../../components/looks'
+import { Spinner } from '../../components/StatusMark'
 import { agentNames } from './agentNames'
-import { Spinner } from './Flow'
 
 /** The form under a term that sends its agent back into the filing. */
 export function SearchAgain({ filing, term, onSent, onClose }) {

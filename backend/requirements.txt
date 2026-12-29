@@ -50,6 +50,10 @@ filelock==4.7.0
     # via huggingface-hub
 flatbuffers==26.12.11
     # via onnxruntime
+fonttools==4.69.1
+    # via fpdf2
+fpdf2==2.9.0
+    # via -r requirements.in
 fsspec==2026.9.0
     # via huggingface-hub
 groq==1.7.0
@@ -152,6 +156,7 @@ pdfplumber==0.11.11
 pillow==13.0.0
     # via
     #   fastembed
+    #   fpdf2
     #   pdfplumber
 procrastinate==3.12.0
     # via -r requirements.in

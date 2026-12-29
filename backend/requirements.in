@@ -1,6 +1,7 @@
 alembic
 fastapi
 fastembed
+fpdf2
 groq
 langgraph
 langgraph-checkpoint-postgres

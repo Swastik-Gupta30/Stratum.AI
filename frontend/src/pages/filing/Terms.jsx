@@ -4,6 +4,7 @@ import { StatusMark } from '../../components/StatusMark'
 import { Change } from './Change'
 import { CorrectTerm } from './CorrectTerm'
 import { SearchAgain, SearchResult } from './SearchAgain'
+import { Shortcuts } from './Shortcuts'
 import { display } from './value'
 
 const looks = {
@@ -13,43 +14,87 @@ const looks = {
   NOT_FOUND: { ok: null, label: 'Not found', color: 'text-muted' },
 }
 
-export function TermStatus({ status }) {
+export const termStatuses = Object.keys(looks)
+
+/** The status of one term, or how many terms have it. */
+export function TermStatus({ status, count }) {
   const { ok, label, color } = looks[status]
   return (
     <span className={`flex gap-1.5 ${color}`}>
       <span aria-hidden="true">
         <StatusMark ok={ok} />
       </span>
-      <span className="mt-0.5">{label}</span>
+      <span className="mt-0.5">{count ? `${count} ${label.toLowerCase()}` : label}</span>
     </span>
   )
 }
 
+const needsPerson = ({ status }) => status === 'NEEDS_CHECK' || status === 'NOT_FOUND'
+
 export function Terms({ filing, selected, onSelect, changed, outcome, onChanged }) {
   const [open, setOpen] = useState(null) // the form under a term: { name, form }
+  const [kept, setKept] = useState([]) // terms of the first section that someone worked on
   const mayCorrect = useMay('ANALYST') && filing.status === 'IN_REVIEW'
-  const isOpen = (term, form) => open?.name === term.name && open.form === form
   const terms = filing.groups.flatMap((group) => group.terms)
-  const count = (status) => terms.filter((term) => term.status === status).length
+  if (terms.every((term) => term.status === 'NOT_FOUND')) {
+    return (
+      <p>
+        None of the terms were found. CAACE only reads letters of offer for tender-offer buybacks so
+        far.
+      </p>
+    )
+  }
+
+  // Terms that wait for a person come first. Once settled, they stay there until someone leaves
+  // this tab. Otherwise a form, or what it changed, would jump away.
+  const isInReview = filing.status === 'IN_REVIEW' || filing.status === 'SEARCHING'
+  const first = terms.filter(
+    (term) => isInReview && (needsPerson(term) || kept.includes(term.name)),
+  )
+  const groups = [
+    { title: 'Check these first', terms: first },
+    ...filing.groups.map(({ title, terms }) => ({
+      title,
+      terms: terms.filter((term) => !first.includes(term)),
+    })),
+  ].filter(({ terms }) => terms.length)
+  const listed = groups.flatMap((group) => group.terms)
+
+  const focus = (name) => document.getElementById(`term-${name}`)?.focus({ preventScroll: true })
+  function goTo(term) {
+    if (!term) return
+    onSelect(term)
+    const row = document.getElementById(`term-${term.name}`)
+    row.focus({ preventScroll: true })
+    row.scrollIntoView({ block: 'nearest' })
+  }
+  const at = listed.indexOf(selected)
+  const actions = {
+    j: () => goTo(listed[at + 1]),
+    k: () => goTo(listed[at - 1]),
+    n: () => goTo([...listed.slice(at + 1), ...listed].find(needsPerson)),
+    e: () => mayCorrect && selected && toggle(selected, 'edit'),
+  }
+
+  const isOpen = (term, form) => open?.name === term.name && open.form === form
+  function toggle(term, form) {
+    setOpen(isOpen(term, form) ? null : { name: term.name, form })
+    if (first.includes(term)) setKept([...kept, term.name])
+  }
+  function close(term) {
+    setOpen(null)
+    focus(term.name)
+  }
+
   return (
     <>
-      {count('NOT_FOUND') === terms.length ? (
-        <p>
-          None of the terms were found. CAACE only reads letters of offer for tender-offer buybacks
-          so far.
-        </p>
-      ) : (
-        <p>
-          {Object.entries(looks)
-            .filter(([status]) => count(status))
-            .map(([status, look]) => `${count(status)} ${look.label.toLowerCase()}`)
-            .join(', ')}
-          . Choose a term to see it in the filing.
-        </p>
-      )}
-      {filing.groups.map((group) => (
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <p>Choose a term to see it in the filing.</p>
+        <Shortcuts actions={actions} />
+      </div>
+      {groups.map((group) => (
         <section key={group.title} aria-label={group.title}>
-          <h2 className="mt-6 mb-2 text-lg font-bold">{group.title}</h2>
+          <h2 className="mt-5 mb-2 text-lg font-bold">{group.title}</h2>
           <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
             {group.terms.map((term) => (
               <li key={term.name}>
@@ -63,7 +108,7 @@ export function Terms({ filing, selected, onSelect, changed, outcome, onChanged 
                           type="button"
                           aria-label={label}
                           aria-expanded={isOpen(term, form)}
-                          onClick={() => setOpen(isOpen(term, form) ? null : { name: term.name, form })}
+                          onClick={() => toggle(term, form)}
                           className="min-h-11 cursor-pointer px-4 py-2 text-sm underline underline-offset-4 -outline-offset-2"
                         >
                           {name}
@@ -77,8 +122,8 @@ export function Terms({ filing, selected, onSelect, changed, outcome, onChanged 
                     filing={filing}
                     term={term}
                     onSaved={() => onChanged(term.name)}
-                    onSearch={() => setOpen({ name: term.name, form: 'search' })}
-                    onClose={() => setOpen(null)}
+                    onSearch={() => toggle(term, 'search')}
+                    onClose={() => close(term)}
                   />
                 )}
                 {mayCorrect && isOpen(term, 'search') && (
@@ -87,9 +132,9 @@ export function Terms({ filing, selected, onSelect, changed, outcome, onChanged 
                     term={term}
                     onSent={() => {
                       onChanged(null)
-                      setOpen(null)
+                      close(term)
                     }}
-                    onClose={() => setOpen(null)}
+                    onClose={() => close(term)}
                   />
                 )}
                 {open?.name !== term.name && <SearchResult filing={filing} term={term} />}
@@ -97,7 +142,10 @@ export function Terms({ filing, selected, onSelect, changed, outcome, onChanged 
                   <Change
                     before={changed.before}
                     after={outcome}
-                    onClose={() => onChanged(null)}
+                    onClose={() => {
+                      onChanged(null)
+                      focus(term.name)
+                    }}
                   />
                 )}
               </li>
@@ -110,10 +158,10 @@ export function Terms({ filing, selected, onSelect, changed, outcome, onChanged 
 }
 
 /** A search is offered right away for open terms, and inside the edit form for the others. */
-function formsFor({ label, status }) {
+function formsFor(term) {
+  const { label } = term
   const edit = ['edit', 'Edit', `Edit ${label}`]
-  const isOpen = status === 'NEEDS_CHECK' || status === 'NOT_FOUND'
-  return isOpen ? [edit, ['search', 'Search again', `Search again for ${label}`]] : [edit]
+  return needsPerson(term) ? [edit, ['search', 'Search again', `Search again for ${label}`]] : [edit]
 }
 
 function Term({ term, isSelected, onSelect }) {
@@ -142,14 +190,27 @@ function Term({ term, isSelected, onSelect }) {
       )}
     </>
   )
-  // Without a page there is nothing to open.
-  if (!term.page) return <div className="min-w-0 flex-1 px-4 py-3">{content}</div>
+  const id = `term-${term.name}`
+  const selectedLook = 'bg-panel shadow-[inset_4px_0_0_var(--color-ink)]'
+  if (!term.page) {
+    // There is nothing to open, but the shortcuts come by here too.
+    return (
+      <div
+        id={id}
+        tabIndex={-1}
+        className={`min-w-0 flex-1 px-4 py-3 -outline-offset-2 ${isSelected ? selectedLook : ''}`}
+      >
+        {content}
+      </div>
+    )
+  }
   return (
     <button
+      id={id}
       type="button"
       aria-pressed={isSelected}
       onClick={() => onSelect(term)}
-      className="block min-w-0 flex-1 cursor-pointer px-4 py-3 text-left -outline-offset-2 hover:bg-panel aria-pressed:bg-panel aria-pressed:shadow-[inset_4px_0_0_var(--color-ink)]"
+      className={`block min-w-0 flex-1 cursor-pointer px-4 py-3 text-left -outline-offset-2 hover:bg-panel ${isSelected ? selectedLook : ''}`}
     >
       {content}
     </button>

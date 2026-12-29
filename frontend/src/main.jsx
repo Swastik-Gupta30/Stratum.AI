@@ -1,12 +1,13 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
+import { createBrowserRouter, RouterProvider } from 'react-router'
 import './index.css'
 import { SignedIn } from './components/SignedIn'
 import { Calculator } from './pages/Calculator'
 import { Filing } from './pages/Filing'
 import { Filings } from './pages/Filings'
+import { Home } from './pages/Home'
 import { Lessons } from './pages/Lessons'
 import { NotFound } from './pages/NotFound'
 import { SystemStatus } from './pages/SystemStatus'
@@ -16,7 +17,7 @@ const router = createBrowserRouter([
   {
     element: <Shell />,
     children: [
-      { index: true, element: <Navigate to="/filings" replace /> },
+      { index: true, element: <Home /> },
       {
         element: <SignedIn />,
         children: [

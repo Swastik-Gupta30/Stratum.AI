@@ -2,13 +2,14 @@ import { Outlet } from 'react-router'
 import { useSession, useSignIn } from '../api'
 import { button, input } from './looks'
 import { LoadError } from './LoadError'
+import { Loading } from './Loading'
 
 /** Shows the page to people who are signed in, and the sign-in form to everyone else. */
 export function SignedIn() {
   const { data: session, error, refetch } = useSession()
   if (session?.user) return <Outlet />
   if (error) return <LoadError error={error} onRetry={() => refetch()} />
-  if (!session) return <p role="status" className="text-muted">Loading…</p>
+  if (!session) return <Loading />
   return (
     <div className="mx-auto max-w-sm">
       <title>Sign in · CAACE</title>

@@ -1,3 +1,5 @@
+import { reportFile } from '../../api'
+import { button } from '../../components/looks'
 import { Checks, Details } from '../calculator/Details'
 import { investorSection } from '../calculator/fields'
 import { date, percent, rupees, whole } from '../calculator/format'
@@ -6,11 +8,26 @@ import { NoResult } from './Outcome'
 import { TermStatus } from './Terms'
 import { display, when } from './value'
 
-export function Report({ filing: { report } }) {
+export function Report({ filing: { id, report } }) {
   const terms = report.groups.flatMap((group) => group.terms)
   const { result, problems, checks, investor } = report.outcome
   return (
     <article aria-label="Report" className="space-y-10">
+      <div className="flex flex-wrap gap-3 print:hidden">
+        <a href={reportFile(id, 'pdf')} download className={`${button.main} inline-flex items-center`}>
+          Download PDF
+        </a>
+        <a
+          href={reportFile(id, 'json')}
+          download
+          className={`${button.plain} inline-flex items-center`}
+        >
+          Download JSON
+        </a>
+        <button type="button" onClick={() => window.print()} className={button.plain}>
+          Print
+        </button>
+      </div>
       <section>
         <h2 className="mb-2 text-lg font-bold">Summary</h2>
         <p className="text-lg leading-relaxed wrap-anywhere">

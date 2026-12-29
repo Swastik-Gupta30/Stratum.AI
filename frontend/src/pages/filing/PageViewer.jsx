@@ -5,7 +5,7 @@ const button =
   'min-h-11 cursor-pointer rounded-md border border-control px-3 font-semibold disabled:cursor-default disabled:opacity-40'
 
 /** One page of the filing as a picture, with the selected term or statement marked on it. */
-export function PageViewer({ ref, filing, page, term, onPage }) {
+export function PageViewer({ filing, page, term, onPage, className }) {
   const [loaded, setLoaded] = useState(null) // { page, ok }
   const [zoomed, setZoomed] = useState(false)
   const frame = useRef(null)
@@ -22,7 +22,7 @@ export function PageViewer({ ref, filing, page, term, onPage }) {
       top: mark.offsetTop - frame.current.clientHeight / 3,
       left: mark.offsetLeft + mark.offsetWidth / 2 - frame.current.clientWidth / 2,
     })
-  }, [marked, term, zoomed])
+  }, [marked, term, zoomed, className]) // on a phone the viewer was hidden until now
 
   function goTo(value) {
     const number = Number(value)
@@ -31,9 +31,8 @@ export function PageViewer({ ref, filing, page, term, onPage }) {
 
   return (
     <section
-      ref={ref}
       aria-label="Pages of the filing"
-      className="scroll-mt-2 lg:sticky lg:top-6"
+      className={`lg:sticky lg:top-6 print:hidden ${className}`}
     >
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <button
@@ -51,7 +50,9 @@ export function PageViewer({ ref, filing, page, term, onPage }) {
           }}
           className="flex items-center gap-2"
         >
-          <label htmlFor="page">Page</label>
+          <label htmlFor="page" className="max-sm:sr-only">
+            Page
+          </label>
           <input
             key={page}
             id="page"
@@ -79,9 +80,6 @@ export function PageViewer({ ref, filing, page, term, onPage }) {
         >
           {zoomed ? 'Zoom out' : 'Zoom in'}
         </button>
-        <a href="#terms" className="flex min-h-11 items-center px-1 underline underline-offset-4 lg:hidden">
-          Back to terms
-        </a>
       </div>
       <div
         ref={frame}

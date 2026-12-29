@@ -1,4 +1,5 @@
 // These use the real API, worker and database, with a fake AI. See docker-compose.browser-test.yml.
+import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import { password, signIn } from './accounts.js'
 import { addFiling, correct, settle, tab, term } from './filing.js'
@@ -150,6 +151,106 @@ test('approving writes one report with the approved values', async ({ page, brow
   await tab(page, 'Terms').click()
   await expect(page.getByRole('button', { name: /^Edit / })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Decision' })).toHaveCount(0)
+})
+
+test('the report can be downloaded as PDF and JSON, and printed', async ({ page, browser }, info) => {
+  const { id, url, company } = await addFiling(page, browser, info)
+  await signIn(page, 'approver')
+  await settle(page, id)
+  await page.goto(url)
+  await page.getByRole('button', { name: 'Approve' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Approve' }).click()
+  const report = page.getByRole('article', { name: 'Report' })
+  await expect(report).toBeVisible({ timeout: 60_000 })
+
+  const download = async (name) => {
+    const waiting = page.waitForEvent('download')
+    await report.getByRole('link', { name }).click()
+    const file = await waiting
+    return { name: file.suggestedFilename(), content: await readFile(await file.path()) }
+  }
+  const pdf = await download('Download PDF')
+  expect(pdf.name).toBe(`${company} buyback report.pdf`)
+  expect(pdf.content.subarray(0, 5).toString()).toBe('%PDF-')
+  const json = await download('Download JSON')
+  expect(json.name).toBe(`${company} buyback report.json`)
+  // Both show the same as the page. The API's own tests read the PDF.
+  const exported = JSON.parse(json.content)
+  expect(exported.terms).toHaveLength(14)
+  for (const { label, shown } of exported.terms) {
+    await expect(report.getByRole('row').filter({ hasText: label }).first()).toContainText(shown)
+  }
+  await expect(report).toContainText(exported.summary)
+
+  await page.emulateMedia({ media: 'print' })
+  await expect(report).toBeVisible()
+  await expect(page.getByRole('navigation')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Pages of the filing' })).toHaveCount(0)
+  await expect(report.getByRole('button', { name: 'Print' })).toHaveCount(0)
+})
+
+test('open terms come first and stay in place while they are settled', async ({ page, browser }, info) => {
+  const { url } = await addFiling(page, browser, info)
+  await page.goto(url)
+  const first = page.getByRole('region', { name: 'Check these first' })
+  await expect(first.locator('ul > li')).toHaveCount(2)
+  await expect(first).toContainText('Price on the record date')
+  const form = await openCorrection(page, 'Share of capital and reserves')
+  await form.getByLabel('Correct value').fill('9.72')
+  await form.getByLabel('Reason').fill('Page 1')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(effect(page)).toBeVisible()
+  await expect(first).toContainText('Corrected')
+  await tab(page, 'History').click()
+  await tab(page, 'Terms').click()
+  await expect(first.locator('ul > li')).toHaveCount(1)
+})
+
+test('a filing can be reviewed with the keyboard', async ({ page, browser, isMobile }, info) => {
+  test.skip(isMobile, 'phones have no keyboard')
+  const { url } = await addFiling(page, browser, info)
+  await page.goto(url)
+  await expect(page.getByRole('region', { name: 'Check these first' })).toBeVisible()
+  const press = (key) => page.keyboard.press(key)
+  const row = (name) => page.locator(`#term-${name}`)
+
+  await press('n')
+  await expect(row('size_percent')).toBeFocused()
+  await press('n')
+  await expect(row('record_price')).toBeFocused()
+  await press('j')
+  await expect(row('company_name')).toBeFocused()
+  await press('j')
+  await expect(row('offer_price')).toBeFocused()
+  await expect(page.getByRole('img', { name: 'Marked: ₹ 640/-' })).toBeInViewport()
+  await press('k')
+  await expect(row('company_name')).toBeFocused()
+  await press('j')
+  await press('e')
+  const form = page.getByRole('form', { name: 'Edit Buyback price' })
+  await expect(form.getByLabel('Correct value')).toBeFocused()
+  await expect(form.getByLabel('Correct value')).toHaveValue('640') // the "e" isn't in it
+  await page.keyboard.type('jn') // in a field, letters are letters
+  await expect(form.getByLabel('Correct value')).toHaveValue('640jn')
+  await form.getByRole('button', { name: 'Cancel' }).click()
+  await expect(row('offer_price')).toBeFocused()
+
+  await press('?')
+  const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+  await help.getByLabel('Use these shortcuts').uncheck()
+  await press('Escape')
+  await expect(help).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Check these first' })).toBeVisible()
+  await press('n')
+  await press('?')
+  await expect(help).toHaveCount(0)
+  await expect(row('size_percent')).not.toBeFocused()
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click() // the way back
+  await help.getByLabel('Use these shortcuts').check()
+  await help.getByRole('button', { name: 'Close' }).click()
+  await press('n')
+  await expect(row('size_percent')).toBeFocused()
 })
 
 test('a number the AI made up never reaches the report', async ({ page, browser }, info) => {

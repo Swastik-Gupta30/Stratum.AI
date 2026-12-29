@@ -38,5 +38,10 @@ export async function settle(page, id) {
 
 export const term = (page, label) =>
   page.getByRole('listitem').filter({ has: page.getByText(label, { exact: true }) })
+/** On a phone, choosing a term shows the PDF instead of the details. */
+export async function backToDetails(page) {
+  const details = page.getByRole('button', { name: 'Details', exact: true })
+  if (await details.isVisible()) await details.click()
+}
 export const tab = (page, name) =>
   page.getByRole('navigation', { name: 'Parts of this filing' }).getByRole('link', { name })
