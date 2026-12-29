@@ -5,7 +5,7 @@
 
 Without names, it reads those of filings.json that have no reading yet, as far as the quota of
 the GROQ_API_KEY goes. It has a database of its own (`caace_accuracy`), so your filings don't
-change. A filing takes 4 to 11 calls and 8,000 to 25,000 tokens. Groq's free plan allows 100 calls
+change. A filing takes 4 to 11 calls and 8,000 to 26,000 tokens. Groq's free plan allows 100 calls
 and 200,000 tokens a day for each model. With WAIT=1 it waits until more quota is there, instead of
 stopping; meanwhile there is hardly any left for the app itself.
 

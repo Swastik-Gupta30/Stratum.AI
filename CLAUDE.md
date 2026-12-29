@@ -31,7 +31,7 @@ From `frontend/`: `npm run dev` (:5173, proxies `/api` to :8100), `npm run lint`
 docker compose -f docker-compose.yml -f docker-compose.browser-test.yml up -d --build --wait api worker
 ```
 
-`backend/accuracy/measure.py` reads real filings with real AI in a database of its own and saves the replies in `readings.json`; `compare_search.py` compares ways to search, without AI. Both say at the top how to start them. A filing costs 4 to 11 calls and 8,000 to 25,000 tokens; the free plan allows 100 calls and 200,000 tokens a day for each model.
+`backend/accuracy/measure.py` reads real filings with real AI in a database of its own and saves the replies in `readings.json`; `compare_search.py` compares ways to search, without AI. Both say at the top how to start them. A filing costs 4 to 11 calls and 8,000 to 26,000 tokens; the free plan allows 100 calls and 200,000 tokens a day for each model.
 
 The backend runs in Docker only: async psycopg doesn't support the default Windows event loop.
 

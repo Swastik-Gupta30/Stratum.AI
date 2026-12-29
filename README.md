@@ -53,7 +53,23 @@ A filing takes four AI calls if everything is found at once, and around ten if a
 
 The **Accuracy** page of the site compares CAACE with reference answers for 29 real filings. The answers were read from the PDFs without CAACE, and no person has checked them yet. 15 of those filings weren't opened until the code was final, and are counted apart. Their answers were saved before CAACE's AI read them.
 
-So far, the free AI quota was enough for 3 of the 15 new filings: a rights issue, a merger and a demerger. Of their 22 terms, 17 are right, 4 need a check, and **one is wrong but marked Verified**: Veranda's filing has two appointed dates, and CAACE took the one of a merger instead of the demerger's. The quota ran out during that reading, before the agents' second look. This is too little to say how accurate CAACE is, and it is below the target of 95%.
+CAACE read all 15 new filings once, on 29 and 30 December 2026. **161 of their 175 terms are right (92%).** That misses the target, which was at least 95% right and none wrong but Verified.
+
+| New filings | Right | Need a check | Missed | Wrong but Verified |
+|---|---|---|---|---|
+| 7 buybacks | 95 of 98 | 2 | 0 | 1 |
+| 3 open offers | 35 of 39 | 2 | 1 | 1 |
+| 2 rights issues | 19 of 20 | 1 | 0 | 0 |
+| 2 mergers | 10 of 12 | 2 | 0 | 0 |
+| 1 demerger | 2 of 6 | 3 | 0 | 1 |
+
+The three wrong values that were marked Verified:
+
+- **Zee, payment date:** the letter gives 11 December in its definitions and 14 December in its schedule. CAACE took the first, the answer is the second.
+- **Hittco, price agreed with the sellers:** the letter defines it as ₹15.30, but its table of prices says ₹14.50. CAACE took the first, the answer is the second.
+- **Veranda, appointed date:** the filing has one for a merger and one for the demerger, and CAACE took the merger's. The AI quota ran out during this reading, so the agents' second look is missing.
+
+So a real quote can still be the wrong one, above all if a filing contradicts itself. The other 14 readings took 43 to 160 seconds, 4 to 9 AI calls and 17,600 tokens on average. Of the 14 filings used while building, 12 haven't been read with this version yet.
 
 The page lists every term that wasn't right, and the filings that haven't been read yet. The AI's replies are saved in `backend/accuracy/readings.json`, and the results are worked out from them by the current code. The automatic tests do the same, and also repeat the calculations and SEBI checks for all 29 filings.
 

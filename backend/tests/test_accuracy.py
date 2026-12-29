@@ -79,9 +79,15 @@ def test_only_filings_with_answers_were_read():
     assert set(readings) <= set(load_answers())
 
 
-# Real mistakes, also shown on the Accuracy page. This filing has two appointed dates: one for a
-# merger, which CAACE took, and one for the demerger.
-KNOWN_MISTAKES = {"de-veranda": [("Appointed date", "2026-08-31", "2026-09-01")]}
+# Real mistakes, also shown on the Accuracy page: label, what CAACE says, the right value.
+KNOWN_MISTAKES = {
+    # The letter's definitions and its schedule give different dates.
+    "bb-zee": [("Payment date", "2026-12-11", "2026-12-14")],
+    # The letter's definitions and its table of prices give different prices.
+    "oo-hittco": [("Price agreed with the sellers", "15.3", "14.5")],
+    # One appointed date is for a merger, which CAACE took, and one for the demerger.
+    "de-veranda": [("Appointed date", "2026-08-31", "2026-09-01")],
+}
 
 
 @pytest.mark.parametrize("name", load_readings()[2])
