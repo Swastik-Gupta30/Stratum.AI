@@ -38,8 +38,9 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 
 - `backend/caace/config.py`: settings. A missing one stops startup with a readable message.
 - `backend/caace/ai.py`: the only module that calls the AI provider. Failures raise `AIError` with a message for the user.
-- `backend/caace/jobs.py`: Procrastinate app. Jobs are queued in Postgres, in the same transaction as the filing. Also starts jobs again whose worker was killed.
-- `backend/caace/filings.py`: stores an upload and reads it step by step: pages, passages, AI answers, quote check.
+- `backend/caace/workflow.py`: the LangGraph workflow of a filing, paused at `review` until a person decides. Its saved progress only says which step is next; steps read everything else from CAACE's tables, must be safe to repeat, and open their own database connection. Never rename `review`: paused filings wait there.
+- `backend/caace/jobs.py`: Procrastinate app with one job, which starts a filing's workflow or carries it on. Jobs are queued in Postgres, in the same transaction as the filing or the decision. Also starts jobs again whose worker was killed.
+- `backend/caace/filings.py`: stores an upload, and has the steps that read it: pages and passages, then the quote check.
 - `backend/caace/fields.py`: the one list of terms. Search, AI, quote check, API and site all use it.
 - `backend/caace/pdf.py`: upload checks, text with word positions, page images, passages.
 - `backend/caace/search.py`: picks passages by keyword and by meaning.
@@ -56,7 +57,7 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `LEGAL_SOURCES.md`: the official text behind every rate and rule. Update it in the same commit as the code.
 - `backend/caace/status.py`: database, worker and AI checks behind `/api/status`.
 - `backend/caace/api.py`: FastAPI routes, all under `/api`.
-- `backend/migrations/versions/`: Alembic migrations in plain SQL. There is no ORM. Never edit one that has been merged; add a new one.
+- `backend/migrations/versions/`: Alembic migrations in plain SQL. There is no ORM. Never edit one that has been merged; add a new one. LangGraph's tables are here too; don't call its `setup()`.
 - `backend/tests/conftest.py`: creates a temporary database per run and fakes Groq at the HTTP level. Tests never call Groq.
 - `backend/tests/files/letter.html`: a made-up letter of offer. After changing it, run `node tests/make-letter.js` in `frontend/` and update `backend/tests/fake_groq.py`.
 - `frontend/src/api.js`: every API call. The frontend is plain JavaScript, so nothing checks these fields against the Pydantic models except the browser tests.

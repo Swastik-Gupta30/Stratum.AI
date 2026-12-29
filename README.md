@@ -18,7 +18,8 @@ CAACE helps an analyst check Indian corporate-action filings such as buybacks an
 | 2 | Buyback maths, tax by date, SEBI rules, calculator page | Built |
 | 3 | PDF upload and extraction with verified sources | Built |
 | 4 | Review, correct, approve, history, logins | Built |
-| 5 | Finished interface | Next |
+| Agents | LangGraph workflow (built), then more AI agents that check and repair each other's work, and a live view of them | In progress |
+| 5 | Finished interface | Planned |
 | 6 | Other event types and published accuracy results | Planned |
 | 7 | Public demo | Planned |
 
@@ -49,7 +50,25 @@ A filing that was read has four tabs next to its PDF:
 
 An approver then approves or rejects the filing. Approving needs every "Needs check" term to be settled first. It fixes the values, and CAACE writes the report. One more AI call words the summary, but the AI never writes a number: it writes codes such as `[offer_price]`, and code puts the approved values there. If the AI adds a number of its own or can't be reached, a summary put together by code is used, and the report says so.
 
-If two people work on the same filing, nobody can overwrite or approve something they haven't seen. If the worker is killed, its job starts again by itself and carries on where it stopped.
+If two people work on the same filing, nobody can overwrite or approve something they haven't seen. If the worker is killed, the filing's workflow starts again by itself and carries on where it stopped.
+
+## The workflow
+
+Every filing goes through one [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) workflow:
+
+```mermaid
+flowchart LR
+    parse[Read the PDF] --> price[Extract: price and size]
+    parse --> dates[Extract: dates]
+    parse --> entitlement[Extract: entitlement]
+    price & dates & entitlement --> check[Check the quotes]
+    check --> review{{Pause: a person reviews}}
+    review -- approved --> report[Write the report]
+    review -- rejected --> done([End])
+    report --> done
+```
+
+LangGraph saves its progress in Postgres after every step. So a filing can wait for its review for weeks and through restarts, and a retry repeats only the steps that hadn't finished. The saved progress only says what comes next: the terms, corrections and decisions live in CAACE's own tables.
 
 ## Accounts
 
@@ -101,14 +120,15 @@ If it stops with "CAACE can't start", the lines below that message name the sett
 ## How it fits together
 
 ```
-React app ──► FastAPI ──► Postgres (data and job queue)
+React app ──► FastAPI ──► Postgres (data, job queue and workflow progress)
                              ▲
                   Worker ────┘        Groq (AI), used through backend/caace/ai.py
+             (LangGraph workflow)
 ```
 
 | Folder | Contents |
 |---|---|
-| `backend/caace` | API, worker, PDF reading, search, AI interface, quote check, maths, rules, review and accounts |
+| `backend/caace` | API, worker, workflow, PDF reading, search, AI interface, quote check, maths, rules, review and accounts |
 | `backend/accuracy` | Hand-read answers for real filings, and the script that compares |
 | `backend/migrations` | Database changes, applied in order at startup |
 | `frontend/src` | React app |

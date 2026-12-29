@@ -8,11 +8,10 @@ import logging
 
 import procrastinate
 from procrastinate.jobs import Status
-from psycopg import AsyncConnection
-from psycopg.rows import DictRow, dict_row
 
-from caace import filings, report
+from caace import filings, workflow
 from caace.config import get_settings
+from caace.db import connect
 
 log = logging.getLogger(__name__)
 
@@ -23,39 +22,27 @@ app = procrastinate.App(
 )
 
 
-async def _connect() -> AsyncConnection[DictRow]:
-    return await AsyncConnection.connect(
-        get_settings().database_url, autocommit=True, row_factory=dict_row
+@app.task(name="run_workflow")
+async def run_workflow(filing_id: str) -> None:
+    async with await connect() as connection, filings.failures_shown(connection, filing_id):
+        await workflow.run(filing_id)
+
+
+async def queue_workflow(connection: filings.Connection, filing_id: str) -> None:
+    """Start the filing's workflow, or carry it on after a person decided.
+
+    Uses the caller's transaction, so a filing never waits for a job that isn't there. The lock
+    keeps a second worker from running the same workflow at the same time.
+    """
+    await run_workflow.configure(connection=connection, lock=filing_id).defer_async(
+        filing_id=filing_id
     )
-
-
-@app.task(name="read_filing")
-async def read_filing(filing_id: str) -> None:
-    async with await _connect() as connection, filings.failures_shown(connection, filing_id):
-        await filings.read(connection, filing_id)
-
-
-@app.task(name="write_report")
-async def write_report(filing_id: str) -> None:
-    async with await _connect() as connection, filings.failures_shown(connection, filing_id):
-        await report.finish(connection, filing_id)
-
-
-# Both use the caller's transaction, so a filing never waits for a job that isn't there.
-
-
-async def queue_reading(connection: filings.Connection, filing_id: str) -> None:
-    await read_filing.configure(connection=connection).defer_async(filing_id=filing_id)
-
-
-async def queue_report(connection: filings.Connection, filing_id: str) -> None:
-    await write_report.configure(connection=connection).defer_async(filing_id=filing_id)
 
 
 @app.periodic(cron="* * * * *", priority=10)
 @app.task(name="recover_lost_jobs", queueing_lock="recover_lost_jobs")
 async def recover_lost_jobs(timestamp: int) -> None:
-    """Start jobs again whose worker was killed. Both jobs carry on where they stopped.
+    """Start jobs again whose worker was killed. The workflow carries on where it stopped.
 
     A job that keeps killing its worker is given up, or it would block all others forever.
     """
@@ -65,7 +52,7 @@ async def recover_lost_jobs(timestamp: int) -> None:
             await app.job_manager.retry_job(job)
             continue
         if filing_id := job.task_kwargs.get("filing_id"):
-            async with await _connect() as connection:
+            async with await connect() as connection:
                 await filings.fail(
                     connection,
                     str(filing_id),

@@ -2,6 +2,8 @@ alembic
 fastapi
 fastembed
 groq
+langgraph
+langgraph-checkpoint-postgres
 pdfplumber
 procrastinate
 psycopg[binary,pool]

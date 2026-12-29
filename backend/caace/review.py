@@ -341,7 +341,7 @@ async def take_notes(
 async def approve(
     connection: Connection, filing_id: str, user: User, *, version: int, investor: Investor
 ) -> None:
-    """Fix the report's content. The caller queues the job that adds the summary."""
+    """Fix the report's content. The caller queues the workflow, which adds the summary."""
     filing = await _lock(connection, filing_id, version)
     groups = await load_groups(connection, filing_id)
     terms = _all(groups)

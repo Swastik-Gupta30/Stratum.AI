@@ -161,7 +161,7 @@ async def test_reading_again_never_undoes_a_correction(api, filing, db):
     from caace import jobs
 
     filing = await ready(api, filing)
-    await jobs.read_filing.func(filing["id"])  # as if a lost job came back late
+    await jobs.run_workflow.func(filing["id"])  # as if a lost job came back late
     assert await details(api, filing["id"]) == filing
 
 
@@ -474,13 +474,28 @@ async def test_killing_the_worker_loses_nothing(api, db, slow_groq, groq_replies
     assert [event["action"] for event in filing["history"]] == ["READ", "UPLOADED"]
 
 
+async def test_killing_the_worker_while_it_writes_the_report(
+    api, db, filing, slow_groq, groq_replies
+):
+    await approve(api, await ready(api, filing))
+    await asyncio.to_thread(kill_worker_during_ai_call, *slow_groq)
+    assert (await details(api, filing["id"]))["status"] == "FINALISING"
+    groq_replies += [good_answer]
+    await recover(db)
+    await work()
+    done = await details(api, filing["id"])
+    assert (done["status"], done["report"]["summary"]) == ("COMPLETED", fake_groq.SUMMARY)
+
+
 async def test_a_job_that_keeps_killing_its_worker_is_given_up(api, db):
     filing_id = (await upload(api)).json()["id"]
     for attempts, status in [(0, "PARSING"), (1, "PARSING"), (2, "FAILED")]:
         db.execute("UPDATE filings SET status = 'PARSING'")
-        db.execute("UPDATE procrastinate_jobs SET status = 'doing' WHERE task_name = 'read_filing'")
+        db.execute(
+            "UPDATE procrastinate_jobs SET status = 'doing' WHERE task_name = 'run_workflow'"
+        )
         assert db.execute(
-            "SELECT attempts FROM procrastinate_jobs WHERE task_name = 'read_filing'"
+            "SELECT attempts FROM procrastinate_jobs WHERE task_name = 'run_workflow'"
         ).fetchone() == (attempts,)
         await recover(db)
         assert (await details(api, filing_id))["status"] == status

@@ -40,6 +40,7 @@ def db(database: str) -> Iterator[psycopg.Connection]:
     with psycopg.connect(database, autocommit=True) as connection:
         yield connection
         connection.execute("TRUNCATE filings, users, ai_replies, procrastinate_jobs CASCADE")
+        connection.execute("TRUNCATE checkpoints, checkpoint_blobs, checkpoint_writes")
         connection.execute("DELETE FROM procrastinate_workers")
 
 

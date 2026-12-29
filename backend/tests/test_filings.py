@@ -56,13 +56,13 @@ async def details(api, filing_id: str) -> dict:
 
 async def test_a_filing_is_read_with_three_ai_calls(api, db, groq_replies, monkeypatch):
     steps = []
-    set_status = filings._set_status
+    show_step = filings.show_step
 
     async def record(connection, filing_id, status):
         steps.append(status)
-        await set_status(connection, filing_id, status)
+        await show_step(connection, filing_id, status)
 
-    monkeypatch.setattr(filings, "_set_status", record)
+    monkeypatch.setattr(filings, "show_step", record)
     reply = await upload(api)
     assert reply.status_code == 201
     filing = await details(api, reply.json()["id"])
@@ -71,7 +71,7 @@ async def test_a_filing_is_read_with_three_ai_calls(api, db, groq_replies, monke
     groq_replies += [good_answer] * 3  # a fourth call would fail
     await work()
     assert groq_replies == []
-    assert steps == ["PARSING", "EXTRACTING", "CHECKING"]
+    assert steps == ["PARSING", *["EXTRACTING"] * 3, "CHECKING"]
 
     filing = await details(api, filing["id"])
     assert (filing["status"], filing["failure_reason"]) == ("IN_REVIEW", None)
@@ -173,7 +173,7 @@ async def test_no_filing_is_saved_if_its_job_cannot_be_queued(api, db, monkeypat
     async def refuse(*_):
         raise psycopg.OperationalError
 
-    monkeypatch.setattr("caace.jobs.queue_reading", refuse)
+    monkeypatch.setattr("caace.jobs.queue_workflow", refuse)
     assert (await upload(api)).status_code == 503
     assert db.execute("SELECT count(*) FROM filings").fetchone() == (0,)
 

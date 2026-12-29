@@ -170,7 +170,7 @@ async def upload(request: Request, user: Analyst, file: UploadFile) -> NewFiling
     async with _connection(request) as connection:
         filing_id = await filings.store(connection, user, file.filename or "", content, pages)
         if filing_id:
-            await jobs.queue_reading(connection, filing_id)
+            await jobs.queue_workflow(connection, filing_id)
             return NewFiling(id=UUID(filing_id))
         cursor = await connection.execute(
             "SELECT id FROM filings WHERE sha256 = %s", [filings.fingerprint(content)]
@@ -241,15 +241,13 @@ async def retry(request: Request, filing_id: UUID, user: Analyst) -> NewFiling:
             """UPDATE filings SET failure_reason = NULL, status = CASE
                    WHEN EXISTS (SELECT 1 FROM reports WHERE filing_id = id) THEN 'FINALISING'
                    ELSE 'QUEUED' END
-               WHERE id = %s AND status = 'FAILED' RETURNING status""",
+               WHERE id = %s AND status = 'FAILED' RETURNING id""",
             [filing_id],
         )
-        row = await cursor.fetchone()
-        if not row:
+        if not await cursor.fetchone():
             raise HTTPException(409, "Only a filing that failed can be tried again.")
         await review.remember(connection, str(filing_id), "RETRIED", user)
-        queue = jobs.queue_report if row["status"] == "FINALISING" else jobs.queue_reading
-        await queue(connection, str(filing_id))
+        await jobs.queue_workflow(connection, str(filing_id))
     return NewFiling(id=filing_id)
 
 
@@ -326,7 +324,7 @@ async def approve(
         await review.approve(
             connection, str(filing_id), user, version=given.version, investor=given.investor
         )
-        await jobs.queue_report(connection, str(filing_id))
+        await jobs.queue_workflow(connection, str(filing_id))
         return await _details(connection, filing_id)
 
 
@@ -338,6 +336,7 @@ async def reject(
         await review.reject(
             connection, str(filing_id), user, version=given.version, reason=given.reason
         )
+        await jobs.queue_workflow(connection, str(filing_id))
         return await _details(connection, filing_id)
 
 
