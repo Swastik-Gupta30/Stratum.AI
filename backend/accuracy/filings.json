@@ -1,281 +1,591 @@
 {
- "infosys-2025": {
-  "company": "Infosys Limited",
-  "event_type": "BUYBACK",
-  "held_back": false,
-  "url": "https://nsearchives.nseindia.com/corporate/Infosys_18112025182523_SE_letter_LoF_18112025.pdf",
-  "sha256": "079725672101683d7332c246f50dc626485528fa0a41628e2908a2d3a16446b8",
-  "terms": {
-   "company_name": "Infosys Limited",
-   "offer_price": "1800",
-   "max_shares": "100000000",
-   "offer_size": "180000000000",
-   "size_percent": "24.31",
-   "record_date": "2025-11-14",
-   "letter_date": "2025-11-18",
-   "open_date": "2025-11-20",
-   "close_date": "2025-11-26",
-   "payment_date": "2025-12-03",
-   "small_ratio": "2/11",
-   "general_ratio": "17/706",
-   "record_price": "1502.8",
-   "promoters_participate": "no"
+  "infosys-2025": {
+    "company": "Infosys Limited",
+    "event_type": "BUYBACK",
+    "held_back": false,
+    "url": "https://nsearchives.nseindia.com/corporate/Infosys_18112025182523_SE_letter_LoF_18112025.pdf",
+    "sha256": "079725672101683d7332c246f50dc626485528fa0a41628e2908a2d3a16446b8",
+    "terms": {
+      "company_name": "Infosys Limited",
+      "offer_price": "1800",
+      "max_shares": "100000000",
+      "offer_size": "180000000000",
+      "size_percent": "24.31",
+      "record_date": "2025-11-14",
+      "letter_date": "2025-11-18",
+      "open_date": "2025-11-20",
+      "close_date": "2025-11-26",
+      "payment_date": "2025-12-03",
+      "small_ratio": "2/11",
+      "general_ratio": "17/706",
+      "record_price": "1502.8",
+      "promoters_participate": "no"
+    }
+  },
+  "gocolors-2026": {
+    "company": "Go Fashion (India) Ltd",
+    "event_type": "BUYBACK",
+    "held_back": false,
+    "url": "https://nsearchives.nseindia.com/corporate/GOCOLORS_11022026174907_LetterofofferBuybackFinalUpload.pdf",
+    "sha256": "e0320811b6ac3183cc13c10665f245ed0b248071d89e5fc10b3581a323f8ab11",
+    "terms": {
+      "company_name": "Go Fashion (India) Ltd",
+      "offer_price": "460",
+      "max_shares": "1413000",
+      "offer_size": "649980000",
+      "size_percent": "9.44",
+      "record_date": "2026-02-09",
+      "letter_date": "2026-02-11",
+      "open_date": "2026-02-13",
+      "close_date": "2026-02-20",
+      "payment_date": "2026-02-27",
+      "small_ratio": "5/51",
+      "general_ratio": "9/175",
+      "record_price": "367.55",
+      "promoters_participate": "no"
+    }
+  },
+  "nureca-2025": {
+    "company": "Nureca Limited",
+    "event_type": "BUYBACK",
+    "held_back": false,
+    "url": "https://bsmedia.business-standard.com/_media/bs/data/announcements/bse/16122025/C7BED08D-764E-4877-B0C7-841846F6CFD7-192841.pdf",
+    "sha256": "32a4f4e90b55645b801779ce0ccb99d7cdc827612a65e669f4ca0a5b05e9a911",
+    "terms": {
+      "company_name": "Nureca Limited",
+      "offer_price": "330",
+      "max_shares": "580000",
+      "offer_size": "191400000",
+      "size_percent": "9.88",
+      "record_date": "2025-12-12",
+      "letter_date": "2025-12-16",
+      "open_date": "2025-12-18",
+      "close_date": "2025-12-24",
+      "payment_date": "2026-01-01",
+      "small_ratio": "126/761",
+      "general_ratio": "126/761",
+      "record_price": "297.45",
+      "promoters_participate": "no"
+    }
+  },
+  "shardul-2026": {
+    "company": "Shardul Securities Limited",
+    "event_type": "BUYBACK",
+    "held_back": false,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Shardul%20Securities%20Limited-LOF_p.pdf",
+    "sha256": "ccd95f17268b437d25b379538663d0127e9eaff9694406e995d75758000a0a5a",
+    "terms": {
+      "company_name": "Shardul Securities Limited",
+      "offer_price": "60",
+      "max_shares": "19200000",
+      "offer_size": "1152000000",
+      "size_percent": "24.92",
+      "record_date": "2026-10-08",
+      "letter_date": "2026-10-12",
+      "open_date": "2026-10-14",
+      "close_date": "2026-10-21",
+      "payment_date": "2026-10-28",
+      "small_ratio": "16/17",
+      "general_ratio": "6/31",
+      "record_price": "57.02",
+      "promoters_participate": "yes"
+    }
+  },
+  "sis-2025": {
+    "company": "SIS Limited",
+    "event_type": "BUYBACK",
+    "held_back": false,
+    "url": "https://bsmedia.business-standard.com/_media/bs/data/announcements/bse/10062025/ff1238b7-94cd-4cd1-8f92-8e6ea5932da8.pdf",
+    "sha256": "dec4400d997d7c2aaf1d8a4166b912f461dd78dca36fd257e00ea781ec807f6a",
+    "terms": {
+      "company_name": "SIS Limited",
+      "offer_price": "404",
+      "max_shares": "3712871",
+      "offer_size": "1500000000",
+      "size_percent": "15.19",
+      "record_date": "2025-06-06",
+      "letter_date": "2025-06-09",
+      "open_date": "2025-06-12",
+      "close_date": "2025-06-18",
+      "payment_date": "2025-06-25",
+      "small_ratio": "117/535",
+      "general_ratio": "1/45",
+      "record_price": "369.95",
+      "promoters_participate": "yes"
+    }
+  },
+  "oo-tbz": {
+    "company": "Tribhovandas Bhimji Zaveri Limited",
+    "event_type": "OPEN_OFFER",
+    "held_back": false,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Tribhovandas%20Bhimji_LO_p.pdf",
+    "sha256": "1b131f7ab6cb4004e508d77acb00ce26dffafbe8f0eb2847d9a1cc1c8968eb73",
+    "terms": {
+      "company_name": "Tribhovandas Bhimji Zaveri Limited",
+      "acquirer": "GRT Jewellers (India) Private Limited",
+      "offer_price": "249.61",
+      "max_shares": "17270845",
+      "size_percent": "25.88",
+      "offer_size": "4310975621",
+      "identified_date": "2026-11-27",
+      "letter_date": "2026-12-04",
+      "open_date": "2026-12-11",
+      "close_date": "2026-12-24",
+      "payment_date": "2027-01-08",
+      "negotiated_price": "209",
+      "average_price": "249.61"
+    }
+  },
+  "oo-shankara": {
+    "company": "Shankara Building Products Limited",
+    "event_type": "OPEN_OFFER",
+    "held_back": false,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/sep-2026/Shankara%20Building%20Products%20Limited%20-%20LOF_p.pdf",
+    "sha256": "2e35c018c74a583bcf5cac2b8bbc13137a7823dde527e6c97c9186c0b2c7cc43",
+    "terms": {
+      "company_name": "Shankara Building Products Limited",
+      "acquirer": "The Ballygunge Family Trust",
+      "offer_price": "150",
+      "max_shares": "6304825",
+      "size_percent": "26",
+      "offer_size": "945723750",
+      "identified_date": "2026-08-21",
+      "letter_date": "2026-08-31",
+      "open_date": "2026-09-07",
+      "close_date": "2026-09-21",
+      "payment_date": "2026-10-06",
+      "negotiated_price": null,
+      "average_price": "119.48"
+    }
+  },
+  "oo-ecs": {
+    "company": "ECS Biztech Limited",
+    "event_type": "OPEN_OFFER",
+    "held_back": false,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/sep-2026/ECS%20Biztech%20Limited%20-%20LOF_p.pdf",
+    "sha256": "fbc15f765aa8e9f193570f24d0583d2fb092cf4481e0045ded4db69b5874dd63",
+    "terms": {
+      "company_name": "ECS Biztech Limited",
+      "acquirer": "Mr. Rakesh Ramanlal Shah",
+      "offer_price": "10.5",
+      "max_shares": "5344313",
+      "size_percent": "26",
+      "offer_size": "56115286.5",
+      "identified_date": "2026-09-02",
+      "letter_date": "2026-09-09",
+      "open_date": "2026-09-17",
+      "close_date": "2026-09-30",
+      "payment_date": "2026-10-15",
+      "negotiated_price": "2.26",
+      "average_price": null
+    }
+  },
+  "ri-jtl": {
+    "company": "JTL Defence Limited",
+    "event_type": "RIGHTS_ISSUE",
+    "held_back": false,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/JTL%20DEFENCE%20LIMITED_p.pdf",
+    "sha256": "379fb3413f1a5e8af597dfbd4b9e86dc8bc38520c4d9462c6fdc88e42e439b8e",
+    "terms": {
+      "company_name": "JTL Defence Limited",
+      "offer_price": "311.4",
+      "max_shares": "789472",
+      "offer_size": "245842000",
+      "record_date": "2026-11-27",
+      "open_date": "2026-12-04",
+      "renounce_date": "2026-12-09",
+      "close_date": "2026-12-14",
+      "allotment_date": "2026-12-15",
+      "rights_ratio": "3/2"
+    }
+  },
+  "ri-mmfin": {
+    "company": "Mahindra & Mahindra Financial Services Limited",
+    "event_type": "RIGHTS_ISSUE",
+    "held_back": false,
+    "url": "https://www.sebi.gov.in/sebi_data/attachdocs/may-2025/1747374904506.pdf",
+    "sha256": "e0c5555d46a5381252a746c951ba4492a3a93d1f6cb151993c847ea39b60b685",
+    "terms": {
+      "company_name": "Mahindra & Mahindra Financial Services Limited",
+      "offer_price": "194",
+      "max_shares": "154441240",
+      "offer_size": "29961600000",
+      "record_date": "2025-05-14",
+      "open_date": "2025-05-22",
+      "renounce_date": "2025-06-03",
+      "close_date": "2025-06-06",
+      "allotment_date": "2025-06-09",
+      "rights_ratio": "1/8"
+    }
+  },
+  "me-mmfin": {
+    "company": "Mahindra Rural Housing Finance Limited",
+    "event_type": "MERGER",
+    "held_back": false,
+    "url": "https://nsearchives.nseindia.com/corporate/M_MFIN_05082026105251_SEIntimationMergersigned.pdf",
+    "sha256": "eeb6c14f024d4e9ae1e3c61906910b5ffd923d3aa504f9528a4247f25f6bfd5d",
+    "terms": {
+      "company_name": "Mahindra Rural Housing Finance Limited",
+      "acquirer": "Mahindra & Mahindra Financial Services Limited",
+      "appointed_date": "2027-04-01",
+      "effective_date": null,
+      "record_date": null,
+      "share_ratio": "1.8/10"
+    }
+  },
+  "me-a": {
+    "company": "Kisan Mouldings Limited",
+    "event_type": "MERGER",
+    "held_back": false,
+    "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/8f0020fd-c991-4c93-aa57-8692a6cea5e9.pdf",
+    "sha256": "fbc0398eea1be7e0775a0183cf7e4a3402e7209205a886a104d5fa5466e753ab",
+    "terms": {
+      "company_name": "Kisan Mouldings Limited",
+      "acquirer": "Apollo Pipes Limited",
+      "appointed_date": "2026-04-01",
+      "effective_date": null,
+      "record_date": null,
+      "share_ratio": "4.96/100"
+    }
+  },
+  "de-globe": {
+    "company": "Globe Enterprises (India) Limited",
+    "event_type": "DEMERGER",
+    "held_back": false,
+    "url": "https://nsearchives.nseindia.com/corporate/GLOBE_07022026131052_070226intimationreg30demergerSIGNED.pdf",
+    "sha256": "193e2e0589dcfeb11d3b65675dddaa00ae1547584b07f7b2ddbff53c26f98c31",
+    "terms": {
+      "company_name": "Globe Enterprises (India) Limited",
+      "acquirer": "Morabia Creation Limited",
+      "appointed_date": "2026-04-01",
+      "effective_date": null,
+      "record_date": null,
+      "share_ratio": "1/360"
+    }
+  },
+  "de-glycols": {
+    "company": "India Glycols Limited",
+    "event_type": "DEMERGER",
+    "held_back": false,
+    "url": "https://bseindia.com/downloads/UploadDocs/Notices/20260827-46/20260827-46.pdf",
+    "sha256": "fbd68200f496d92814bb30972b77258c8d5f54c372f84d89e5fd3be712502e49",
+    "terms": {
+      "company_name": "India Glycols Limited",
+      "acquirer": "Ennature Bio Pharma Limited",
+      "appointed_date": null,
+      "effective_date": null,
+      "record_date": "2026-09-02",
+      "share_ratio": "1/3"
+    }
+  },
+  "bb-alldigi": {
+    "company": "Alldigi Tech Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Alldigi%20Tech%20Limited-Letter%20of%20offer_p.pdf",
+    "sha256": "5b5927b1aebd4f73e2a78a71c5a3d70044ae4ea5682423205e90417fa6c7459b",
+    "terms": {
+      "company_name": "Alldigi Tech Limited",
+      "offer_price": "1000",
+      "max_shares": "480000",
+      "offer_size": "480000000",
+      "size_percent": "23.94",
+      "record_date": "2026-12-10",
+      "letter_date": "2026-12-14",
+      "open_date": "2026-12-16",
+      "close_date": "2026-12-22",
+      "payment_date": "2026-12-30",
+      "small_ratio": "7/68",
+      "general_ratio": "11/392",
+      "record_price": "834.65",
+      "promoters_participate": "yes"
+    }
+  },
+  "bb-zee": {
+    "company": "Zee Entertainment Enterprises Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Zee%20Entertainment%20Enterprises%20Limited_LO_p.pdf",
+    "sha256": "fbf4f650df0e6da2f0d341c2936f069337e0a4b8531b538637972bc6f0ec7c36",
+    "terms": {
+      "company_name": "Zee Entertainment Enterprises Limited",
+      "offer_price": "91",
+      "max_shares": "65934065",
+      "offer_size": "6000000000",
+      "size_percent": "7.22",
+      "record_date": "2026-11-25",
+      "letter_date": "2026-11-27",
+      "open_date": "2026-12-01",
+      "close_date": "2026-12-07",
+      "payment_date": "2026-12-14",
+      "small_ratio": "1/14",
+      "general_ratio": "1/14",
+      "record_price": "67.21",
+      "promoters_participate": "no"
+    }
+  },
+  "bb-jullundur": {
+    "company": "Jullundur Motor Agency (Delhi) Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Jullundur%20Motor%20Agency%20(Delhi)%20Limited-LOF_p.pdf",
+    "sha256": "3aa197f9ed82d440959f045c91c7a59f510a6f3ded8d908fcf099dce5957e549",
+    "terms": {
+      "company_name": "Jullundur Motor Agency (Delhi) Limited",
+      "offer_price": "112",
+      "max_shares": "2000000",
+      "offer_size": "224000000",
+      "size_percent": "9.77",
+      "record_date": "2026-11-18",
+      "letter_date": "2026-11-20",
+      "open_date": "2026-11-25",
+      "close_date": "2026-12-01",
+      "payment_date": "2026-12-08",
+      "small_ratio": "99/554",
+      "general_ratio": "151/845",
+      "record_price": "101.31",
+      "promoters_participate": "no"
+    }
+  },
+  "bb-jyothy": {
+    "company": "Jyothy Labs Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Jyothy%20Labs%20Limited-LOF_p.pdf",
+    "sha256": "70a0e46d0722a157270569266001c5ed42d3d8200b54392cc186703f01484400",
+    "terms": {
+      "company_name": "Jyothy Labs Limited",
+      "offer_price": "240",
+      "max_shares": "6125000",
+      "offer_size": "1470000150",
+      "size_percent": "9.7",
+      "record_date": "2026-11-11",
+      "letter_date": "2026-11-13",
+      "open_date": "2026-11-17",
+      "close_date": "2026-11-23",
+      "payment_date": "2026-12-01",
+      "small_ratio": "43/957",
+      "general_ratio": "4/89",
+      "record_price": "197.94",
+      "promoters_participate": "no"
+    }
+  },
+  "bb-mediassist": {
+    "company": "Medi Assist Healthcare Services Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Medi%20Assist%20Healthcare%20Services%20Limited-LOF_p.pdf",
+    "sha256": "700b88c9c104f344db005fc30ad35442db4f46b20d5d405323e0daf6dea96e13",
+    "terms": {
+      "company_name": "Medi Assist Healthcare Services Limited",
+      "offer_price": "425",
+      "max_shares": "1159199",
+      "offer_size": "492659575",
+      "size_percent": "10",
+      "record_date": "2026-11-20",
+      "letter_date": "2026-11-23",
+      "open_date": "2026-11-27",
+      "close_date": "2026-12-03",
+      "payment_date": "2026-12-10",
+      "small_ratio": "1/49",
+      "general_ratio": "1/64",
+      "record_price": "268.75",
+      "promoters_participate": "no"
+    }
+  },
+  "bb-fdc": {
+    "company": "FDC Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/FDC%20Limited%20LOA_p.pdf",
+    "sha256": "f3e374165f6909917140f6f739a4dc0c7e2a747ebaee113d64b54e45fb28db95",
+    "terms": {
+      "company_name": "FDC Limited",
+      "offer_price": "500",
+      "max_shares": "2400000",
+      "offer_size": "1200000000",
+      "size_percent": "4.84",
+      "record_date": "2026-11-13",
+      "letter_date": "2026-11-17",
+      "open_date": "2026-11-19",
+      "close_date": "2026-11-26",
+      "payment_date": "2026-12-03",
+      "small_ratio": "4/57",
+      "general_ratio": "10/773",
+      "record_price": "372.1",
+      "promoters_participate": "yes"
+    }
+  },
+  "bb-genus": {
+    "company": "Genus Power Infrastructures Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Genus%20Power%20Infrastructure%20Limited%20%20Letter%20of%20Offer_p.pdf",
+    "sha256": "50a1f31c9e4dcf6a09cefe2d8a740839f0fcac73a6115232ed566edc0829a1e9",
+    "terms": {
+      "company_name": "Genus Power Infrastructures Limited",
+      "offer_price": "312",
+      "max_shares": "4750000",
+      "offer_size": "1482000000",
+      "size_percent": "6.77",
+      "record_date": "2026-10-30",
+      "letter_date": "2026-11-02",
+      "open_date": "2026-11-04",
+      "close_date": "2026-11-11",
+      "payment_date": "2026-11-17",
+      "small_ratio": "1/25",
+      "general_ratio": "1/42",
+      "record_price": "273.5",
+      "promoters_participate": "no"
+    }
+  },
+  "oo-hittco": {
+    "company": "Hittco Tools Limited",
+    "event_type": "OPEN_OFFER",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/LOF%20-%20Hittco%20Tools%20Limited_p.pdf",
+    "sha256": "d4f881c262319baa01709289657133d1371a9cca5ba89bb3fd59b3d2b420976a",
+    "terms": {
+      "company_name": "Hittco Tools Limited",
+      "acquirer": "Irfan Ismail Chapra",
+      "offer_price": "15.3",
+      "max_shares": "5877261",
+      "size_percent": "26",
+      "offer_size": "89922093.3",
+      "identified_date": "2026-12-08",
+      "letter_date": "2026-12-15",
+      "open_date": "2026-12-22",
+      "close_date": "2027-01-05",
+      "payment_date": "2027-01-19",
+      "negotiated_price": "14.5",
+      "average_price": "15.23"
+    }
+  },
+  "oo-krishnajute": {
+    "company": "Shree Krishna Jute Products Limited",
+    "event_type": "OPEN_OFFER",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Shree%20Krishna%20Jute%20Products%20Limited%20LOO_p.pdf",
+    "sha256": "41e2bf04e2cdb92a3c8d874a3fa8d66a1ab5e97851a77c1cb8a76423099f1cbb",
+    "terms": {
+      "company_name": "Shree Krishna Jute Products Limited",
+      "acquirer": "Ankit Rawat Khandelwal",
+      "offer_price": "80",
+      "max_shares": "64350",
+      "size_percent": "26",
+      "offer_size": "5148000",
+      "identified_date": "2026-12-08",
+      "letter_date": "2026-12-15",
+      "open_date": "2026-12-22",
+      "close_date": "2027-01-05",
+      "payment_date": "2027-01-19",
+      "negotiated_price": "30",
+      "average_price": null
+    }
+  },
+  "oo-technojet": {
+    "company": "Technojet Consultants Limited",
+    "event_type": "OPEN_OFFER",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/LOF%20-%20TCL_p.pdf",
+    "sha256": "85ea3cc5b60ff2e71174e33dfb5da001b109649d261ecd82ff092d9a957fb199",
+    "terms": {
+      "company_name": "Technojet Consultants Limited",
+      "acquirer": "Mr. Nimesh Sahadeo Singh",
+      "offer_price": "48",
+      "max_shares": "182000",
+      "size_percent": "26",
+      "offer_size": "8736000",
+      "identified_date": "2026-12-15",
+      "letter_date": "2026-12-22",
+      "open_date": "2026-12-30",
+      "close_date": "2027-01-12",
+      "payment_date": "2027-01-27",
+      "negotiated_price": "48",
+      "average_price": null
+    }
+  },
+  "ri-omega": {
+    "company": "Omega Ag Seeds Punjab Limited",
+    "event_type": "RIGHTS_ISSUE",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797933163709.pdf",
+    "sha256": "420224fa78501c9e555bfe3a581acea1c339447db10ac2af62b9f525f920dfec",
+    "terms": {
+      "company_name": "Omega Ag Seeds Punjab Limited",
+      "offer_price": "10",
+      "max_shares": "7904000",
+      "offer_size": "79040000",
+      "record_date": "2026-12-11",
+      "open_date": "2026-12-21",
+      "renounce_date": "2027-01-14",
+      "close_date": "2027-01-19",
+      "allotment_date": "2027-01-20",
+      "rights_ratio": "1/1"
+    }
+  },
+  "ri-womancart": {
+    "company": "Womancart Limited",
+    "event_type": "RIGHTS_ISSUE",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796811470510.pdf",
+    "sha256": "3fb426197ceac8d77a176cb001fd1be6e9a8a0d044523cfcb8c65f7c5be8149b",
+    "terms": {
+      "company_name": "Womancart Limited",
+      "offer_price": "150",
+      "max_shares": "796641",
+      "offer_size": "119496000",
+      "record_date": "2026-12-09",
+      "open_date": "2026-12-17",
+      "renounce_date": "2027-01-11",
+      "close_date": "2027-01-15",
+      "allotment_date": "2027-01-18",
+      "rights_ratio": "97/1000"
+    }
+  },
+  "me-b": {
+    "company": "Dr. Agarwal’s Eye Hospital Limited",
+    "event_type": "MERGER",
+    "held_back": true,
+    "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/24e2793f-7acc-4584-994c-1b97f992ba00.pdf",
+    "sha256": "86522341e4dbc4c37aed15afc282a6a9bb20f4ff782d5abe73a2f843dcc7af6b",
+    "terms": {
+      "company_name": "Dr. Agarwal’s Eye Hospital Limited",
+      "acquirer": "Dr. Agarwal’s Health Care Limited",
+      "appointed_date": "2026-04-01",
+      "effective_date": "2026-11-01",
+      "record_date": "2026-11-18",
+      "share_ratio": "23/2"
+    }
+  },
+  "me-c": {
+    "company": "Sapphire Foods India Limited",
+    "event_type": "MERGER",
+    "held_back": true,
+    "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/c33d6c62-52d8-443e-ba73-c9c2b859be6d.pdf",
+    "sha256": "057f16e5e62431a502f62b7bb1270175df96878491a056697d91cdcc5001d8d5",
+    "terms": {
+      "company_name": "Sapphire Foods India Limited",
+      "acquirer": "Devyani International Limited",
+      "appointed_date": "2026-04-01",
+      "effective_date": null,
+      "record_date": null,
+      "share_ratio": "177/100"
+    }
+  },
+  "de-veranda": {
+    "company": "Veranda Learning Solutions Limited",
+    "event_type": "DEMERGER",
+    "held_back": true,
+    "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/cebda71e-e0ed-4689-bcaa-da68f9f02c29.pdf",
+    "sha256": "7941287d0a52264aa142128148952001fe4b9f7b7531c07ac32146c2dd2e1cd2",
+    "terms": {
+      "company_name": "Veranda Learning Solutions Limited",
+      "acquirer": "J.K.Shah Commerce Education Limited",
+      "appointed_date": "2026-09-01",
+      "effective_date": "2026-08-31",
+      "record_date": null,
+      "share_ratio": "1/1"
+    }
   }
- },
- "gocolors-2026": {
-  "company": "Go Fashion (India) Ltd",
-  "event_type": "BUYBACK",
-  "held_back": false,
-  "url": "https://nsearchives.nseindia.com/corporate/GOCOLORS_11022026174907_LetterofofferBuybackFinalUpload.pdf",
-  "sha256": "e0320811b6ac3183cc13c10665f245ed0b248071d89e5fc10b3581a323f8ab11",
-  "terms": {
-   "company_name": "Go Fashion (India) Ltd",
-   "offer_price": "460",
-   "max_shares": "1413000",
-   "offer_size": "649980000",
-   "size_percent": "9.44",
-   "record_date": "2026-02-09",
-   "letter_date": "2026-02-11",
-   "open_date": "2026-02-13",
-   "close_date": "2026-02-20",
-   "payment_date": "2026-02-27",
-   "small_ratio": "5/51",
-   "general_ratio": "9/175",
-   "record_price": "367.55",
-   "promoters_participate": "no"
-  }
- },
- "nureca-2025": {
-  "company": "Nureca Limited",
-  "event_type": "BUYBACK",
-  "held_back": false,
-  "url": "https://bsmedia.business-standard.com/_media/bs/data/announcements/bse/16122025/C7BED08D-764E-4877-B0C7-841846F6CFD7-192841.pdf",
-  "sha256": "32a4f4e90b55645b801779ce0ccb99d7cdc827612a65e669f4ca0a5b05e9a911",
-  "terms": {
-   "company_name": "Nureca Limited",
-   "offer_price": "330",
-   "max_shares": "580000",
-   "offer_size": "191400000",
-   "size_percent": "9.88",
-   "record_date": "2025-12-12",
-   "letter_date": "2025-12-16",
-   "open_date": "2025-12-18",
-   "close_date": "2025-12-24",
-   "payment_date": "2026-01-01",
-   "small_ratio": "126/761",
-   "general_ratio": "126/761",
-   "record_price": "297.45",
-   "promoters_participate": "no"
-  }
- },
- "shardul-2026": {
-  "company": "Shardul Securities Limited",
-  "event_type": "BUYBACK",
-  "held_back": false,
-  "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Shardul%20Securities%20Limited-LOF_p.pdf",
-  "sha256": "ccd95f17268b437d25b379538663d0127e9eaff9694406e995d75758000a0a5a",
-  "terms": {
-   "company_name": "Shardul Securities Limited",
-   "offer_price": "60",
-   "max_shares": "19200000",
-   "offer_size": "1152000000",
-   "size_percent": "24.92",
-   "record_date": "2026-10-08",
-   "letter_date": "2026-10-12",
-   "open_date": "2026-10-14",
-   "close_date": "2026-10-21",
-   "payment_date": "2026-10-28",
-   "small_ratio": "16/17",
-   "general_ratio": "6/31",
-   "record_price": "57.02",
-   "promoters_participate": "yes"
-  }
- },
- "sis-2025": {
-  "company": "SIS Limited",
-  "event_type": "BUYBACK",
-  "held_back": false,
-  "url": "https://bsmedia.business-standard.com/_media/bs/data/announcements/bse/10062025/ff1238b7-94cd-4cd1-8f92-8e6ea5932da8.pdf",
-  "sha256": "dec4400d997d7c2aaf1d8a4166b912f461dd78dca36fd257e00ea781ec807f6a",
-  "terms": {
-   "company_name": "SIS Limited",
-   "offer_price": "404",
-   "max_shares": "3712871",
-   "offer_size": "1500000000",
-   "size_percent": "15.19",
-   "record_date": "2025-06-06",
-   "letter_date": "2025-06-09",
-   "open_date": "2025-06-12",
-   "close_date": "2025-06-18",
-   "payment_date": "2025-06-25",
-   "small_ratio": "117/535",
-   "general_ratio": "1/45",
-   "record_price": "369.95",
-   "promoters_participate": "yes"
-  }
- },
- "oo-tbz": {
-  "company": "Tribhovandas Bhimji Zaveri Limited",
-  "event_type": "OPEN_OFFER",
-  "held_back": false,
-  "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Tribhovandas%20Bhimji_LO_p.pdf",
-  "sha256": "1b131f7ab6cb4004e508d77acb00ce26dffafbe8f0eb2847d9a1cc1c8968eb73",
-  "terms": {
-   "company_name": "Tribhovandas Bhimji Zaveri Limited",
-   "acquirer": "GRT Jewellers (India) Private Limited",
-   "offer_price": "249.61",
-   "max_shares": "17270845",
-   "size_percent": "25.88",
-   "offer_size": "4310975621",
-   "identified_date": "2026-11-27",
-   "letter_date": "2026-12-04",
-   "open_date": "2026-12-11",
-   "close_date": "2026-12-24",
-   "payment_date": "2027-01-08",
-   "negotiated_price": "209",
-   "average_price": "249.61"
-  }
- },
- "oo-shankara": {
-  "company": "Shankara Building Products Limited",
-  "event_type": "OPEN_OFFER",
-  "held_back": false,
-  "url": "https://www.sebi.gov.in/sebi_data/commondocs/sep-2026/Shankara%20Building%20Products%20Limited%20-%20LOF_p.pdf",
-  "sha256": "2e35c018c74a583bcf5cac2b8bbc13137a7823dde527e6c97c9186c0b2c7cc43",
-  "terms": {
-   "company_name": "Shankara Building Products Limited",
-   "acquirer": "The Ballygunge Family Trust",
-   "offer_price": "150",
-   "max_shares": "6304825",
-   "size_percent": "26",
-   "offer_size": "945723750",
-   "identified_date": "2026-08-21",
-   "letter_date": "2026-08-31",
-   "open_date": "2026-09-07",
-   "close_date": "2026-09-21",
-   "payment_date": "2026-10-06",
-   "negotiated_price": null,
-   "average_price": "119.48"
-  }
- },
- "oo-ecs": {
-  "company": "ECS Biztech Limited",
-  "event_type": "OPEN_OFFER",
-  "held_back": false,
-  "url": "https://www.sebi.gov.in/sebi_data/commondocs/sep-2026/ECS%20Biztech%20Limited%20-%20LOF_p.pdf",
-  "sha256": "fbc15f765aa8e9f193570f24d0583d2fb092cf4481e0045ded4db69b5874dd63",
-  "terms": {
-   "company_name": "ECS Biztech Limited",
-   "acquirer": "Mr. Rakesh Ramanlal Shah",
-   "offer_price": "10.5",
-   "max_shares": "5344313",
-   "size_percent": "26",
-   "offer_size": "56115286.5",
-   "identified_date": "2026-09-02",
-   "letter_date": "2026-09-09",
-   "open_date": "2026-09-17",
-   "close_date": "2026-09-30",
-   "payment_date": "2026-10-15",
-   "negotiated_price": "2.26",
-   "average_price": null
-  }
- },
- "ri-jtl": {
-  "company": "JTL Defence Limited",
-  "event_type": "RIGHTS_ISSUE",
-  "held_back": false,
-  "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/JTL%20DEFENCE%20LIMITED_p.pdf",
-  "sha256": "379fb3413f1a5e8af597dfbd4b9e86dc8bc38520c4d9462c6fdc88e42e439b8e",
-  "terms": {
-   "company_name": "JTL Defence Limited",
-   "offer_price": "311.4",
-   "max_shares": "789472",
-   "offer_size": "245842000",
-   "record_date": "2026-11-27",
-   "open_date": "2026-12-04",
-   "renounce_date": "2026-12-09",
-   "close_date": "2026-12-14",
-   "allotment_date": "2026-12-15",
-   "rights_ratio": "3/2"
-  }
- },
- "ri-mmfin": {
-  "company": "Mahindra & Mahindra Financial Services Limited",
-  "event_type": "RIGHTS_ISSUE",
-  "held_back": false,
-  "url": "https://www.sebi.gov.in/sebi_data/attachdocs/may-2025/1747374904506.pdf",
-  "sha256": "e0c5555d46a5381252a746c951ba4492a3a93d1f6cb151993c847ea39b60b685",
-  "terms": {
-   "company_name": "Mahindra & Mahindra Financial Services Limited",
-   "offer_price": "194",
-   "max_shares": "154441240",
-   "offer_size": "29961600000",
-   "record_date": "2025-05-14",
-   "open_date": "2025-05-22",
-   "renounce_date": "2025-06-03",
-   "close_date": "2025-06-06",
-   "allotment_date": "2025-06-09",
-   "rights_ratio": "1/8"
-  }
- },
- "me-mmfin": {
-  "company": "Mahindra Rural Housing Finance Limited",
-  "event_type": "MERGER",
-  "held_back": false,
-  "url": "https://nsearchives.nseindia.com/corporate/M_MFIN_05082026105251_SEIntimationMergersigned.pdf",
-  "sha256": "eeb6c14f024d4e9ae1e3c61906910b5ffd923d3aa504f9528a4247f25f6bfd5d",
-  "terms": {
-   "company_name": "Mahindra Rural Housing Finance Limited",
-   "acquirer": "Mahindra & Mahindra Financial Services Limited",
-   "appointed_date": "2027-04-01",
-   "effective_date": null,
-   "record_date": null,
-   "share_ratio": "1.8/10"
-  }
- },
- "me-a": {
-  "company": "Kisan Mouldings Limited",
-  "event_type": "MERGER",
-  "held_back": false,
-  "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/8f0020fd-c991-4c93-aa57-8692a6cea5e9.pdf",
-  "sha256": "fbc0398eea1be7e0775a0183cf7e4a3402e7209205a886a104d5fa5466e753ab",
-  "terms": {
-   "company_name": "Kisan Mouldings Limited",
-   "acquirer": "Apollo Pipes Limited",
-   "appointed_date": "2026-04-01",
-   "effective_date": null,
-   "record_date": null,
-   "share_ratio": "4.96/100"
-  }
- },
- "de-globe": {
-  "company": "Globe Enterprises (India) Limited",
-  "event_type": "DEMERGER",
-  "held_back": false,
-  "url": "https://nsearchives.nseindia.com/corporate/GLOBE_07022026131052_070226intimationreg30demergerSIGNED.pdf",
-  "sha256": "193e2e0589dcfeb11d3b65675dddaa00ae1547584b07f7b2ddbff53c26f98c31",
-  "terms": {
-   "company_name": "Globe Enterprises (India) Limited",
-   "acquirer": "Morabia Creation Limited",
-   "appointed_date": "2026-04-01",
-   "effective_date": null,
-   "record_date": null,
-   "share_ratio": "1/360"
-  }
- },
- "de-glycols": {
-  "company": "India Glycols Limited",
-  "event_type": "DEMERGER",
-  "held_back": false,
-  "url": "https://bseindia.com/downloads/UploadDocs/Notices/20260827-46/20260827-46.pdf",
-  "sha256": "fbd68200f496d92814bb30972b77258c8d5f54c372f84d89e5fd3be712502e49",
-  "terms": {
-   "company_name": "India Glycols Limited",
-   "acquirer": "Ennature Bio Pharma Limited",
-   "appointed_date": null,
-   "effective_date": null,
-   "record_date": "2026-09-02",
-   "share_ratio": "1/3"
-  }
- }
 }
