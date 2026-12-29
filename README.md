@@ -2,7 +2,7 @@
 
 **Corporate Action Agentic Compliance Engine**
 
-CAACE helps an analyst check Indian corporate-action filings such as buybacks and open offers. The design:
+CAACE helps an analyst check Indian corporate-action filings: buybacks, open offers, rights issues, mergers and demergers. The design:
 
 1. **AI reads the filing** and pulls out the key terms, each with the sentence it came from.
 2. **Code checks the source**: a term counts as verified only if its quote is really in the PDF. Then a second AI model looks for quotes that were misunderstood, and a supervisor sends agents back for what is missing.
@@ -10,7 +10,7 @@ CAACE helps an analyst check Indian corporate-action filings such as buybacks an
 4. **A person decides**: they can correct any value, and nothing is final until they approve it.
 
 > [!IMPORTANT]
-> CAACE is being rebuilt, and only tender-offer buybacks work today, from the PDF to the approved report. The table shows what exists. Nothing here is investment or tax advice.
+> CAACE is being rebuilt. All five types of filing work, from the PDF to the approved report, and a public demo is still to come. The table shows what exists. Nothing here is investment or tax advice.
 
 | Phase | What it adds | State |
 |---|---|---|
@@ -20,14 +20,24 @@ CAACE helps an analyst check Indian corporate-action filings such as buybacks an
 | 4 | Review, correct, approve, history, logins | Built |
 | Agents | LangGraph workflow, agents that check and repair each other's work, memory of corrections, a live view of the agents, searching again with a hint, questions about a filing, and SEBI rules explained | Built |
 | 5 | Finished interface: home page with a sample letter, search and filters, open terms first, keyboard shortcuts, phone layout, and the report as PDF and JSON | Built |
-| 6 | Other event types and published accuracy results | Planned |
+| 6 | Open offers, rights issues, mergers and demergers, and an Accuracy page with results on real filings | Built |
 | 7 | Public demo | Planned |
 
 The earlier version is in the git history, up to commit `104fb5a`.
 
 ## Reading a filing
 
-Open **Filings** and upload the letter of offer of a tender-offer buyback, or choose **Try the sample**, the letter of a made-up company. CAACE reads it in the background, finds 14 terms (price, size, dates, entitlement ratios and whether the promoters take part), and marks each one on its page of the PDF. A long letter takes a few minutes on Groq's free plan.
+Open **Filings** and upload a PDF, or choose one of the samples, which are about made-up companies. CAACE recognises the type of filing, or you choose it. It reads the filing in the background, finds the terms, and marks each one on its page of the PDF. A long letter takes a few minutes on Groq's free plan.
+
+| Type | Terms | What CAACE works out | SEBI checks |
+|---|---|---|---|
+| Buyback (tender offer) | 14 | Tendering against selling, after tax | 4 |
+| Open offer | 13 | Tendering against selling, after tax | 5 |
+| Rights issue | 10 | Buying the new shares, selling the rights or doing nothing, before tax | 2 |
+| Merger | 6 | New shares for a holding, and their value at the prices you enter | None |
+| Demerger | 6 | New shares for a holding. Their value can't be known before they are listed, and CAACE says so | None |
+
+If a demerger creates several companies, only the first one is read.
 
 Each term has one of three states:
 
@@ -41,7 +51,17 @@ A filing takes four AI calls if everything is found at once, and around ten if a
 
 ### How well it works
 
-`backend/accuracy` holds the hand-read answers for five real letters (Infosys, Go Fashion, Nureca, Shardul Securities and SIS), 14 terms each. On 28 and 29 December 2026 they were read three times. Each time, the version before the agents (`8eb5781`) and the one with them (`e6af8ce`) started from the same first AI readings, so the difference comes from the critic, the supervisor and the second look.
+The **Accuracy** page of the site compares CAACE with reference answers for 29 real filings. They were prepared separately from the PDFs, and no second person has checked them yet. 15 of those filings weren't opened until the code was final, and are counted apart. Their answers were saved before CAACE's AI read them. The page lists every term that wasn't right, and the filings that haven't been read yet. The AI's replies are saved in `backend/accuracy/readings.json`, and the results are worked out from them by the current code. The automatic tests do the same, and also repeat the calculations and SEBI checks for all 29 filings.
+
+To read the filings that are still open with your own key:
+
+```bash
+docker compose run --rm --no-deps -v ./backend/accuracy:/app/accuracy -v ./samples:/samples api python accuracy/measure.py
+```
+
+**Why the search uses both keywords and meaning.** `backend/accuracy/compare_search.py` looks whether the passages chosen for the AI contain the proof of each value. For the 143 values in the 14 filings used while building, it found 135 with both, 130 with keywords only and 125 with meaning only.
+
+**With and without the agents.** This was measured earlier, on five real buyback letters (Infosys, Go Fashion, Nureca, Shardul Securities and SIS), 14 terms each. On 28 and 29 December 2026 they were read three times. Each time, the version before the agents (`8eb5781`) and the one with them (`e6af8ce`) started from the same first AI readings, so the difference comes from the critic, the supervisor and the second look.
 
 | Right and Verified | Round 1 | Round 2 | Round 3 | Together |
 |---|---|---|---|---|
@@ -54,14 +74,14 @@ A filing takes four AI calls if everything is found at once, and around ten if a
 - **Cost:** 5.7 AI calls and 18,600 tokens a filing on average, instead of 3 calls and 12,300 tokens. Unusable replies aren't counted.
 - **Time:** 73 to 151 seconds a filing with the agents, in rounds 2 and 3, on Groq's free plan.
 
-The search and the prompts were tuned on these same five letters, so expect less on others. To read them once with your own key: `python backend/accuracy/check.py`.
+The search and the prompts were tuned on these same five letters, so expect less on others.
 
 ## Reviewing a filing
 
 A filing that was read has six tabs next to its PDF:
 
-- **Terms:** the 14 terms, starting with those a person has to check. **Edit** corrects one and shows at once what that changes. Every correction needs a reason.
-- **Outcome:** tendering against selling, after tax, for an investor you can change. Only values with proof in the PDF, or set by a person, enter the maths.
+- **Terms:** all terms, starting with those a person has to check. **Edit** corrects one and shows at once what that changes. Every correction needs a reason.
+- **Outcome:** what the filing means for an investor you can change. Only values with proof in the PDF, or set by a person, enter the maths.
 - **Checks:** the SEBI rules, each with its result, reason and source.
 - **Ask:** questions about the filing, answered with quotes and pages. See below.
 - **Agents:** who does what, and what each agent did: its searches, the doubts, and the supervisor's instructions. While a filing is being read, the page shows this live.
@@ -99,7 +119,7 @@ flowchart LR
 
 | Agent | What it does |
 |---|---|
-| Price, Dates and Entitlement agents | Each finds its own terms, with quotes. When sent back, it searches in its own words and opens pages, at most four moves |
+| Price, Dates and Entitlement agents | Their names fit buybacks; in an open offer, for example, the third is the Acquirer agent. Each finds its own terms, with quotes. When sent back, it searches in its own words and opens pages, at most four moves |
 | Critic | A second AI model. It looks for quotes that are real but say something else, such as the wrong date of a table. It can only raise a doubt, never mark anything Verified |
 | Supervisor | Sees every open problem together, and decides who looks again, for what and where |
 | Report writer | Words the summary, without numbers |
@@ -149,7 +169,7 @@ It asks for a password. The other commands are `password`, `role`, `disable` and
 | Analyst | Also upload, correct and write notes |
 | Approver | Also approve, reject and remove lessons |
 
-The home page, the calculator and the status page need no account.
+The home page, the calculator, the accuracy page and the status page need no account.
 
 ## The buyback calculator
 
@@ -192,7 +212,7 @@ React app ──► FastAPI ──► Postgres (data, job queue and workflow pro
 | Folder | Contents |
 |---|---|
 | `backend/caace` | API, worker, workflow, agents, memory, PDF reading, search, AI interface, quote check, maths, rules, review and accounts |
-| `backend/accuracy` | Hand-read answers for real filings, and the script that compares |
+| `backend/accuracy` | Reference answers for real filings, saved AI replies, and the scripts that measure |
 | `backend/migrations` | Database changes, applied in order at startup |
 | `frontend/src` | React app |
 

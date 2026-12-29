@@ -1,0 +1,72 @@
+// The Accuracy page shows what the API works out from the saved AI replies, and nothing else.
+import { expect, test } from '@playwright/test'
+
+const titles = { held_back: 'New to CAACE', tuned: 'Used while building' }
+
+test('the accuracy page matches the latest measurement', async ({ page }) => {
+  const accuracy = await (await page.request.get('/api/accuracy')).json()
+  expect(accuracy.held_back.filings).toBeGreaterThan(0)
+  await page.goto('/')
+  const menu = page.getByRole('button', { name: 'Menu' })
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('link', { name: 'Accuracy' }).first().click()
+  await expect(page).toHaveURL(/\/accuracy$/)
+
+  for (const [key, title] of Object.entries(titles)) {
+    const { filings, terms, counts } = accuracy[key]
+    const together = page.getByRole('region', { name: `${title}, together` })
+    await expect(together).toContainText(`${counts.right} of ${terms} terms in ${filings} filing`)
+    await expect(together).toContainText(`${counts.wrong || 'None'} wrong but Verified`)
+    for (const company of accuracy[key].not_read) {
+      await expect(page.getByRole('region', { name: title, exact: true })).toContainText(company)
+    }
+  }
+
+  for (const result of accuracy.results) {
+    const filing = page
+      .getByRole('region', { name: titles[result.held_back ? 'held_back' : 'tuned'], exact: true })
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('link', { name: result.company }) })
+    const all = Object.values(result.counts).reduce((sum, count) => sum + count)
+    await expect(filing).toContainText(`${result.counts.right} of ${all} right`)
+    for (const miss of result.misses) await expect(filing).toContainText(miss.label)
+  }
+})
+
+test('a mistake is shown as one', async ({ page }) => {
+  const none = { filings: 0, terms: 0, counts: {}, unsure_but_right: 0, not_read: [] }
+  const miss = { label: 'Offer price', kind: 'money', verdict: 'wrong', is_right: false }
+  const counts = { right: 18, unsure: 0, missed: 0, wrong: 1 }
+  await page.route('**/api/accuracy', (route) =>
+    route.fulfill({
+      json: {
+        model: 'a/model',
+        critic: 'a/critic',
+        held_back: { filings: 1, terms: 19, counts, unsure_but_right: 0, not_read: [] },
+        tuned: none,
+        results: [
+          {
+            company: 'Banyan Looms Limited',
+            event_type: 'OPEN_OFFER',
+            url: 'https://example.com',
+            held_back: true,
+            read_on: '2026-12-30',
+            seconds: 60,
+            calls: 4,
+            tokens: 8000,
+            pages: 50,
+            failure: null,
+            counts,
+            misses: [{ ...miss, value: '80', written: '₹ 80', answer: '90', note: null }],
+          },
+        ],
+      },
+    }),
+  )
+  await page.goto('/accuracy')
+  // 18 of 19 is 94.7%: never rounded up to the target.
+  await expect(page.getByText('94.7% right')).toBeVisible()
+  await expect(page.getByText('1 wrong but Verified')).toBeVisible()
+  await expect(page.getByText('CAACE: ₹80. In the filing: ₹90.')).toBeVisible()
+  await expect(page.getByText('Nothing measured yet.')).toBeVisible()
+})

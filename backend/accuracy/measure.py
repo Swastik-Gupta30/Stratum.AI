@@ -5,7 +5,9 @@
 
 Without names, it reads those of filings.json that have no reading yet, as far as the quota of
 the GROQ_API_KEY goes. It has a database of its own (`caace_accuracy`), so your filings don't
-change. A filing costs about 6 calls; Groq's free plan allows 100 a day for each model.
+change. A filing takes 4 to 11 calls and 8,000 to 25,000 tokens. Groq's free plan allows 100 calls
+and 200,000 tokens a day for each model. With WAIT=1 it waits until more quota is there, instead of
+stopping; meanwhile there is hardly any left for the app itself.
 
 READINGS=other.json saves to another file, for example to compare another LLM_MODEL.
 """
@@ -37,6 +39,7 @@ from caace.pdf import Page  # noqa: E402
 from caace.verify import _find, assess  # noqa: E402
 
 SAMPLES = Path("/samples")
+WAIT = bool(os.environ.get("WAIT"))
 READINGS = FILES / os.environ.get("READINGS", "readings.json")
 
 
@@ -94,13 +97,20 @@ async def read(name: str, given: Answers) -> Reading:
         cursor = await connection.execute("SELECT now() AS now")
         begin = await cursor.fetchone()
         assert begin
-        started = time.monotonic()
-        failure = None
-        try:
-            await workflow.run(filing_id)
-        except Exception as error:
-            failure = str(error)
-        seconds = round(time.monotonic() - started)
+        working = 0.0
+        while True:
+            started = time.monotonic()
+            failure = None
+            try:
+                await workflow.run(filing_id)
+            except Exception as error:
+                failure = str(error)
+            working += time.monotonic() - started
+            if not (WAIT and failure and "usage limit" in failure):
+                break
+            print(f"{name}: waiting for the quota", flush=True)
+            await asyncio.sleep(10 * 60)  # not counted; then it carries on where it was
+        seconds = round(working)
 
         cursor = await connection.execute(
             """SELECT count(*) AS calls,

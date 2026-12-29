@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { signIn } from './accounts.js'
-import { addFiling, settle, tab } from './filing.js'
+import { addFiling, correct, settle, tab } from './filing.js'
 
 test.setTimeout(180_000)
 
@@ -31,11 +31,13 @@ test('the pages around the filings', async ({ page }) => {
     ['/', /See the proof/],
     ['/filings', 'Sign in'],
     ['/calculator', 'Buyback calculator'],
+    ['/accuracy', 'Accuracy'],
     ['/status', 'System status'],
     ['/no-such-page', /./],
   ]) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible()
+    await expect(page.getByText(/^Loading/)).toHaveCount(0)
     if (path === '/calculator') await expect(page.getByText(/after tax/).first()).toBeVisible()
     await check(page, path)
   }
@@ -82,4 +84,32 @@ test('a filing from the review to the report', async ({ page, browser }, info) =
   await page.getByRole('dialog').getByRole('button', { name: 'Approve' }).click()
   await expect(page.getByRole('article', { name: 'Report' })).toBeVisible({ timeout: 60_000 })
   await check(page, 'report')
+})
+
+test('the outcome of the other types of filing', async ({ page, browser }, info) => {
+  const inputs = {
+    'open-offer': [['Market price now (₹)', '140']],
+    'rights-issue': [['Market price now (₹)', '100']],
+    merger: [
+      ['Its market price now (₹)', '60'],
+      ['Price of the other company (₹)', '420'],
+    ],
+    demerger: [],
+  }
+  const results = {
+    'open-offer': /^Tendering leaves you ₹1,000\.00 more/,
+    'rights-issue': /^Doing nothing loses ₹400\.00/,
+    merger: /worth ₹300\.00 more than before$/,
+    demerger: /^The holding brings 20 new shares$/,
+  }
+  for (const [kind, values] of Object.entries(inputs)) {
+    const { id, url } = await addFiling(page, browser, info, '', kind)
+    if (kind === 'open-offer') await correct(page, id, 'close_date', '2027-06-28')
+    await page.goto(`${url}?view=outcome`)
+    for (const [label, value] of values) await page.getByLabel(label).fill(value)
+    // The old result is faded until the new one is there.
+    await expect(page.getByText(results[kind])).toBeVisible()
+    await expect(page.locator('[aria-busy=true]')).toHaveCount(0)
+    await check(page, `${kind}, outcome`)
+  }
 })

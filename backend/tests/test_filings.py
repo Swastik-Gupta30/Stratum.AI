@@ -17,6 +17,7 @@ from tests.pdfs import make_pdf
 
 LETTER = (Path(__file__).parent / "files" / "letter.pdf").read_bytes()
 AI_DOWN = httpx.Response(401)
+UNUSABLE = httpx.Response(400, json={"error": {"code": "json_validate_failed"}})
 
 
 def good_answer(request: httpx.Request) -> httpx.Response:
@@ -124,6 +125,22 @@ async def test_a_failure_shows_its_reason_and_retry_continues(api, db, groq_repl
     groq_replies += [good_answer] * 4  # the first answer was saved
     await work()
     assert (await details(api, filing_id))["status"] == "IN_REVIEW"
+
+
+async def test_one_unusable_answer_does_not_end_the_reading(api, db, groq_replies):
+    filing_id = (await upload(api)).json()["id"]
+    groq_replies += [UNUSABLE] + [good_answer] * 5
+    await work()
+    assert (await details(api, filing_id))["status"] == "IN_REVIEW"
+    assert groq_replies == []
+
+
+async def test_two_unusable_answers_do(api, db, groq_replies):
+    filing_id = (await upload(api)).json()["id"]
+    groq_replies += [UNUSABLE] * 2
+    await work()
+    filing = await details(api, filing_id)
+    assert filing["status"] == "FAILED" and "expected format" in filing["failure_reason"]
 
 
 async def test_a_pdf_that_cannot_be_read_fails_with_the_reason(api, db, monkeypatch):

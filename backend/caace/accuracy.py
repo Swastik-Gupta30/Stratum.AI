@@ -1,4 +1,4 @@
-"""How well CAACE reads real filings, compared with answers that were read from them by hand.
+"""How well CAACE reads real filings, compared with separately prepared answers.
 
 `accuracy/measure.py` saves what the AI said about each filing, with the lines around its quotes.
 The results are worked out from that every time, by the same check that every filing goes through.
@@ -7,7 +7,6 @@ So they always belong to this version of the code, and need neither the AI nor t
 
 import json
 from collections import Counter
-from collections.abc import Iterable
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -23,7 +22,7 @@ FILES = Path(__file__).parents[1] / "accuracy"
 
 
 class Answers(BaseModel):
-    """A real filing and what a person read in it. See accuracy/filings.json."""
+    """A real filing and the right values of its terms. See accuracy/filings.json."""
 
     company: str
     event_type: str
@@ -85,6 +84,7 @@ class Total(BaseModel):
     terms: int
     counts: dict[Verdict, int]
     unsure_but_right: int
+    not_read: list[str]  # companies whose filings have answers, but weren't read by the AI yet
 
 
 class Accuracy(BaseModel):
@@ -93,7 +93,6 @@ class Accuracy(BaseModel):
     held_back: Total
     tuned: Total
     results: list[Result]
-    not_read: list[str]  # companies whose filings have answers, but weren't read by the AI yet
 
 
 def load_answers() -> dict[str, Answers]:
@@ -172,8 +171,8 @@ def compare(given: Answers, reading: Reading) -> Result:
     )
 
 
-def _total(results: Iterable[Result]) -> Total:
-    results = list(results)
+def _total(held_back: bool, every: list[Result], not_read: list[Answers]) -> Total:
+    results = [result for result in every if result.held_back == held_back]
     counts: Counter[Verdict] = Counter({"right": 0, "unsure": 0, "missed": 0, "wrong": 0})
     for result in results:
         counts.update(result.counts)
@@ -182,6 +181,7 @@ def _total(results: Iterable[Result]) -> Total:
         terms=sum(counts.values()),
         counts=dict(counts),
         unsure_but_right=sum(miss.is_right for result in results for miss in result.misses),
+        not_read=[given.company for given in not_read if given.held_back == held_back],
     )
 
 
@@ -190,11 +190,11 @@ def measured(file: str = "readings.json") -> Accuracy:
     answers = load_answers()
     model, critic, readings = load_readings(file)
     results = [compare(answers[name], readings[name]) for name in answers if name in readings]
+    not_read = [given for name, given in answers.items() if name not in readings]
     return Accuracy(
         model=model,
         critic=critic,
-        held_back=_total(result for result in results if result.held_back),
-        tuned=_total(result for result in results if not result.held_back),
+        held_back=_total(True, results, not_read),
+        tuned=_total(False, results, not_read),
         results=results,
-        not_read=[given.company for name, given in answers.items() if name not in readings],
     )

@@ -467,7 +467,7 @@ async def forget_lesson(request: Request, lesson_id: int, _: Approver) -> list[m
 
 @app.get("/api/accuracy")
 async def accuracy_of_real_filings() -> accuracy.Accuracy:
-    """Real filings compared with answers read by hand. Worked out from saved AI replies."""
+    """Real filings compared with reference answers. Worked out from saved AI replies."""
     return accuracy.measured()
 
 

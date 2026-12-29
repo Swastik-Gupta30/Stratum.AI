@@ -14,8 +14,8 @@ export function Accuracy() {
       <title>Accuracy · CAACE</title>
       <h1 className="text-3xl font-bold tracking-tight">Accuracy</h1>
       <p className="mt-2 mb-8 max-w-2xl text-muted">
-        CAACE read these real filings, and its first result was compared with answers taken from the
-        PDFs beforehand. No person corrected anything. Mistakes are listed too.
+        CAACE read these real filings, and its first result was compared with separately prepared
+        answers. No person corrected CAACE. Mistakes are listed too.
       </p>
       {error ? (
         <LoadError error={error} onRetry={() => refetch()} />
@@ -34,7 +34,7 @@ const groups = [
 ]
 
 function Results({ accuracy }) {
-  const { results, not_read: notRead, model, critic } = accuracy
+  const { results, model, critic } = accuracy
   return (
     <>
       <div className="grid gap-6 md:grid-cols-2">
@@ -53,16 +53,16 @@ function Results({ accuracy }) {
                   <Filing key={result.url} result={result} />
                 ))}
               </ul>
+              {accuracy[key].not_read.length > 0 && (
+                <p className="mt-3 text-sm text-muted">
+                  Not read yet: {accuracy[key].not_read.join(', ')}. Their answers are ready, but the
+                  free AI quota was used up.
+                </p>
+              )}
             </section>
           )
         )
       })}
-      {notRead.length > 0 && (
-        <p className="mt-6">
-          <strong>Not read yet:</strong> {notRead.join(', ')}. Their answers are ready, but the free
-          AI quota was used up.
-        </p>
-      )}
       <section className="mt-12 max-w-2xl">
         <h2 className="mb-2 text-xl font-bold">How this is measured</h2>
         <ul className="list-disc space-y-1.5 pl-5 text-muted">
@@ -80,6 +80,9 @@ function Results({ accuracy }) {
           <li>
             Each filing was read once, by {model} with {critic} as the critic. A second reading can
             differ.
+          </li>
+          <li>
+            The answers were read from the PDFs without CAACE. No second person has checked them yet.
           </li>
           <li>
             Most of the time is waiting for the limit per minute of the free AI plan.
@@ -117,7 +120,7 @@ function Verdict({ verdict, children }) {
 const share = (part, all) => `${Math.floor((part / all) * 1000) / 10}%`
 
 function Total({ title, note, total }) {
-  const { filings, terms, counts, unsure_but_right: unsureButRight } = total
+  const { filings, terms, counts, unsure_but_right: unsureButRight, not_read: notRead } = total
   return (
     <section aria-label={`${title}, together`} className="rounded-lg border border-line bg-panel p-5">
       <h2 className="font-bold">{title}</h2>
@@ -129,13 +132,17 @@ function Total({ title, note, total }) {
           <p className="mt-4 text-4xl font-bold tabular-nums">{share(counts.right, terms)} right</p>
           <p className="mt-1 tabular-nums">
             {counts.right} of {terms} terms in {filings} {filings === 1 ? 'filing' : 'filings'}
+            {notRead.length > 0 && `. ${notRead.length} more not read yet`}
           </p>
           <ul className="mt-4 space-y-1">
             {['unsure', 'missed', 'wrong'].map((verdict) => (
               <li key={verdict}>
                 <Verdict verdict={verdict === 'wrong' && !counts.wrong ? 'right' : verdict}>
-                  {counts[verdict] || 'None'} {verdicts[verdict].label}
-                  {verdict === 'unsure' && unsureButRight > 0 && `, ${unsureButRight} of them right`}
+                  {counts[verdict] || 'None'}{' '}
+                  {counts[verdict] === 1 ? single[verdict] : verdicts[verdict].label}
+                  {verdict === 'unsure' &&
+                    unsureButRight > 0 &&
+                    `, ${unsureButRight} with the right value`}
                 </Verdict>
               </li>
             ))}

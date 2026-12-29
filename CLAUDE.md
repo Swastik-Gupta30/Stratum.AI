@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## What this is
 
-CAACE reads Indian corporate-action filings (buybacks, open offers and others). AI extracts terms with quotes; code verifies the quotes, does the maths and checks the rules; a person approves. It is being rebuilt in 7 phases: the README lists them, and `docs/REBUILD_PLAN.md` is the source of truth for scope and order. `docs/` is git-ignored because this repository is public, so that file may be missing. `CAACE_Master_Blueprint.md` describes the old version (up to commit `104fb5a`).
+CAACE reads Indian corporate-action filings (buybacks, open offers, rights issues, mergers and demergers). AI extracts terms with quotes; code verifies the quotes, does the maths and checks the rules; a person approves. It is being rebuilt in 7 phases: the README lists them, and `docs/REBUILD_PLAN.md` is the source of truth for scope and order. `docs/` is git-ignored because this repository is public, so that file may be missing. `CAACE_Master_Blueprint.md` describes the old version (up to commit `104fb5a`).
 
 ## Rules that must hold
 
@@ -31,7 +31,7 @@ From `frontend/`: `npm run dev` (:5173, proxies `/api` to :8100), `npm run lint`
 docker compose -f docker-compose.yml -f docker-compose.browser-test.yml up -d --build --wait api worker
 ```
 
-`python backend/accuracy/check.py` reads five real filings through the running app on :8100 and compares them with hand-read answers. It asks for an account, and uses real AI quota: 4 calls a filing, about 10 with a second look; the free plan allows 100 a day for each model.
+`backend/accuracy/measure.py` reads real filings with real AI in a database of its own and saves the replies in `readings.json`; `compare_search.py` compares ways to search, without AI. Both say at the top how to start them. A filing costs 4 to 11 calls and 8,000 to 25,000 tokens; the free plan allows 100 calls and 200,000 tokens a day for each model.
 
 The backend runs in Docker only: async psycopg doesn't support the default Windows event loop.
 
@@ -47,7 +47,7 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `backend/caace/memory.py`: lessons from approved corrections. A lesson must never hold a value: everything saved goes through `without_values`.
 - `backend/caace/jobs.py`: Procrastinate app with two jobs: one starts a filing's workflow or carries it on, the other answers a question. Jobs are queued in Postgres, in the same transaction as the filing or the decision. Also starts jobs again whose worker was killed.
 - `backend/caace/filings.py`: stores an upload, its pages and passages, and the terms that were read.
-- `backend/caace/fields.py`: the one list of terms. Search, AI, quote check, API and site all use it.
+- `backend/caace/fields.py`: the types of filing and their terms, and how a type is recognised. Search, AI, quote check, API and site all use it. A new type is a new `Event` here, plus its calculation in `review.py`, its texts in `report.py` and `export.py`, and `eventTypes.js` in the frontend.
 - `backend/caace/pdf.py`: upload checks, text with word positions, page images, passages.
 - `backend/caace/search.py`: picks passages by keyword and by meaning.
 - `backend/caace/extract.py`: the prompt of the first reading. One AI call per group of fields.
@@ -57,7 +57,9 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `backend/caace/export.py`: an approved report as PDF and JSON. It only repeats `reports.content`. Its number and date formats must match `value.js` and `format.js` in the frontend.
 - `backend/caace/auth.py`: passwords, sessions and roles. Every route needs `Viewer`, `Analyst` or `Approver`; `tests/test_auth.py` lists the public ones.
 - `backend/caace/users.py`: the command that manages accounts.
-- `backend/caace/buyback.py`: tender-or-sell calculation. `BuybackInput` and `BuybackResult` are the API contract.
+- `backend/caace/buyback.py`, `openoffer.py`, `rights.py`, `swap.py` (mergers and demergers): one calculation per type of filing. Their input and result models are the API contract. `inputs.py` has the number formats they share.
+- `backend/caace/accuracy.py`: the Accuracy page. Works the results out from `backend/accuracy/readings.json` with the current quote check. In `filings.json`, `held_back` filings are never used while changing prompts, search or checks; after a look at their results they no longer count as new, so fresh ones are needed for the next measurement.
+- `backend/accuracy/outcomes.json`: checks and calculations for every real filing, compared by `tests/test_real_outcomes.py`, which says how to update it.
 - `backend/caace/tax.py`: tax rules by date. A change in the law is a new entry, never an edit to an old one.
 - `backend/caace/rules.py`: SEBI checks: pass, fail or not checked, always with a reason.
 - `backend/caace/workdays.py`: SEBI's own holidays. Add each new year when SEBI publishes it.
@@ -66,7 +68,7 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `backend/caace/api.py`: FastAPI routes, all under `/api`.
 - `backend/migrations/versions/`: Alembic migrations in plain SQL. There is no ORM. Never edit one that has been merged; add a new one. LangGraph's tables are here too; don't call its `setup()`.
 - `backend/tests/conftest.py`: creates a temporary database per run and fakes Groq at the HTTP level. Tests never call Groq.
-- `backend/tests/files/letter.html`: a made-up letter of offer. After changing it, run `node tests/make-letter.js` in `frontend/`, which also writes the sample that the site offers (`frontend/public/sample-letter.pdf`), and update `backend/tests/fake_groq.py`.
+- `backend/tests/files/*.html`: made-up filings, one per type. After changing one, run `node tests/make-letter.js` in `frontend/`, which also writes the samples that the site offers (`frontend/public/sample-*.pdf`), and update `backend/tests/fake_groq.py`.
 - `frontend/src/api.js`: every API call. The frontend is plain JavaScript, so nothing checks these fields against the Pydantic models except the browser tests.
 - `frontend/src/index.css`: colour tokens for light and dark, and the print styles.
 - `frontend/tests/accessibility.spec.js`: checks every screen in light and dark with axe, and that the console stays empty. Add new screens there.

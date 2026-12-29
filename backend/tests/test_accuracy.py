@@ -89,5 +89,9 @@ async def test_the_page_gets_the_results(visitor):
     reply = await visitor.get("/api/accuracy")
     assert reply.json() == measured().model_dump(mode="json")
     found = measured()
-    assert found.held_back.filings + found.tuned.filings == len(found.results)
-    assert all(terms_of(load_answers()[name], read) for name, read in load_readings()[2].items())
+    answers, readings = load_answers(), load_readings()[2]
+    for total, held_back in ((found.held_back, True), (found.tuned, False)):
+        group = {name for name, given in answers.items() if given.held_back == held_back}
+        assert total.filings == len(group & set(readings))
+        assert set(total.not_read) == {answers[name].company for name in group - set(readings)}
+    assert all(terms_of(load_answers()[name], read) for name, read in readings.items())
