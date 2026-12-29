@@ -24,9 +24,10 @@ class Field:
 
 @dataclass(frozen=True)
 class Group:
-    """Fields that are asked for in one AI call."""
+    """Fields that belong to one agent, which asks for them in one AI call."""
 
     title: str
+    agent: str
     fields: tuple[Field, ...]
 
 
@@ -37,6 +38,7 @@ def _cue(pattern: str) -> re.Pattern[str]:
 BUYBACK = (
     Group(
         "Price and size",
+        "price",
         (
             Field(
                 "company_name",
@@ -99,6 +101,7 @@ BUYBACK = (
     ),
     Group(
         "Dates",
+        "dates",
         (
             Field(
                 "record_date",
@@ -153,6 +156,7 @@ BUYBACK = (
     ),
     Group(
         "Entitlement and promoters",
+        "entitlement",
         (
             Field(
                 "small_ratio",

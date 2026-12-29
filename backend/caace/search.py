@@ -1,6 +1,7 @@
 """Finding the passages of a filing that are likely to hold a term, by keyword and by meaning."""
 
 import asyncio
+import re
 from functools import lru_cache
 
 from fastembed import TextEmbedding
@@ -45,17 +46,38 @@ _SEARCH = """
 """
 
 
+async def _search(
+    connection: AsyncConnection[DictRow], filing_id: str, vector: str, keywords: str
+) -> list[DictRow]:
+    cursor = await connection.execute(
+        _SEARCH, {"filing": filing_id, "keywords": keywords, "vector": vector}
+    )
+    return await cursor.fetchall()
+
+
+async def find(
+    connection: AsyncConnection[DictRow], filing_id: str, words: str, keywords: str, limit: int
+) -> list[Passage]:
+    """The passages that fit best, the best one first."""
+    [vector] = await embed([words])
+    rows = await _search(connection, filing_id, vector, keywords)
+    return [Passage(row["page"], row["text"]) for row in rows[:limit]]
+
+
+def any_of(words: str) -> str:
+    """Words from an agent as keywords for Postgres: a passage may have any of them."""
+    return " | ".join(re.findall(r"[^\W_]+", words))
+
+
 async def find_passages(
     connection: AsyncConnection[DictRow], filing_id: str, group: Group, max_characters: int
 ) -> list[Passage]:
     """The best passages for every field of the group, in page order, within the size limit."""
     vectors = await embed([field.wording for field in group.fields])
-    results = []
-    for field, vector in zip(group.fields, vectors, strict=True):
-        cursor = await connection.execute(
-            _SEARCH, {"filing": filing_id, "keywords": field.keywords, "vector": vector}
-        )
-        results.append(await cursor.fetchall())
+    results = [
+        await _search(connection, filing_id, vector, field.keywords)
+        for field, vector in zip(group.fields, vectors, strict=True)
+    ]
 
     # Everyone's best passage first, then everyone's second best, until the space is used up.
     chosen: dict[int, Passage] = {}

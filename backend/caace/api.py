@@ -13,7 +13,7 @@ from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from caace import auth, filings, jobs, pdf, review
+from caace import agents, auth, filings, jobs, memory, pdf, review
 from caace.auth import Analyst, Approver, Viewer
 from caace.buyback import BuybackInput, BuybackResult, calculate, today_in_india
 from caace.db import Pool, create_pool
@@ -80,6 +80,7 @@ class FilingDetails(Filing):
     groups: list[review.TermGroup]  # empty until the filing has been read
     example_investor: review.Investor
     history: list[review.Event]  # newest first
+    agent_steps: list[agents.Step]  # oldest first
     report: WrittenReport | None  # once approved
 
 
@@ -206,6 +207,7 @@ async def _details(connection: review.Connection, filing_id: UUID) -> FilingDeta
             "groups": groups,
             "example_investor": review.example_investor(groups),
             "history": await review.load_history(connection, str(filing_id)),
+            "agent_steps": await agents.load_steps(connection, str(filing_id)),
             "report": report,
         }
     )
@@ -338,6 +340,21 @@ async def reject(
         )
         await jobs.queue_workflow(connection, str(filing_id))
         return await _details(connection, filing_id)
+
+
+@app.get("/api/lessons")
+async def lessons(request: Request, _: Viewer) -> list[memory.Lesson]:
+    """What CAACE learned from corrections, newest first."""
+    async with _connection(request) as connection:
+        return await memory.load_lessons(connection)
+
+
+@app.delete("/api/lessons/{lesson_id}")
+async def forget_lesson(request: Request, lesson_id: int, _: Approver) -> list[memory.Lesson]:
+    async with _connection(request) as connection:
+        if not await memory.forget(connection, lesson_id):
+            raise HTTPException(404, "This lesson was already removed.")
+        return await memory.load_lessons(connection)
 
 
 @app.post("/api/calculator/buyback")

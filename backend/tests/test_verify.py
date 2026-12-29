@@ -2,7 +2,7 @@ import pytest
 
 from caace.fields import FIELDS
 from caace.pdf import Page
-from caace.verify import read_values, verify
+from caace.verify import assess, disagreements, read_values, surroundings, verify
 
 
 def page(text: str, number: int = 1) -> Page:
@@ -180,3 +180,63 @@ def test_boxes_follow_a_quote_over_two_lines():
 )
 def test_reading_values(kind, text, values):
     assert [found.value for found in read_values(kind, text)] == values
+
+
+# ---- Do the values fit together? ----
+
+GOOD = {
+    "offer_price": "1800",
+    "max_shares": "100000000",
+    "offer_size": "180000000000",
+    "record_date": "2025-11-14",
+    "open_date": "2025-11-20",
+    "close_date": "2025-11-26",
+    "payment_date": "2025-12-03",
+}
+
+
+@pytest.mark.parametrize(
+    ("change", "wrong"),
+    [
+        ({}, set()),
+        ({"offer_size": "179000000000"}, set()),  # rounded, by less than 1%
+        ({"offer_size": "18000000000"}, {"offer_price", "max_shares", "offer_size"}),
+        ({"offer_price": "10"}, {"offer_price", "max_shares", "offer_size"}),
+        ({"close_date": "2025-11-19"}, {"open_date", "close_date"}),
+        ({"open_date": "2025-11-14"}, set()),  # the same day breaks a rule, but can be right
+        ({"record_date": "2025-12-01"}, {"record_date", "open_date"}),
+    ],
+)
+def test_values_that_cannot_all_be_right(change, wrong):
+    assert set(disagreements(GOOD | change)) == wrong
+
+
+def test_values_that_are_missing_disagree_with_nothing():
+    assert (
+        disagreements({"offer_price": "10", "max_shares": "1", "payment_date": "2020-01-01"}) == {}
+    )
+    assert set(disagreements({"record_date": "2025-12-09", "payment_date": "2025-12-03"})) == {
+        "record_date",
+        "payment_date",
+    }
+
+
+def test_a_doubt_lowers_a_proven_term_and_never_raises_one():
+    claims = dict.fromkeys(FIELDS, (None, None)) | {
+        "offer_price": ("₹ 1,800/-", "at a price of ₹ 1,800/- per share"),
+        "record_date": ("November 14, 2025", "made up"),
+    }
+    terms = {term.name: term for term in assess(claims, {"offer_price": "Not it."}, [COVER])}
+    assert (terms["offer_price"].status, terms["offer_price"].value) == ("NEEDS_CHECK", "1800")
+    assert terms["offer_price"].note == "The critic doubts this: Not it."
+    doubts = {"record_date": "Not it.", "open_date": "Not it."}
+    terms = {term.name: term for term in assess(claims, doubts, [COVER])}
+    assert terms["offer_price"].status == "VERIFIED"
+    assert terms["record_date"].note == "The AI's quote isn't in the filing."
+    assert terms["open_date"].status == "NOT_FOUND"
+
+
+def test_the_critic_sees_the_text_around_a_quote():
+    term = check("record_date", "November 14, 2025", "Record Date | November 14, 2025")
+    around = surroundings(term, [COVER], around=20)
+    assert "Record Date | November 14, 2025 | Friday" in around and "Company" not in around

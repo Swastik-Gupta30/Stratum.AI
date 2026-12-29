@@ -7,6 +7,7 @@ import { SignedIn } from './components/SignedIn'
 import { Calculator } from './pages/Calculator'
 import { Filing } from './pages/Filing'
 import { Filings } from './pages/Filings'
+import { Lessons } from './pages/Lessons'
 import { NotFound } from './pages/NotFound'
 import { SystemStatus } from './pages/SystemStatus'
 import { Shell } from './Shell'
@@ -21,6 +22,7 @@ const router = createBrowserRouter([
         children: [
           { path: 'filings', element: <Filings /> },
           { path: 'filings/:id', element: <Filing /> },
+          { path: 'lessons', element: <Lessons /> },
         ],
       },
       { path: 'calculator', element: <Calculator /> },

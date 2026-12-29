@@ -24,6 +24,7 @@ def database() -> Iterator[str]:
     os.environ["DATABASE_URL"] = f"{server.rsplit('/', 1)[0]}/{name}"
     os.environ["GROQ_API_KEY"] = "test-key"  # so tests can never spend real quota
     os.environ["LLM_MODEL"] = "test/model"
+    os.environ["CRITIC_MODEL"] = "test/critic"
     get_settings.cache_clear()
     with psycopg.connect(server, autocommit=True) as admin:
         admin.execute(f'CREATE DATABASE "{name}"')

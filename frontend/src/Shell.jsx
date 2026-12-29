@@ -28,9 +28,12 @@ export function Shell() {
           <img src="/icon.svg" alt="" className="size-7 rounded-md ring-1 ring-white/25" />
           CAACE
         </Link>
-        <nav aria-label="Main" className="flex gap-1 md:flex-1 md:flex-col">
+        <nav aria-label="Main" className="flex flex-wrap gap-1 md:flex-1 md:flex-col md:flex-nowrap">
           <NavLink to="/filings" className={navLink}>
             Filings
+          </NavLink>
+          <NavLink to="/lessons" className={navLink}>
+            Lessons
           </NavLink>
           <NavLink to="/calculator" className={navLink}>
             Calculator

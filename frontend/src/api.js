@@ -62,7 +62,7 @@ export function useSignOut() {
     mutationFn: () => request('/session', { method: 'DELETE' }),
     onSuccess: (session) => {
       client.setQueryData(['session'], session)
-      for (const key of ['filings', 'outcome']) client.removeQueries({ queryKey: [key] })
+      for (const key of ['filings', 'outcome', 'lessons']) client.removeQueries({ queryKey: [key] })
     },
   })
 }
@@ -144,6 +144,19 @@ export const useOutcome = (filing, investor) =>
     enabled: !!filing?.groups.length,
     placeholderData: keepPreviousData,
   })
+
+/** The fields of `Lesson` in backend/caace/memory.py. */
+export const useLessons = () =>
+  useQuery({ queryKey: ['lessons'], queryFn: ({ signal }) => request('/lessons', { signal }) })
+
+export function useForget() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id) => request(`/lessons/${id}`, { method: 'DELETE' }),
+    onSuccess: (lessons) => client.setQueryData(['lessons'], lessons),
+    onError: () => client.invalidateQueries({ queryKey: ['lessons'] }),
+  })
+}
 
 export const pageImage = (id, number) => `/api/filings/${id}/pages/${number}`
 

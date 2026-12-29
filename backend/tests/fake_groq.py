@@ -68,15 +68,48 @@ def completion(content: str | None) -> dict:
     }
 
 
+def next_move(text: str) -> dict:
+    """Search, then open a page, then give the right answer for the one that was made up."""
+    move = {"tool": "search", "words": "free reserves standalone", "page": None, "terms": None}
+    if "Moves left: 2" in text:
+        return move | {"tool": "open_page", "words": None, "page": 1}
+    if "Moves left: 1" in text:
+        found = {
+            "value": "9.72%",
+            "quote": "The Buyback Offer Size represents 9.72% and 8.15% of the aggregate of the total paid-up share capital and free reserves",
+        }
+        return move | {"tool": "answer", "words": None, "terms": {"size_percent": found}}
+    return move
+
+
 def answer(question: dict, company: str = "Banyan Looms Limited") -> dict:
     """The reply to one of CAACE's questions: every field its answer format asks for."""
-    names = question["response_format"]["json_schema"]["schema"]["properties"]
-    if list(names) == ["text"]:
+    asked = question["response_format"]["json_schema"]
+    names, text = asked["schema"]["properties"], question["messages"][1]["content"]
+    if asked["name"] == "Summary":
         return completion(json.dumps({"text": SUMMARY}))
+    if asked["name"] == "Doubts":
+        doubts = dict.fromkeys(names)
+        if "Doubt Looms" in text and "record_date" in names:
+            doubts["record_date"] = "This is another date."
+        return completion(json.dumps(doubts))
+    if asked["name"] == "Orders":
+        # Only a second look at this value is worth it. See `terms` below.
+        orders = {
+            name: {"instruction": "The filing doesn't settle this.", "look_again": False}
+            for name in names
+        }
+        if "9.28%" in text:
+            orders["size_percent"] = {"instruction": "Look near “represents”.", "look_again": True}
+        return completion(json.dumps(orders))
+    if asked["name"] == "Move":
+        return completion(json.dumps(next_move(text)))
     terms = {}
     for name in names:
         value, quote = (text and text.format(company=company) for text in TERMS[name])
         terms[name] = {"quote": quote, "value": value}
+    if "Second Looms" in company and "size_percent" in terms:  # wrong too, but told apart
+        terms["size_percent"] = {"quote": "represents 9.28% of the capital", "value": "9.28%"}
     return completion(json.dumps(terms))
 
 
@@ -88,7 +121,10 @@ class Handler(BaseHTTPRequestHandler):
             200,
             {
                 "object": "list",
-                "data": [{"id": "test/model", "object": "model", "created": 0, "owned_by": "test"}],
+                "data": [
+                    {"id": name, "object": "model", "created": 0, "owned_by": "test"}
+                    for name in ("test/model", "test/critic")
+                ],
             },
         )
 

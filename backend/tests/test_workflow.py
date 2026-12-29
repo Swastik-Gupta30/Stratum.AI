@@ -8,7 +8,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from caace import extract, filings
 from tests import fake_groq
 from tests.test_filings import AI_DOWN, details, good_answer, upload, work
-from tests.test_review import approve, correct, filing, ready, terms_of  # noqa: F401  # a fixture
+from tests.test_review import approve, correct, filing, ready, terms_of
 
 
 def progress(db) -> int:
@@ -25,7 +25,7 @@ async def paused_at(connection, filing_id: str) -> tuple[str, ...]:
     return saved.next if saved.interrupts else ()
 
 
-async def reject(client, filing):  # noqa: F811
+async def reject(client, filing):
     return await client.post(
         f"/api/filings/{filing['id']}/reject",
         json={"version": filing["version"], "reason": "Not a buyback"},
@@ -36,7 +36,7 @@ async def test_it_pauses_for_the_review_and_goes_on_after_it(
     api,
     db,
     connection,
-    filing,  # noqa: F811
+    filing,
     groq_replies,
 ):
     assert await paused_at(connection, filing["id"]) == ("review",)
@@ -51,7 +51,7 @@ async def test_it_pauses_for_the_review_and_goes_on_after_it(
     assert progress(db) == 0
 
 
-async def test_a_rejection_ends_it(api, db, filing):  # noqa: F811
+async def test_a_rejection_ends_it(api, db, filing):
     await reject(api, filing)
     await work()  # an AI call would fail
     assert (await details(api, filing["id"]))["status"] == "REJECTED"
@@ -62,7 +62,7 @@ async def test_a_rejection_ends_it(api, db, filing):  # noqa: F811
 async def test_a_filing_read_before_the_workflow_existed(
     api,
     db,
-    filing,  # noqa: F811
+    filing,
     groq_replies,
     decide,
 ):
@@ -77,7 +77,7 @@ async def test_a_filing_read_before_the_workflow_existed(
     assert groq_replies == [] and progress(db) == 0
 
 
-async def test_a_late_job_changes_nothing(api, db, connection, filing, groq_replies):  # noqa: F811
+async def test_a_late_job_changes_nothing(api, db, connection, filing, groq_replies):
     from caace import jobs
 
     filing = await ready(api, filing)
@@ -113,16 +113,16 @@ async def test_a_crash_right_after_the_terms_were_saved(
     api, db, connection, groq_replies, monkeypatch
 ):
     """People can already work on the filing, but LangGraph didn't save that the step was done."""
-    check = filings.check
+    save = filings.save_terms
 
     async def crash_after(*given):
-        await check(*given)
+        await save(*given)
         raise SystemError
 
     filing_id = (await upload(api)).json()["id"]
-    groq_replies += [good_answer] * 3
+    groq_replies += [good_answer] * 5
     with monkeypatch.context() as patch:
-        patch.setattr(filings, "check", crash_after)
+        patch.setattr(filings, "save_terms", crash_after)
         await work()
     assert await paused_at(connection, filing_id) == ()
     found = await ready(api, await details(api, filing_id))
@@ -140,7 +140,7 @@ async def test_a_crash_right_after_the_terms_were_saved(
 async def test_a_crash_before_the_progress_of_an_ended_workflow_is_removed(
     api,
     db,
-    filing,  # noqa: F811
+    filing,
     monkeypatch,
 ):
     async def crash(*_):
@@ -159,11 +159,11 @@ async def test_a_crash_before_the_progress_of_an_ended_workflow_is_removed(
     assert progress(db) == 0
 
 
-async def test_the_three_groups_take_turns(api, db, monkeypatch):
+async def test_the_three_groups_take_turns(api, db, groq_replies, monkeypatch):
     """They share Groq's limit per minute."""
     running, most = 0, 0
 
-    async def slow(_connection, group, _passages):
+    async def slow(_connection, group, _passages, _lessons):
         nonlocal running, most
         running += 1
         most = max(most, running)
@@ -172,6 +172,7 @@ async def test_the_three_groups_take_turns(api, db, monkeypatch):
         return {field.name: extract.Claim(quote=None, value=None) for field in group.fields}
 
     monkeypatch.setattr(extract, "ask_for_terms", slow)
+    groq_replies += [good_answer]  # the supervisor
     filing_id = (await upload(api)).json()["id"]
     await work()
     assert (await details(api, filing_id))["status"] == "IN_REVIEW"

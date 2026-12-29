@@ -11,7 +11,7 @@ def models(*names: str) -> httpx.Response:
     return httpx.Response(200, json={"object": "list", "data": data})
 
 
-MODEL_FOUND = models("other/model", "test/model")
+MODEL_FOUND = models("other/model", "test/model", "test/critic")
 
 
 def add_worker(db, heartbeat_age: str) -> None:
@@ -56,6 +56,12 @@ async def test_reports_a_wrong_model_and_asks_groq_only_once(api, db, groq_repli
     groq_replies.append(models("other/model"))
     for _ in range(2):  # a second question to Groq would fail: only one reply is queued
         assert 'no model named "test/model"' in (await services(api))["ai"]["message"]
+
+
+async def test_reports_a_wrong_critic(api, db, groq_replies):
+    groq_replies.append(models("test/model"))
+    message = (await services(api))["ai"]["message"]
+    assert 'no model named "test/critic"' in message and "CRITIC_MODEL" in message
 
 
 async def test_database_down(api, monkeypatch, groq_replies):

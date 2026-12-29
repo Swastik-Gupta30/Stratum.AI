@@ -8,12 +8,13 @@ the PDF's own text, never from the AI's answer.
 import re
 import unicodedata
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from decimal import Decimal
+from itertools import pairwise
 from typing import Literal
 
-from caace.fields import Field, Kind
+from caace.fields import FIELDS, Field, Kind
 from caace.pdf import Box, Page
 
 
@@ -43,6 +44,58 @@ def verify(asked: Field, value: str | None, quote: str | None, pages: list[Page]
             return term
         best = best or term
     return best or _unproven(asked, value, quote, "The AI's quote isn't in the filing.")
+
+
+def assess(
+    claims: dict[str, tuple[str | None, str | None]],
+    doubts: dict[str, str],
+    pages: list[Page],
+) -> list[Term]:
+    """Every term as people will see it. `claims` has the AI's value and quote for each term, and
+    `doubts` what the critic holds against some of them. A doubt can only lower a term.
+    """
+    terms = [verify(asked, *claims[name], pages) for name, asked in FIELDS.items()]
+    proven = {term.name: term.value for term in terms if term.status == "VERIFIED" and term.value}
+    notes = disagreements(proven) | {
+        name: f"The critic doubts this: {doubt}" for name, doubt in doubts.items()
+    }
+    return [
+        replace(term, status="NEEDS_CHECK", note=notes[term.name])
+        if term.status == "VERIFIED" and term.name in notes
+        else term
+        for term in terms
+    ]
+
+
+_ORDER = ("record_date", "open_date", "close_date", "payment_date")
+
+
+def disagreements(values: dict[str, str]) -> dict[str, str]:
+    """Values that can't all be right, so at least one was misread. By term, with the reason.
+
+    Not for SEBI's rules: a filing that breaks one was read correctly, and has to show as a fail.
+    """
+    found: dict[str, str] = {}
+    amounts = ("offer_price", "max_shares", "offer_size")
+    if all(name in values for name in amounts):
+        price, shares, size = (Decimal(values[name]) for name in amounts)
+        # Companies round the amount or the number of shares.
+        if abs(price * shares - size) > size / 100:
+            text = "Price times shares isn't the total amount, so one of the three may be wrong."
+            found |= dict.fromkeys(amounts, text)
+    known = [name for name in _ORDER if name in values]
+    for earlier, later in pairwise(known):
+        if values[earlier] > values[later]:
+            text = f"{FIELDS[earlier].label} is after {_title(FIELDS[later])}, so one may be wrong."
+            found |= {earlier: text, later: text}
+    return found
+
+
+def surroundings(term: Term, pages: list[Page], around: int = 250) -> str:
+    """The text around a term's quote, on its page."""
+    text = next(page.text for page in pages if page.number == term.page)
+    start, end = next(_spans(term.quote or "", text))
+    return text[max(0, start - around) : end + around]
 
 
 def _unproven(asked: Field, value: str, quote: str | None, note: str) -> Term:

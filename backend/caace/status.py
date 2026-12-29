@@ -8,7 +8,7 @@ from typing import Literal
 import psycopg
 from pydantic import BaseModel
 
-from caace.ai import AIError, check_model
+from caace.ai import AIError, check_models
 from caace.config import get_settings
 from caace.db import Pool
 
@@ -66,8 +66,10 @@ async def _ai() -> Service:
     if _ai_result and time.monotonic() - _ai_result[0] < AI_RESULT_REUSED_FOR_SECONDS:
         return _ai_result[1]
     try:
-        await check_model()
-        service = Service(id="ai", ok=True, message=f"Using {get_settings().llm_model}.")
+        await check_models()
+        settings = get_settings()
+        message = f"Using {settings.llm_model}, checked by {settings.critic_model}."
+        service = Service(id="ai", ok=True, message=message)
     except AIError as error:
         service = Service(id="ai", ok=False, message=str(error))
     _ai_result = (time.monotonic(), service)

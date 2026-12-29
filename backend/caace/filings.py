@@ -12,13 +12,12 @@ from psycopg import AsyncConnection
 from psycopg.rows import DictRow
 from psycopg.types.json import Jsonb
 
-from caace import extract, search
+from caace import search
 from caace.ai import AIError
 from caace.auth import User
-from caace.fields import FIELDS
 from caace.pdf import Page, PdfError, read_pages, split_into_passages
 from caace.review import remember
-from caace.verify import Term, verify
+from caace.verify import Term
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +71,7 @@ async def show_step(connection: Connection, filing_id: str, status: str) -> None
 
 async def parse(connection: Connection, filing_id: str) -> None:
     """Store the text of the pages, and the passages to search."""
-    if await _load_pages(connection, filing_id):
+    if await load_pages(connection, filing_id):
         return  # done before a crash or a failure
     await show_step(connection, filing_id, "PARSING")
     cursor = await connection.execute(
@@ -102,17 +101,6 @@ async def parse(connection: Connection, filing_id: str) -> None:
         )
 
 
-async def check(connection: Connection, filing_id: str, claims: dict[str, extract.Claim]) -> None:
-    """Compare every claim of the AI with the pages, save the terms and open the review."""
-    await show_step(connection, filing_id, "CHECKING")
-    pages = await _load_pages(connection, filing_id)
-    terms = [
-        verify(field, claims[name].value, claims[name].quote, pages)
-        for name, field in FIELDS.items()
-    ]
-    await _save_terms(connection, filing_id, terms)
-
-
 @asynccontextmanager
 async def failures_shown(connection: Connection, filing_id: str) -> AsyncIterator[None]:
     """Whatever goes wrong inside, the filing says so and is never left hanging."""
@@ -138,7 +126,7 @@ async def fail(connection: Connection, filing_id: str, reason: str) -> None:
             await remember(connection, filing_id, "FAILED", reason=reason)
 
 
-async def _load_pages(connection: Connection, filing_id: str) -> list[Page]:
+async def load_pages(connection: Connection, filing_id: str) -> list[Page]:
     cursor = await connection.execute(
         "SELECT number, text, words FROM pages WHERE filing_id = %s ORDER BY number", [filing_id]
     )
@@ -152,7 +140,8 @@ def _compact(value: object) -> str:
     return json.dumps(value, separators=(",", ":"))
 
 
-async def _save_terms(connection: Connection, filing_id: str, terms: list[Term]) -> None:
+async def save_terms(connection: Connection, filing_id: str, terms: list[Term]) -> None:
+    """Save what was read and open the review."""
     company = next(term for term in terms if term.name == "company_name")
     async with connection.transaction(), connection.cursor() as rows:
         await rows.execute(

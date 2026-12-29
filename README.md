@@ -5,7 +5,7 @@
 CAACE helps an analyst check Indian corporate-action filings such as buybacks and open offers. The design:
 
 1. **AI reads the filing** and pulls out the key terms, each with the sentence it came from.
-2. **Code checks the source**: a term counts as verified only if its quote is really in the PDF.
+2. **Code checks the source**: a term counts as verified only if its quote is really in the PDF. Then a second AI model looks for quotes that were misunderstood, and a supervisor sends agents back for what is missing.
 3. **Code does the maths and the rules**: yields, tax and SEBI checks are plain, tested Python. AI never calculates.
 4. **A person decides**: they can correct any value, and nothing is final until they approve it.
 
@@ -18,7 +18,7 @@ CAACE helps an analyst check Indian corporate-action filings such as buybacks an
 | 2 | Buyback maths, tax by date, SEBI rules, calculator page | Built |
 | 3 | PDF upload and extraction with verified sources | Built |
 | 4 | Review, correct, approve, history, logins | Built |
-| Agents | LangGraph workflow (built), then more AI agents that check and repair each other's work, and a live view of them | In progress |
+| Agents | LangGraph workflow, agents that check and repair each other's work, and memory of corrections (built). Next: a live view, and questions about a filing | In progress |
 | 5 | Finished interface | Planned |
 | 6 | Other event types and published accuracy results | Planned |
 | 7 | Public demo | Planned |
@@ -32,25 +32,39 @@ Open **Filings** and upload the letter of offer of a tender-offer buyback. CAACE
 Each term has one of three states:
 
 - **Verified:** the quote is in the PDF word for word, it says what the value is, and the value was read from the PDF's own text.
-- **Needs check:** the AI gave an answer, but the quote doesn't prove it. The reason is shown.
+- **Needs check:** the AI gave an answer, but the quote doesn't prove it, the critic doubts it, or it can't be right together with another value. The reason is shown.
 - **Not found:** the AI found nothing. No value is made up.
 
-Reading a filing uses three AI calls. Replies are saved, so trying again after a failure repeats no finished call. Scanned PDFs aren't supported yet.
+A filing takes four AI calls if everything is found at once, and around ten if agents have to look again. The report takes one or two more. Replies are saved, so trying again after a failure repeats no finished call. Scanned PDFs aren't supported yet.
 
-**How well it works:** `backend/accuracy` holds the hand-read answers for five real letters (Infosys, Go Fashion, Nureca, Shardul Securities and SIS). On 28 December 2026, 67 of 70 terms were right and Verified, 3 needed a check, and none was wrong but Verified. The search and the prompts were tuned on these same five, so expect less on other letters. To measure it again with your own key: `python backend/accuracy/check.py`.
+**How well it works:** `backend/accuracy` holds the hand-read answers for five real letters (Infosys, Go Fashion, Nureca, Shardul Securities and SIS). On 29 December 2026, all 70 terms were right and Verified. Before the critic, the supervisor and the second look were added, it was 67, and 3 needed a check. The search and the prompts were tuned on these same five, and an AI doesn't always answer the same, so expect less on other letters. To measure it again with your own key: `python backend/accuracy/check.py`.
 
 ## Reviewing a filing
 
-A filing that was read has four tabs next to its PDF:
+A filing that was read has five tabs next to its PDF:
 
 - **Terms:** the 14 terms. **Edit** corrects one and shows at once what that changes. Every correction needs a reason.
 - **Outcome:** tendering against selling, after tax, for an investor you can change. Only values with proof in the PDF, or set by a person, enter the maths.
 - **Checks:** the SEBI rules, each with its result, reason and source.
+- **Agents:** what each agent did: its searches, the doubts, and the supervisor's instructions.
 - **History:** who did what, when and why. The database refuses to change or delete these lines.
 
-An approver then approves or rejects the filing. Approving needs every "Needs check" term to be settled first. It fixes the values, and CAACE writes the report. One more AI call words the summary, but the AI never writes a number: it writes codes such as `[offer_price]`, and code puts the approved values there. If the AI adds a number of its own or can't be reached, a summary put together by code is used, and the report says so.
+An approver then approves or rejects the filing. Approving needs every "Needs check" term to be settled first. It fixes the values, and CAACE writes the report. One more AI call words the summary, but the AI never writes a number: it writes codes such as `[offer_price]`, and code puts the approved values there. If the AI adds a number of its own, it is told so and tries once more. If that fails too, or the AI can't be reached, a summary put together by code is used, and the report says so.
 
 If two people work on the same filing, nobody can overwrite or approve something they haven't seen. If the worker is killed, the filing's workflow starts again by itself and carries on where it stopped.
+
+## The agents
+
+| Agent | What it does |
+|---|---|
+| Price, Dates and Entitlement agents | Each finds its own terms, with quotes. When sent back, it searches in its own words and opens pages, at most four moves |
+| Critic | A second AI model. It looks for quotes that are real but say something else, such as the wrong date of a table. It can only raise a doubt, never mark anything Verified |
+| Supervisor | Sees every open problem together, and decides who looks again, for what and where |
+| Report writer | Words the summary, without numbers |
+
+Between them stands code that no agent can overrule. It checks every quote against the PDF, checks that price times shares gives the total and that the dates are in a possible order, allows one second look, and never swaps a proven answer for a worse one. A broken SEBI rule isn't a reading problem, so agents are never asked to fix it.
+
+**Memory of corrections:** when a filing is approved, every correction in it becomes a lesson: what went wrong, the person's reason, and how the filing worded it. Before a lesson is saved, numbers, months and company names are taken out, so it says where to look and never what to find. The agents get the lessons that fit best with their next question. The **Lessons** page lists them, and an approver can remove one.
 
 ## The workflow
 
@@ -58,17 +72,22 @@ Every filing goes through one [LangGraph](https://docs.langchain.com/oss/python/
 
 ```mermaid
 flowchart LR
-    parse[Read the PDF] --> price[Extract: price and size]
-    parse --> dates[Extract: dates]
-    parse --> entitlement[Extract: entitlement]
-    price & dates & entitlement --> check[Check the quotes]
-    check --> review{{Pause: a person reviews}}
-    review -- approved --> report[Write the report]
+    parse[Read the PDF] --> price[Price agent]
+    parse --> dates[Dates agent]
+    parse --> entitlement[Entitlement agent]
+    price & dates & entitlement --> check[Code checks quotes and numbers]
+    check --> critic[Critic]
+    critic -- problems, once --> supervisor[Supervisor]
+    supervisor -. chosen agents look again .-> price & dates & entitlement
+    critic --> review{{Pause: a person reviews}}
+    supervisor -- nothing worth a second look --> review
+    review -- approved --> learn[Remember corrections]
+    learn --> report[Write the report]
     review -- rejected --> done([End])
     report --> done
 ```
 
-LangGraph saves its progress in Postgres after every step. So a filing can wait for its review for weeks and through restarts, and a retry repeats only the steps that hadn't finished. The saved progress only says what comes next: the terms, corrections and decisions live in CAACE's own tables.
+LangGraph saves its progress in Postgres after every step. So a filing can wait for its review for weeks and through restarts, and a retry repeats only the steps that hadn't finished. The saved progress holds what comes next and what the agents claim so far. The proven terms, corrections and decisions live in CAACE's own tables.
 
 ## Accounts
 
@@ -84,7 +103,7 @@ It asks for a password. The other commands are `password`, `role`, `disable` and
 |---|---|
 | Viewer | Read everything |
 | Analyst | Also upload, correct and write notes |
-| Approver | Also approve and reject |
+| Approver | Also approve, reject and remove lessons |
 
 The calculator and the status page need no account.
 
@@ -128,7 +147,7 @@ React app ──► FastAPI ──► Postgres (data, job queue and workflow pro
 
 | Folder | Contents |
 |---|---|
-| `backend/caace` | API, worker, workflow, PDF reading, search, AI interface, quote check, maths, rules, review and accounts |
+| `backend/caace` | API, worker, workflow, agents, memory, PDF reading, search, AI interface, quote check, maths, rules, review and accounts |
 | `backend/accuracy` | Hand-read answers for real filings, and the script that compares |
 | `backend/migrations` | Database changes, applied in order at startup |
 | `frontend/src` | React app |

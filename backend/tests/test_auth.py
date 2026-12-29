@@ -29,6 +29,7 @@ ANALYSTS = {
 APPROVERS = {
     ("POST", "/api/filings/{filing_id}/approve"),
     ("POST", "/api/filings/{filing_id}/reject"),
+    ("DELETE", "/api/lessons/{lesson_id}"),
 }
 
 
@@ -64,7 +65,7 @@ async def codes(client, wanted: set[tuple[str, str]]) -> dict[tuple[str, str], i
     }
     found = {}
     for method, path in wanted:
-        url = path.format(filing_id=SOME_ID, number=1, name="offer_price")
+        url = path.format(filing_id=SOME_ID, lesson_id=0, number=1, name="offer_price")
         body = next((body for end, body in valid.items() if path.endswith(end)), None)
         options = (
             {"files": {"file": ("a.pdf", b"not a PDF")}}

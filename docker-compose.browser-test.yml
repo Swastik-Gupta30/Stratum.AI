@@ -7,6 +7,7 @@ x-env: &env
   GROQ_API_KEY: not-a-real-key
   GROQ_BASE_URL: http://groq:8000
   LLM_MODEL: test/model
+  CRITIC_MODEL: test/critic
 
 services:
   api:

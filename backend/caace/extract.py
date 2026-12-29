@@ -38,11 +38,17 @@ class Claim(BaseModel):
 
 
 async def ask_for_terms(
-    connection: AsyncConnection[DictRow], group: Group, passages: list[Passage]
+    connection: AsyncConnection[DictRow],
+    group: Group,
+    passages: list[Passage],
+    lessons: dict[str, list[str]],
 ) -> dict[str, Claim]:
     fields: dict[str, Any] = {field.name: (Claim, ...) for field in group.fields}
     answer = create_model("Terms", __config__=ConfigDict(extra="forbid"), **fields)
-    wanted = "\n".join(f"- {field.name}: {field.meaning}" for field in group.fields)
+    wanted = "\n".join(
+        "\n  ".join([f"- {field.name}: {field.meaning}", *lessons.get(field.name, [])])
+        for field in group.fields
+    )
     numbered = "\n\n".join(
         f"<passage page={passage.page}>\n{passage.text}\n</passage>" for passage in passages
     )

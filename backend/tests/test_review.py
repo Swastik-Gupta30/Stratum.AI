@@ -18,7 +18,8 @@ from caace.report import plain_summary, why_unusable
 from tests import fake_groq
 from tests.test_filings import details, good_answer, upload, work
 
-ANSWERED = [good_answer] * 3
+# Three specialists, the critic, and the supervisor, who leaves both open terms to a person.
+ANSWERED = [good_answer] * 5
 
 
 def terms_of(filing: dict) -> dict[str, dict]:
@@ -297,7 +298,7 @@ async def test_the_report_has_the_approved_values_and_the_notes(api, as_role, fi
 )
 async def test_a_summary_that_cannot_be_used_is_replaced(api, filing, groq_replies, reply, note):
     await approve(api, await ready(api, filing))
-    groq_replies += [reply]
+    groq_replies += [reply] * 2  # it may try twice
     await work()
     done = await details(api, filing["id"])
     assert done["status"] == "COMPLETED"

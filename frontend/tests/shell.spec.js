@@ -4,7 +4,7 @@ const service = (id, message, ok = true) => ({ id, ok, message })
 const working = [
   service('database', 'Connected.'),
   service('worker', 'Running.'),
-  service('ai', 'Using test/model.'),
+  service('ai', 'Using test/model, checked by test/critic.'),
 ]
 
 async function serve(page, { services = working, filings = [] } = {}) {

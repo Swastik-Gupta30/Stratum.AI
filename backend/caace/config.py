@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     database_url: Required
     groq_api_key: Annotated[SecretStr, Field(min_length=1)]
     llm_model: Required = "openai/gpt-oss-120b"
+    # Another model than the first: it sees other mistakes, and has a limit of its own at Groq.
+    critic_model: Required = "qwen/qwen3.8-27b"
 
 
 @lru_cache

@@ -54,7 +54,7 @@ async def details(api, filing_id: str) -> dict:
     return reply.json()
 
 
-async def test_a_filing_is_read_with_three_ai_calls(api, db, groq_replies, monkeypatch):
+async def test_a_filing_is_read_with_five_ai_calls(api, db, groq_replies, monkeypatch):
     steps = []
     show_step = filings.show_step
 
@@ -68,7 +68,7 @@ async def test_a_filing_is_read_with_three_ai_calls(api, db, groq_replies, monke
     filing = await details(api, reply.json()["id"])
     assert (filing["status"], filing["page_count"], filing["groups"]) == ("QUEUED", 3, [])
 
-    groq_replies += [good_answer] * 3  # a fourth call would fail
+    groq_replies += [good_answer] * 5  # another call would fail
     await work()
     assert groq_replies == []
     assert steps == ["PARSING", *["EXTRACTING"] * 3, "CHECKING"]
@@ -121,7 +121,7 @@ async def test_a_failure_shows_its_reason_and_retry_continues(api, db, groq_repl
     assert (await api.post(f"/api/filings/{filing_id}/retry")).status_code == 202
     assert (await details(api, filing_id))["status"] == "QUEUED"
     assert (await api.post(f"/api/filings/{filing_id}/retry")).status_code == 409  # only once
-    groq_replies += [good_answer] * 2  # the first answer was saved
+    groq_replies += [good_answer] * 4  # the first answer was saved
     await work()
     assert (await details(api, filing_id))["status"] == "IN_REVIEW"
 

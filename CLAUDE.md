@@ -8,7 +8,8 @@ CAACE reads Indian corporate-action filings (buybacks, open offers and others). 
 
 ## Rules that must hold
 
-- AI never calculates and never decides what runs next.
+- AI never calculates, verifies or approves.
+- Agents may choose searches, pages and who looks again, but only within limits set in code: one second look, `MAX_MOVES` moves. AI can lower a term (the critic) and never raise one.
 - AI never writes a number into a report. It writes codes such as `[offer_price]`.
 - A failure is shown as a failure. Never substitute `"0"`, a default or a guess for a missing value.
 - Money and ratios use `Decimal`, never `float`.
@@ -30,7 +31,7 @@ From `frontend/`: `npm run dev` (:5173, proxies `/api` to :8100), `npm run lint`
 docker compose -f docker-compose.yml -f docker-compose.browser-test.yml up -d --build --wait api worker
 ```
 
-`python backend/accuracy/check.py` reads five real filings through the running app on :8100 and compares them with hand-read answers. It asks for an account, and uses real AI quota: 3 calls a filing, 100 a day on the free plan.
+`python backend/accuracy/check.py` reads five real filings through the running app on :8100 and compares them with hand-read answers. It asks for an account, and uses real AI quota: 4 calls a filing, about 10 with a second look; the free plan allows 100 a day for each model.
 
 The backend runs in Docker only: async psycopg doesn't support the default Windows event loop.
 
@@ -38,16 +39,18 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 
 - `backend/caace/config.py`: settings. A missing one stops startup with a readable message.
 - `backend/caace/ai.py`: the only module that calls the AI provider. Failures raise `AIError` with a message for the user.
-- `backend/caace/workflow.py`: the LangGraph workflow of a filing, paused at `review` until a person decides. Its saved progress only says which step is next; steps read everything else from CAACE's tables, must be safe to repeat, and open their own database connection. Never rename `review`: paused filings wait there.
+- `backend/caace/workflow.py`: the LangGraph workflow of a filing, paused at `review` until a person decides. Its saved progress holds which step is next and what the agents claim; steps work out every status again with `verify.assess` and read the rest from CAACE's tables, must be safe to repeat, and open their own database connection. Never rename `review`: paused filings wait there.
+- `backend/caace/agents.py`: critic, supervisor and the specialists' second look with its tools, and the lines of the Agents tab. The critic's model may write only 1,000 tokens a minute on Groq's free plan, so keep its answers short.
+- `backend/caace/memory.py`: lessons from approved corrections. A lesson must never hold a value: everything saved goes through `without_values`.
 - `backend/caace/jobs.py`: Procrastinate app with one job, which starts a filing's workflow or carries it on. Jobs are queued in Postgres, in the same transaction as the filing or the decision. Also starts jobs again whose worker was killed.
-- `backend/caace/filings.py`: stores an upload, and has the steps that read it: pages and passages, then the quote check.
+- `backend/caace/filings.py`: stores an upload, its pages and passages, and the terms that were read.
 - `backend/caace/fields.py`: the one list of terms. Search, AI, quote check, API and site all use it.
 - `backend/caace/pdf.py`: upload checks, text with word positions, page images, passages.
 - `backend/caace/search.py`: picks passages by keyword and by meaning.
-- `backend/caace/extract.py`: the prompt. One AI call per group of fields.
-- `backend/caace/verify.py`: the quote check. Only this module may decide that a term is Verified.
+- `backend/caace/extract.py`: the prompt of the first reading. One AI call per group of fields.
+- `backend/caace/verify.py`: the quote check, and whether the values fit together. Only this module may decide that a term is Verified.
 - `backend/caace/review.py`: corrections, notes, approve, reject and history. A corrected value lives only in `history`; `terms` keeps what was read from the PDF.
-- `backend/caace/report.py`: the report's summary and its number check. The rest of a report is fixed at approval.
+- `backend/caace/report.py`: the report's summary and its number check, with one more try for the AI. The rest of a report is fixed at approval.
 - `backend/caace/auth.py`: passwords, sessions and roles. Every route needs `Viewer`, `Analyst` or `Approver`; `tests/test_auth.py` lists the public ones.
 - `backend/caace/users.py`: the command that manages accounts.
 - `backend/caace/buyback.py`: tender-or-sell calculation. `BuybackInput` and `BuybackResult` are the API contract.

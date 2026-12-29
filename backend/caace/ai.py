@@ -27,6 +27,13 @@ class AIError(Exception):
     """The AI provider could not give a usable answer."""
 
 
+class UnusableAnswer(AIError):
+    """The AI answered, but not in the expected format. Often the answer was too long."""
+
+    def __init__(self) -> None:
+        super().__init__("The AI's answer didn't have the expected format.")
+
+
 @lru_cache
 def _client() -> groq.AsyncGroq:
     return groq.AsyncGroq(
@@ -37,16 +44,17 @@ def _client() -> groq.AsyncGroq:
     )
 
 
-def _no_such_model() -> str:
-    return f'Groq has no model named "{get_settings().llm_model}". Check LLM_MODEL in .env.'
+def _no_such_model(model: str) -> str:
+    setting = "LLM_MODEL" if model == get_settings().llm_model else "CRITIC_MODEL"
+    return f'Groq has no model named "{model}". Check {setting} in .env.'
 
 
-def _explain(error: groq.GroqError) -> str:
+def _explain(error: groq.GroqError, model: str) -> str:
     match error:
         case groq.AuthenticationError() | groq.PermissionDeniedError():
             return "Groq rejected the API key. Check GROQ_API_KEY in .env."
         case groq.NotFoundError():
-            return _no_such_model()
+            return _no_such_model(model)
         case groq.RateLimitError():
             return "The Groq usage limit is reached. Wait a while, then try again."
         case groq.APIConnectionError():  # includes timeouts
@@ -57,27 +65,35 @@ def _explain(error: groq.GroqError) -> str:
             return "The request to Groq failed."
 
 
-async def check_model() -> None:
-    """Raise AIError unless the key works and the model exists. Generates no text."""
+async def check_models() -> None:
+    """Raise AIError unless the key works and both models exist. Generates no text."""
     try:
         # Not models.retrieve(): it escapes the "/" in names like openai/gpt-oss-120b,
         # and Groq then answers that the model doesn't exist.
         models = await _client().with_options(timeout=5, max_retries=0).models.list()
     except groq.GroqError as error:
-        raise AIError(_explain(error)) from error
-    if get_settings().llm_model not in {model.id for model in models.data}:
-        raise AIError(_no_such_model())
+        raise AIError(_explain(error, "")) from error
+    known = {model.id for model in models.data}
+    for wanted in (get_settings().llm_model, get_settings().critic_model):
+        if wanted not in known:
+            raise AIError(_no_such_model(wanted))
 
 
 async def ask(
-    connection: AsyncConnection[DictRow], system: str, user: str, answer: type[Answer]
+    connection: AsyncConnection[DictRow],
+    system: str,
+    user: str,
+    answer: type[Answer],
+    *,
+    model: str | None = None,
+    max_tokens: int = MAX_ANSWER_TOKENS,
 ) -> Answer:
-    """Ask one question and get back a validated `answer` object.
+    """Ask one question and get back a validated `answer` object. `model` is LLM_MODEL if not given.
 
     Strict mode needs every field of `answer` to be required and
     `model_config = ConfigDict(extra="forbid")`.
     """
-    model = get_settings().llm_model
+    model = model or get_settings().llm_model
     question: dict[str, Any] = {
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "response_format": {
@@ -99,11 +115,13 @@ async def ask(
             model=model,
             temperature=0,
             reasoning_effort="low",
-            max_completion_tokens=MAX_ANSWER_TOKENS,
+            max_completion_tokens=max_tokens,
             **question,
         )
     except groq.GroqError as error:
-        raise AIError(_explain(error)) from error
+        if isinstance(error, groq.BadRequestError) and "json_validate_failed" in str(error.body):
+            raise UnusableAnswer from error
+        raise AIError(_explain(error, model)) from error
 
     text = (reply.choices[0].message.content if reply.choices else None) or ""
     valid = _validate(text, answer)
@@ -125,4 +143,4 @@ def _validate(text: str, answer: type[Answer]) -> Answer:
     try:
         return answer.model_validate(json.loads(text))
     except (ValueError, ValidationError) as error:
-        raise AIError("The AI's answer didn't have the expected format.") from error
+        raise UnusableAnswer from error

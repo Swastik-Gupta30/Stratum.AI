@@ -7,6 +7,7 @@ import { isWorking, statusNames } from '../filingStatus'
 import { useSettled } from '../useSettled'
 import { empty, investorSection, toRequest } from './calculator/fields'
 import { Checks } from './calculator/Details'
+import { Agents } from './filing/Agents'
 import { Decision } from './filing/Decision'
 import { History } from './filing/History'
 import { Outcome } from './filing/Outcome'
@@ -20,14 +21,15 @@ const viewNames = {
   terms: 'Terms',
   outcome: 'Outcome',
   checks: 'Checks',
+  agents: 'Agents',
   history: 'History',
 }
 
 function viewsOf(filing) {
   if (filing.groups.length === 0) return []
-  if (filing.status === 'COMPLETED') return ['report', 'terms', 'history']
-  if (filing.report) return ['terms', 'history'] // approved, but the report isn't written yet
-  return ['terms', 'outcome', 'checks', 'history']
+  if (filing.status === 'COMPLETED') return ['report', 'terms', 'agents', 'history']
+  if (filing.report) return ['terms', 'agents', 'history'] // approved, but the report isn't written yet
+  return ['terms', 'outcome', 'checks', 'agents', 'history']
 }
 
 export function Filing() {
@@ -112,6 +114,7 @@ function FilingPage({ id }) {
             />
           )}
           {view === 'checks' && outcome.data && <Checks checks={outcome.data.checks} />}
+          {view === 'agents' && <Agents steps={filing.agent_steps} />}
           {view === 'history' && <History events={filing.history} />}
           {filing.status === 'IN_REVIEW' && (
             <Decision filing={filing} outcome={outdated ? null : outcome.data} />

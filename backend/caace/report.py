@@ -13,6 +13,7 @@ from caace import ai
 from caace.review import Connection, Report, TermGroup, remember
 
 MAX_LENGTH = 1200
+ATTEMPTS = 2
 
 SYSTEM = """You write the opening paragraph of a report on a share buyback in India.
 Use only the facts you are given. Write two to four short, plain sentences.
@@ -94,13 +95,20 @@ async def write_summary(connection: Connection, groups: list[TermGroup]) -> tupl
         for term in group.terms:
             if term.kind == "yes_no" and term.value:
                 facts.append(f"{term.label}: {term.value}")
-    try:
-        answer = await ai.ask(connection, SYSTEM, "\n".join(facts), Summary)
-    except ai.AIError as error:
-        return plain_summary(known), str(error)
-    text = " ".join(answer.text.split())
-    problem = why_unusable(text, known)
-    return (plain_summary(known), problem) if problem else (text, None)
+    question, problem = "\n".join(facts), None
+    for _ in range(ATTEMPTS):
+        try:
+            answer = await ai.ask(connection, SYSTEM, question, Summary)
+        except ai.AIError as error:
+            return plain_summary(known), str(error)
+        text = " ".join(answer.text.split())
+        problem = why_unusable(text, known)
+        if not problem:
+            return text, None
+        question += (
+            f"\n\nYour last text can't be used: “{text[:MAX_LENGTH]}”\n{problem} Write it again."
+        )
+    return plain_summary(known), problem
 
 
 async def finish(connection: Connection, filing_id: str) -> None:

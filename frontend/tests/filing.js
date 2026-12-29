@@ -1,0 +1,42 @@
+import { expect } from '@playwright/test'
+import { signIn } from './accounts.js'
+import { letterPdf } from './letter.js'
+
+/** A filing that was read and waits for review. The server keeps them, so each has its own company. */
+export async function addFiling(page, browser, { project }, kind = '') {
+  const company = `${project.name}${Date.now()}${Math.floor(Math.random() * 1000)}${kind} Looms Limited`
+  await signIn(page, 'analyst')
+  const reply = await page.request.post('/api/filings', {
+    multipart: {
+      file: {
+        name: 'letter.pdf',
+        mimeType: 'application/pdf',
+        buffer: await letterPdf(browser, company),
+      },
+    },
+  })
+  const { id } = await reply.json()
+  const status = async () => (await (await page.request.get(`/api/filings/${id}`)).json()).status
+  await expect.poll(status, { timeout: 90_000 }).toBe('IN_REVIEW')
+  return { id, company, url: `/filings/${id}` }
+}
+
+/** Corrects a term without the page. */
+export async function correct(page, id, name, value, reason = 'Read on page 1') {
+  const { version } = await (await page.request.get(`/api/filings/${id}`)).json()
+  const reply = await page.request.put(`/api/filings/${id}/terms/${name}`, {
+    data: { version, value, reason },
+  })
+  expect(reply.ok()).toBe(true)
+}
+
+/** Settles the two terms the fake AI leaves open. */
+export async function settle(page, id) {
+  await correct(page, id, 'size_percent', '9.72')
+  await correct(page, id, 'record_price', '500')
+}
+
+export const term = (page, label) =>
+  page.getByRole('listitem').filter({ has: page.getByText(label, { exact: true }) })
+export const tab = (page, name) =>
+  page.getByRole('navigation', { name: 'Parts of this filing' }).getByRole('link', { name })

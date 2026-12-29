@@ -1,13 +1,18 @@
 """The workflow of a filing, as a LangGraph graph.
 
-    parse ─┬─ extract_price ───────┬─ check ── review ─┬─ write_report
-           ├─ extract_dates ───────┤          (pauses) └─ end, if rejected
-           └─ extract_entitlement ─┘
+    parse ─┬─ price_agent ───────┬─ check ── critic ─┬─ save ── review ─┬─ learn ── write_report
+           ├─ dates_agent ───────┤                   │         (pauses) └─ end, if rejected
+           └─ entitlement_agent ─┘                   │
+                   ▲                                 │ problems, once
+                   └────────── supervisor ◄──────────┘
 
 LangGraph saves its progress after every step, under the id of the filing. So a workflow that was
 stopped carries on where it was: after a crash, after a failure, or weeks later when a person has
-decided. The saved progress only says which step comes next. What the filing says, what people
-changed and what they decided is in CAACE's own tables, and every step looks there.
+decided. The saved progress holds which step comes next and what the agents claim so far. What the
+filing says, what people changed and what they decided is in CAACE's own tables.
+
+The supervisor chooses which specialists look again and for what. Code sets the limits: one round,
+and a few moves each. See `agents`.
 
 A paused filing waits at the step named "review". Never rename that one.
 """
@@ -19,15 +24,51 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from caace import extract, filings, report, search
+from caace import agents, extract, filings, memory, report, search
+from caace.ai import AIError
 from caace.db import connect
-from caace.fields import BUYBACK, Group
+from caace.fields import BUYBACK, FIELDS, Group
+from caace.pdf import Page
+from caace.verify import Term, assess, verify
+
+Claims = dict[str, tuple[str | None, str | None]]
+
+
+class Said(TypedDict):
+    """An AI's answer for one term. Nothing here is trusted: `verify` decides what is proven."""
+
+    value: str | None
+    quote: str | None
+
+
+class Judged(Said):
+    doubt: str | None  # what the critic holds against exactly this answer
 
 
 class State(TypedDict):
     filing_id: str
-    # What the AI said, by term. Nothing here is trusted: `check` decides what goes into `terms`.
-    claims: Annotated[dict[str, dict[str, str | None]], operator.or_]
+    claims: Annotated[dict[str, Said], operator.or_]
+    judged: Annotated[dict[str, Judged], operator.or_]
+    round: int  # 0: the first reading, 1: the second look
+    orders: dict[str, str]  # the supervisor's instruction for each term to look at again
+
+
+def _claims(state: State) -> Claims:
+    return {name: (said["value"], said["quote"]) for name, said in state["claims"].items()}
+
+
+def _terms(state: State, pages: list[Page]) -> list[Term]:
+    """Where every term stands now."""
+    doubts = {
+        name: judged["doubt"]
+        for name, judged in state["judged"].items()
+        if judged["doubt"] and _claims(state)[name] == (judged["value"], judged["quote"])
+    }
+    return assess(_claims(state), doubts, pages)
+
+
+def _labels(names: list[str]) -> str:
+    return ", ".join(FIELDS[name].label for name in names)
 
 
 # Every step opens its own connection. When a step fails, LangGraph stops the ones beside it, and
@@ -47,35 +88,182 @@ async def _parse(state: State) -> dict[str, Any]:
     return {}
 
 
-def _extract(group: Group) -> Any:  # a step, like the others
+def _specialist(group: Group) -> Any:  # a step, like the others
     async def step(state: State) -> dict[str, Any]:
+        look = _look_again if state["round"] else _read
         async with await connect() as connection:
-            await filings.show_step(connection, state["filing_id"], "EXTRACTING")
-            passages = await search.find_passages(
-                connection, state["filing_id"], group, extract.PASSAGE_CHARACTERS
-            )
-            claims = await extract.ask_for_terms(connection, group, passages)
-        return {"claims": {name: claim.model_dump() for name, claim in claims.items()}}
+            return {"claims": await look(connection, state, group)}
 
     return step
 
 
+async def _read(connection: filings.Connection, state: State, group: Group) -> dict[str, Said]:
+    filing_id = state["filing_id"]
+    await filings.show_step(connection, filing_id, "EXTRACTING")
+    passages = await search.find_passages(connection, filing_id, group, extract.PASSAGE_CHARACTERS)
+    lessons = await memory.recall(
+        connection, {field.name: memory.situation(field) for field in group.fields}
+    )
+    claims = await extract.ask_for_terms(connection, group, passages, lessons)
+    found = sum(claim.value is not None for claim in claims.values())
+    text = f"Read {len(passages)} passages and gave {found} of {len(claims)} terms."
+    if lessons:
+        text += f" Used lessons about {_labels(list(lessons))}."
+    await agents.note(connection, filing_id, 0, group.agent, 0, text)
+    return {name: Said(value=claim.value, quote=claim.quote) for name, claim in claims.items()}
+
+
+async def _look_again(
+    connection: filings.Connection, state: State, group: Group
+) -> dict[str, Said]:
+    """Only an answer that is better than the first one replaces it."""
+    filing_id = state["filing_id"]
+    orders = {f.name: state["orders"][f.name] for f in group.fields if f.name in state["orders"]}
+    pages = await filings.load_pages(connection, filing_id)
+    before = {term.name: term for term in _terms(state, pages)}
+    try:
+        answer = await agents.look_again(
+            connection,
+            filing_id,
+            group.agent,
+            orders,
+            await _lessons(connection, before, orders),
+            pages,
+        )
+    except AIError as error:
+        # The first reading is still good, so a person can go on with that.
+        text = f"Couldn't finish the second look. {error}"
+        await agents.note(connection, filing_id, 1, group.agent, agents.MAX_MOVES + 1, text)
+        return {}
+    better = {}
+    for name, claim in answer.items():
+        status = verify(FIELDS[name], claim.value, claim.quote, pages).status
+        if status == "VERIFIED" or (status, before[name].status) == ("NEEDS_CHECK", "NOT_FOUND"):
+            better[name] = Said(value=claim.value, quote=claim.quote)
+    return better
+
+
+async def _lessons(
+    connection: filings.Connection, terms: dict[str, Term], names: Any
+) -> dict[str, list[str]]:
+    return await memory.recall(
+        connection,
+        {
+            name: memory.situation(FIELDS[name], terms[name].note or "Found nothing.")
+            for name in names
+        },
+    )
+
+
 async def _check(state: State) -> dict[str, Any]:
-    claims = {name: extract.Claim(**claim) for name, claim in state["claims"].items()}
+    """Tell people what the quote check says. The steps after this one ask it again themselves."""
     async with await connect() as connection:
-        await filings.check(connection, state["filing_id"], claims)
+        await filings.show_step(connection, state["filing_id"], "CHECKING")
+        terms = _terms(state, await filings.load_pages(connection, state["filing_id"]))
+        by_status = {
+            status: [term.name for term in terms if term.status == status]
+            for status in ("VERIFIED", "NEEDS_CHECK", "NOT_FOUND")
+        }
+        text = f"{len(by_status['VERIFIED'])} of {len(terms)} terms are proven by their quotes."
+        if names := by_status["NEEDS_CHECK"]:
+            text += f" Not proven: {_labels(names)}."
+        if names := by_status["NOT_FOUND"]:
+            text += f" Not found: {_labels(names)}."
+        await agents.note(connection, state["filing_id"], state["round"], "check", 0, text)
     return {}
 
 
-async def _review(state: State) -> Command[Literal["write_report", "__end__"]]:
+async def _critic(state: State) -> dict[str, Any]:
+    """Judge every proven answer that the critic hasn't seen yet."""
+    filing_id, claims = state["filing_id"], _claims(state)
+    seen = {name: (old["value"], old["quote"]) for name, old in state["judged"].items()}
+    async with await connect() as connection:
+        pages = await filings.load_pages(connection, filing_id)
+        unseen = [name for name, claim in claims.items() if seen.get(name) != claim]
+        new = [
+            term
+            for term in (verify(FIELDS[name], *claims[name], pages) for name in unseen)
+            if term.status == "VERIFIED"
+        ]
+        if not new:
+            return {}
+        doubts = await agents.criticise(connection, new, pages)
+        doubted = [f"{FIELDS[name].label}: {doubt}" for name, doubt in doubts.items() if doubt]
+        text = f"Agreed with {len(new) - len(doubted)} of {len(new)} quotes."
+        await agents.note(
+            connection, filing_id, state["round"], "critic", 0, " ".join([text, *doubted])
+        )
+    return {
+        "judged": {
+            name: Judged(value=claims[name][0], quote=claims[name][1], doubt=doubt)
+            for name, doubt in doubts.items()
+        }
+    }
+
+
+async def _after_critic(state: State) -> Literal["supervisor", "save"]:
+    if state["round"]:
+        return "save"
+    async with await connect() as connection:
+        terms = _terms(state, await filings.load_pages(connection, state["filing_id"]))
+    return "save" if all(term.status == "VERIFIED" for term in terms) else "supervisor"
+
+
+async def _supervisor(
+    state: State,
+) -> Command[Literal["price_agent", "dates_agent", "entitlement_agent", "save"]]:
+    filing_id = state["filing_id"]
+    async with await connect() as connection:
+        terms = _terms(state, await filings.load_pages(connection, filing_id))
+        problems = {term.name: term for term in terms if term.status != "VERIFIED"}
+        try:
+            orders = await agents.supervise(
+                connection,
+                list(problems.values()),
+                await _lessons(connection, problems, problems),
+            )
+        except AIError as error:
+            text = f"Couldn't plan a second look. {error}"
+            await agents.note(connection, filing_id, 1, "supervisor", 0, text)
+            return Command(goto="save")
+        for number, (name, order) in enumerate(orders.items()):
+            what = "Look again" if order.look_again else "Left to a person"
+            text = f"{FIELDS[name].label}. {what}: {order.instruction}"
+            await agents.note(connection, filing_id, 1, "supervisor", number, text)
+    again = {name: order.instruction for name, order in orders.items() if order.look_again}
+    if not again:
+        return Command(goto="save")
+    chosen: Any = sorted({f"{agents.agent_of(name)}_agent" for name in again})
+    return Command(goto=chosen, update={"round": 1, "orders": again})
+
+
+async def _save(state: State) -> dict[str, Any]:
+    async with await connect() as connection:
+        pages = await filings.load_pages(connection, state["filing_id"])
+        await filings.save_terms(connection, state["filing_id"], _terms(state, pages))
+    return {}
+
+
+async def _review(state: State) -> Command[Literal["learn", "__end__"]]:
     """Wait for a person. This step starts over when the workflow goes on, so it only reads."""
     async with await connect() as connection:
         status = await filings.status_of(connection, state["filing_id"])
     if status == "IN_REVIEW":
         interrupt("Waiting for a person to approve or reject this filing")
     if status == "FINALISING":
-        return Command(goto="write_report")
+        return Command(goto="learn")
     return Command(goto="__end__")
+
+
+async def _learn(state: State) -> dict[str, Any]:
+    async with await connect() as connection:
+        learned = await memory.learn(connection, state["filing_id"])
+        if learned:
+            text = f"Remembered {learned} corrections for later filings."
+            if learned == 1:
+                text = "Remembered 1 correction for later filings."
+            await agents.note(connection, state["filing_id"], 2, "memory", 0, text)
+    return {}
 
 
 async def _write_report(state: State) -> dict[str, Any]:
@@ -88,17 +276,24 @@ def _build() -> StateGraph[State, None, State, State]:
     graph = StateGraph(State)
     graph.add_node("parse", _parse)
     graph.add_node("check", _check)
+    graph.add_node("critic", _critic)
+    graph.add_node("supervisor", _supervisor)
+    graph.add_node("save", _save)
     graph.add_node("review", _review)
+    graph.add_node("learn", _learn)
     graph.add_node("write_report", _write_report)
     graph.add_conditional_edges(START, _start_at)
-    extracting = []
     for group in BUYBACK:
-        name = f"extract_{group.title.split()[0].lower()}"
-        graph.add_node(name, _extract(group))
+        name = f"{group.agent}_agent"
+        graph.add_node(name, _specialist(group))
         graph.add_edge("parse", name)
-        extracting.append(name)
-    graph.add_edge(extracting, "check")
-    graph.add_edge("check", "review")
+        # Not one edge from all three: that would wait for those the supervisor didn't choose.
+        # Those that run do so in the same step, so the check still runs once, after the last.
+        graph.add_edge(name, "check")
+    graph.add_edge("check", "critic")
+    graph.add_conditional_edges("critic", _after_critic)
+    graph.add_edge("save", "review")
+    graph.add_edge("learn", "write_report")
     graph.add_edge("write_report", END)
     return graph
 
@@ -124,7 +319,7 @@ async def run(filing_id: str) -> None:
 
         begin: Any = None  # carry on
         if saved.created_at is None:
-            begin = State(filing_id=filing_id, claims={})
+            begin = State(filing_id=filing_id, claims={}, judged={}, round=0, orders={})
         elif saved.interrupts:
             begin = Command(resume=status)
         await graph.ainvoke(begin, config, durability="sync")

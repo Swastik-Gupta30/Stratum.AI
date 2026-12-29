@@ -1,48 +1,10 @@
 // These use the real API, worker and database, with a fake AI. See docker-compose.browser-test.yml.
 import { expect, test } from '@playwright/test'
 import { password, signIn } from './accounts.js'
-import { letterPdf } from './letter.js'
+import { addFiling, correct, settle, tab, term } from './filing.js'
 
 test.setTimeout(120_000)
 
-/** A filing that was read and waits for review. The server keeps them, so each has its own company. */
-async function addFiling(page, browser, { project }, kind = '') {
-  const company = `${project.name}${Date.now()}${Math.floor(Math.random() * 1000)}${kind} Looms Limited`
-  await signIn(page, 'analyst')
-  const reply = await page.request.post('/api/filings', {
-    multipart: {
-      file: {
-        name: 'letter.pdf',
-        mimeType: 'application/pdf',
-        buffer: await letterPdf(browser, company),
-      },
-    },
-  })
-  const { id } = await reply.json()
-  const status = async () => (await (await page.request.get(`/api/filings/${id}`)).json()).status
-  await expect.poll(status, { timeout: 90_000 }).toBe('IN_REVIEW')
-  return { id, company, url: `/filings/${id}` }
-}
-
-/** Corrects a term without the page. */
-async function correct(page, id, name, value) {
-  const { version } = await (await page.request.get(`/api/filings/${id}`)).json()
-  const reply = await page.request.put(`/api/filings/${id}/terms/${name}`, {
-    data: { version, value, reason: 'Read on page 1' },
-  })
-  expect(reply.ok()).toBe(true)
-}
-
-/** Settles the two terms the fake AI leaves open. */
-async function settle(page, id) {
-  await correct(page, id, 'size_percent', '9.72')
-  await correct(page, id, 'record_price', '500')
-}
-
-const term = (page, label) =>
-  page.getByRole('listitem').filter({ has: page.getByText(label, { exact: true }) })
-const tab = (page, name) =>
-  page.getByRole('navigation', { name: 'Parts of this filing' }).getByRole('link', { name })
 const effect = (page) => page.getByRole('status', { name: 'Effect of the correction' })
 
 async function openCorrection(page, label) {
@@ -277,7 +239,7 @@ test('the review fits a small screen', async ({ page, browser }, info) => {
   await expect(effect(page)).toContainText('Shares accepted')
   await expect(term(page, 'Small shareholders')).toContainText('5 for every 33')
   await fits()
-  for (const view of ['Outcome', 'Checks', 'History']) {
+  for (const view of ['Outcome', 'Checks', 'Agents', 'History']) {
     await tab(page, view).click()
     await expect(tab(page, view)).toHaveAttribute('aria-current', 'page')
     await fits()
