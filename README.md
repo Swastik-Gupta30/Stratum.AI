@@ -18,7 +18,7 @@ CAACE helps an analyst check Indian corporate-action filings such as buybacks an
 | 2 | Buyback maths, tax by date, SEBI rules, calculator page | Built |
 | 3 | PDF upload and extraction with verified sources | Built |
 | 4 | Review, correct, approve, history, logins | Built |
-| Agents | LangGraph workflow, agents that check and repair each other's work, memory of corrections, a live view of the agents, searching again with a hint, questions about a filing, and SEBI rules explained (built). Next: measuring | In progress |
+| Agents | LangGraph workflow, agents that check and repair each other's work, memory of corrections, a live view of the agents, searching again with a hint, questions about a filing, and SEBI rules explained | Built |
 | 5 | Finished interface | Planned |
 | 6 | Other event types and published accuracy results | Planned |
 | 7 | Public demo | Planned |
@@ -37,18 +37,35 @@ Each term has one of three states:
 
 A filing takes four AI calls if everything is found at once, and around ten if agents have to look again. The report takes one or two more. Replies are saved, so trying again after a failure repeats no finished call. Scanned PDFs aren't supported yet.
 
-**How well it works:** `backend/accuracy` holds the hand-read answers for five real letters (Infosys, Go Fashion, Nureca, Shardul Securities and SIS). On 29 December 2026, all 70 terms were right and Verified. Before the critic, the supervisor and the second look were added, it was 67, and 3 needed a check. The search and the prompts were tuned on these same five, and an AI doesn't always answer the same, so expect less on other letters. To measure it again with your own key: `python backend/accuracy/check.py`.
+### How well it works
+
+`backend/accuracy` holds the hand-read answers for five real letters (Infosys, Go Fashion, Nureca, Shardul Securities and SIS), 14 terms each. On 28 and 29 December 2026 they were read three times. Each time, the version before the agents (`8eb5781`) and the one with them (`e6af8ce`) started from the same first AI readings, so the difference comes from the critic, the supervisor and the second look.
+
+| Right and Verified | Round 1 | Round 2 | Round 3 | Together |
+|---|---|---|---|---|
+| Without the agents | 67 of 70 | 65 of 70 | 68 of 70 | 200 of 210 |
+| With the agents | 69 of 70 | 69 of 70 | 70 of 70 | 208 of 210 |
+
+- **Wrong but Verified:** none, in either version. Every other term was marked "Needs check".
+- **Repaired:** the agents settled 9 of the 10 terms that were open without them.
+- **Still open:** in one case the critic wrote a "doubt" that in fact agreed with the answer. In the other it rightly objected to a quote from the wrong row of a table, but an unusable AI reply ended the second look.
+- **Cost:** 5.7 AI calls and 18,600 tokens a filing on average, instead of 3 calls and 12,300 tokens. Unusable replies aren't counted.
+- **Time:** 73 to 151 seconds a filing with the agents, in rounds 2 and 3, on Groq's free plan.
+
+The search and the prompts were tuned on these same five letters, so expect less on others. To read them once with your own key: `python backend/accuracy/check.py`.
 
 ## Reviewing a filing
 
-A filing that was read has five tabs next to its PDF:
+A filing that was read has six tabs next to its PDF:
 
 - **Terms:** the 14 terms. **Edit** corrects one and shows at once what that changes. Every correction needs a reason.
 - **Outcome:** tendering against selling, after tax, for an investor you can change. Only values with proof in the PDF, or set by a person, enter the maths.
 - **Checks:** the SEBI rules, each with its result, reason and source.
+- **Ask:** questions about the filing, answered with quotes and pages. See below.
 - **Agents:** who does what, and what each agent did: its searches, the doubts, and the supervisor's instructions. While a filing is being read, the page shows this live.
-- **Search again:** if a value is missing or looks wrong, an analyst can give the agent a hint, such as “Look at the table on page 12”. The filing can't be changed or approved while the agent searches. What it finds has to pass the same quote check and the critic, and never replaces a better answer or a value that a person set. The hint and the result are in the history.
 - **History:** who did what, when and why. The database refuses to change or delete these lines.
+
+**Search again:** on the Terms tab, if a value is missing or looks wrong, an analyst can give the agent a hint, such as “Look at the table on page 12”. The filing can't be changed or approved while the agent searches. What it finds has to pass the same quote check and the critic, and never replaces a better answer or a value that a person set. The hint and the result are in the history.
 
 An approver then approves or rejects the filing. Approving needs every "Needs check" term to be settled first. It fixes the values, and CAACE writes the report. One more AI call words the summary, but the AI never writes a number: it writes codes such as `[offer_price]`, and code puts the approved values there. If the AI adds a number of its own, it is told so and tries once more. If that fails too, or the AI can't be reached, a summary put together by code is used, and the report says so.
 
