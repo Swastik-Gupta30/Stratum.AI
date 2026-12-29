@@ -1,4 +1,4 @@
-"""SEBI rules a tender-offer buyback can be checked against.
+"""SEBI rules that a filing can be checked against, by type of filing.
 
 A rule never guesses. If a date is missing, or the rule wasn't in force yet, the result is
 "not checked" and says why.
@@ -15,6 +15,9 @@ from pydantic import BaseModel
 from caace.workdays import NoCalendar, count_working_days, working_days_after
 
 REGULATIONS = "https://www.sebi.gov.in/sebi_data/attachdocs/jul-2026/1784895062551.pdf"
+TAKEOVERS = "https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1785911192198.pdf"
+CAPITAL_ISSUES = "https://www.sebi.gov.in/sebi_data/attachdocs/mar-2026/1774592300989.pdf"
+RIGHTS = "https://www.sebi.gov.in/sebi_data/attachdocs/feb-2026/1770636136785.pdf"
 
 
 class Check(BaseModel):
@@ -30,16 +33,23 @@ class Check(BaseModel):
 
 @dataclass(frozen=True)
 class Offer:
-    record_date: date | None
-    letter_date: date | None
-    open_date: date | None
-    close_date: date | None
-    payment_date: date | None
-    size_percent: Decimal | None
+    """What is known about an offer. Every type of filing has some of these."""
+
+    record_date: date | None = None
+    identified_date: date | None = None
+    letter_date: date | None = None
+    open_date: date | None = None
+    renounce_date: date | None = None
+    close_date: date | None = None
+    payment_date: date | None = None
+    size_percent: Decimal | None = None
+    offer_price: Decimal | None = None
+    negotiated_price: Decimal | None = None
+    average_price: Decimal | None = None
 
 
 class _NotGiven(Exception):
-    """The offer's own facts are missing or contradict each other."""
+    """The offer's own facts are missing, contradict each other or don't settle the question."""
 
 
 def _need[T](value: T | None, name: str) -> T:
@@ -89,6 +99,86 @@ def _size(offer: Offer) -> tuple[bool, str]:
     return size <= 25, f"{size:f}% of paid-up capital and free reserves. The limit is 25%."
 
 
+# ---- Open offers ----
+
+
+def _open_size(offer: Offer) -> tuple[bool, str]:
+    size = _need(offer.size_percent, "The size of the open offer")
+    if size < 26:
+        # Smaller offers can be right, and the letter's own terms don't settle that.
+        raise _NotGiven(
+            f"{size:f}% is below 26%. That is allowed in some cases, such as a voluntary offer or "
+            "when the public holds fewer shares. See what the letter says about it."
+        )
+    return True, f"{size:f}% of all shares. At least 26% is needed."
+
+
+def _identified(offer: Offer) -> tuple[bool, str]:
+    before = working_days_after(
+        *_period(offer.identified_date, "The identified date", offer.open_date, "The opening date")
+    )
+    return before == 10, f"{_days(before)} before the offer opens. It must be the 10th."
+
+
+def _open_window(offer: Offer) -> tuple[bool, str]:
+    length = count_working_days(
+        *_period(offer.open_date, "The opening date", offer.close_date, "The closing date")
+    )
+    return length == 10, f"Open for {_days(length)}. It must be exactly 10."
+
+
+def _open_payment(offer: Offer) -> tuple[bool, str]:
+    taken = working_days_after(
+        *_period(offer.close_date, "The closing date", offer.payment_date, "The payment date")
+    )
+    return taken <= 10, f"Paid within {_days(taken)} after the offer closes. The limit is 10."
+
+
+def _floor(offer: Offer) -> tuple[bool, str]:
+    price = _need(offer.offer_price, "The offer price")
+    floors = [
+        (floor, name)
+        for floor, name in (
+            (offer.negotiated_price, "the price agreed with the sellers"),
+            (offer.average_price, "the 60-day average market price"),
+        )
+        if floor is not None
+    ]
+    if not floors:
+        raise _NotGiven("The letter gives neither an agreed price nor a 60-day average price.")
+    text = " and ".join(f"{name} (₹{floor:f})" for floor, name in floors)
+    if price < max(floors)[0]:
+        return False, f"The offer price of ₹{price:f} is below {text}."
+    return True, (
+        f"The offer price of ₹{price:f} isn't below {text}. The rule has other minimum prices "
+        "too, which aren't checked."
+    )
+
+
+# ---- Rights issues ----
+
+
+def _issue_period(offer: Offer) -> tuple[bool, str]:
+    first, last = _period(offer.open_date, "The opening date", offer.close_date, "The closing date")
+    days = (last - first).days + 1
+    return 7 <= days <= 30, f"Open for {days} days. It must be 7 to 30."
+
+
+def _rights_trading(offer: Offer) -> tuple[bool, str]:
+    left = working_days_after(
+        *_period(
+            offer.renounce_date,
+            "The last day to sell the rights",
+            offer.close_date,
+            "The closing date",
+        )
+    )
+    return left >= 3, (
+        f"Trading in the rights ends {_days(left)} before the issue, counted with SEBI's own "
+        "holidays. It must be at least 3."
+    )
+
+
 @dataclass(frozen=True)
 class Rule:
     id: str
@@ -97,12 +187,13 @@ class Rule:
     start: date
     end: date | None
     test: Callable[[Offer], tuple[bool, str]]
+    url: str = REGULATIONS
 
 
 _2023 = date(2023, 3, 9)
 _REGULATIONS_2018 = "SEBI Buy-Back Regulations 2018, regulation"
 
-RULES = [
+_BUYBACK = [
     Rule(
         "BUYBACK-LETTER",
         "Letter of offer sent within 2 working days",
@@ -137,9 +228,84 @@ RULES = [
     ),
 ]
 
+_2011 = date(2011, 10, 22)  # when the Takeover Regulations took effect
+_TAKEOVER = "SEBI Takeover Regulations 2011, regulation"
+_OPEN_OFFER = [
+    Rule(
+        "OPEN-OFFER-SIZE",
+        "Open offer for at least 26% of all shares",
+        f"{_TAKEOVER} 7(1)",
+        _2011,
+        None,
+        _open_size,
+        TAKEOVERS,
+    ),
+    Rule(
+        "OPEN-OFFER-IDENTIFIED",
+        "Identified date 10 working days before the offer opens",
+        f"{_TAKEOVER} 2(1)(k)",
+        _2011,
+        None,
+        _identified,
+        TAKEOVERS,
+    ),
+    Rule(
+        "OPEN-OFFER-WINDOW",
+        "Offer open for 10 working days",
+        f"{_TAKEOVER} 18(8)",
+        _2011,
+        None,
+        _open_window,
+        TAKEOVERS,
+    ),
+    Rule(
+        "OPEN-OFFER-PAYMENT",
+        "Shareholders paid within 10 working days",
+        f"{_TAKEOVER} 18(10)",
+        _2011,
+        None,
+        _open_payment,
+        TAKEOVERS,
+    ),
+    Rule(
+        "OPEN-OFFER-PRICE",
+        "Offer price not below the agreed price or the 60-day average",
+        f"{_TAKEOVER} 8(2)(a) and (d)",
+        _2011,
+        None,
+        _floor,
+        TAKEOVERS,
+    ),
+]
+
+_ICDR = "SEBI master circular on capital issues,"
+_RIGHTS_ISSUE = [
+    Rule(
+        "RIGHTS-PERIOD",
+        "Issue open for 7 to 30 days",
+        f"{_ICDR} chapter 2, paragraph 1.6",
+        date(2025, 4, 7),
+        None,
+        _issue_period,
+        RIGHTS,
+    ),
+    Rule(
+        "RIGHTS-TRADING",
+        "Trading in the rights ends at least 3 working days earlier",
+        f"{_ICDR} chapter 2, paragraph 1.9.1",
+        date(2022, 5, 19),
+        None,
+        _rights_trading,
+        RIGHTS,
+    ),
+]
+
+# For mergers and demergers there are none: a company law tribunal decides about those.
+RULES = {"BUYBACK": _BUYBACK, "OPEN_OFFER": _OPEN_OFFER, "RIGHTS_ISSUE": _RIGHTS_ISSUE}
+
 
 def _run(rule: Rule, offer: Offer) -> tuple[Literal["pass", "fail", "not_checked"], str]:
-    day = offer.record_date or offer.open_date or offer.payment_date
+    day = offer.record_date or offer.open_date or offer.close_date or offer.payment_date
     if day is None:
         return "not_checked", "The dates of the offer are missing."
     if day < rule.start or (rule.end and day > rule.end):
@@ -151,9 +317,10 @@ def _run(rule: Rule, offer: Offer) -> tuple[Literal["pass", "fail", "not_checked
     return ("pass" if passed else "fail"), reason
 
 
-def check(offer: Offer) -> list[Check]:
+def check(event: str, offer: Offer) -> list[Check]:
+    """`event` is the type of filing, as in `fields.EVENTS`."""
     checks = []
-    for rule in RULES:
+    for rule in RULES.get(event, []):
         result, reason = _run(rule, offer)
         checks.append(
             Check(
@@ -162,7 +329,7 @@ def check(offer: Offer) -> list[Check]:
                 result=result,
                 reason=reason,
                 reference=rule.reference,
-                url=REGULATIONS,
+                url=rule.url,
                 start=rule.start,
                 end=rule.end,
             )

@@ -1,11 +1,22 @@
 import { readFile } from 'node:fs/promises'
 
-const html = readFile(new URL('../../backend/tests/files/letter.html', import.meta.url), 'utf8')
-
-/** The made-up letter of offer as a PDF. Every company name gives a different file. */
-export async function letterPdf(browser, company = 'Banyan Looms Limited') {
-  return printPdf(browser, (await html).replaceAll('Banyan Looms Limited', company))
+/** The made-up filings in backend/tests/files, and the company that each is about. */
+export const kinds = {
+  letter: 'Banyan Looms Limited',
+  'open-offer': 'Banyan Mills Limited',
+  'rights-issue': 'Banyan Foods Limited',
+  merger: 'Banyan Cables Limited',
+  demerger: 'Banyan Paper Limited',
 }
+
+/** A made-up filing as a PDF. Every company name gives a different file. */
+export async function filingPdf(browser, kind, company = kinds[kind]) {
+  const file = new URL(`../../backend/tests/files/${kind}.html`, import.meta.url)
+  const html = await readFile(file, 'utf8')
+  return printPdf(browser, html.replaceAll(kinds[kind], company))
+}
+
+export const letterPdf = (browser, company) => filingPdf(browser, 'letter', company)
 
 export async function printPdf(browser, content) {
   const page = await browser.newPage()

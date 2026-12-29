@@ -14,7 +14,7 @@ from decimal import Decimal
 from itertools import pairwise
 from typing import Literal
 
-from caace.fields import FIELDS, Field, Kind
+from caace.fields import Event, Field, Kind
 from caace.pdf import Box, Page
 
 
@@ -49,6 +49,7 @@ def verify(asked: Field, value: str | None, quote: str | None, pages: list[Page]
 
 
 def assess(
+    event: Event,
     claims: dict[str, tuple[str | None, str | None]],
     doubts: dict[str, str],
     pages: list[Page],
@@ -56,16 +57,16 @@ def assess(
     """Every term as people will see it. `claims` has the AI's value and quote for each term, and
     `doubts` what the critic holds against some of them. A doubt can only lower a term.
     """
-    terms = [verify(asked, *claims[name], pages) for name, asked in FIELDS.items()]
-    return settle([replace(term, doubt=doubts.get(term.name)) for term in terms], {})
+    terms = [verify(asked, *claims[name], pages) for name, asked in event.fields.items()]
+    return settle(event, [replace(term, doubt=doubts.get(term.name)) for term in terms], {})
 
 
-def settle(terms: list[Term], set_by_people: dict[str, str | None]) -> list[Term]:
+def settle(event: Event, terms: list[Term], set_by_people: dict[str, str | None]) -> list[Term]:
     """Work out again which of the proven terms can count as Verified: those that nothing speaks
     against. Values that people set count too, and nothing changes those.
     """
     values = {term.name: term.value for term in terms if term.proven} | set_by_people
-    notes = disagreements({name: value for name, value in values.items() if value})
+    notes = disagreements(event, {name: value for name, value in values.items() if value})
     settled = []
     for term in terms:
         if term.proven and term.name not in set_by_people:
@@ -76,10 +77,7 @@ def settle(terms: list[Term], set_by_people: dict[str, str | None]) -> list[Term
     return settled
 
 
-_ORDER = ("record_date", "open_date", "close_date", "payment_date")
-
-
-def disagreements(values: dict[str, str]) -> dict[str, str]:
+def disagreements(event: Event, values: dict[str, str]) -> dict[str, str]:
     """Values that can't all be right, so at least one was misread. By term, with the reason.
 
     Not for SEBI's rules: a filing that breaks one was read correctly, and has to show as a fail.
@@ -92,10 +90,11 @@ def disagreements(values: dict[str, str]) -> dict[str, str]:
         if abs(price * shares - size) > size / 100:
             text = "Price times shares isn't the total amount, so one of the three may be wrong."
             found |= dict.fromkeys(amounts, text)
-    known = [name for name in _ORDER if name in values]
+    known = [name for name in event.order if name in values]
     for earlier, later in pairwise(known):
         if values[earlier] > values[later]:
-            text = f"{FIELDS[earlier].label} is after {_title(FIELDS[later])}, so one may be wrong."
+            first, then = event.fields[earlier], event.fields[later]
+            text = f"{first.label} is after {_title(then)}, so one may be wrong."
             found |= {earlier: text, later: text}
     return found
 
@@ -112,6 +111,8 @@ def _unproven(asked: Field, value: str, quote: str | None, note: str) -> Term:
 
 
 def _check(asked: Field, claimed: str, page: Page, start: int, end: int) -> Term:
+    if asked.revised:  # the quote may have left out the last column
+        end = len(page.text) if (line := page.text.find("\n", end)) < 0 else line
     quote = page.text[start:end]
 
     def result(found: Value | None, note: str | None) -> Term:
@@ -130,11 +131,12 @@ def _check(asked: Field, claimed: str, page: Page, start: int, end: int) -> Term
 
     if asked.kind == "name":
         for at, until in _spans(claimed, quote):
-            if asked.cue.match(quote, until):
+            if asked.cue.match(quote, until) or (asked.before and asked.before.search(quote[:at])):
+                until = at + len(quote[at:until].rstrip(",;:"))  # the sentence goes on after it
                 return result(Value(at, until, " ".join(quote[at:until].split())), None)
-        return result(None, "The quote doesn't show that this is the company making the offer.")
+        return result(None, f"The quote doesn't show that this is the {_title(asked)}.")
 
-    in_quote = list(read_values(asked.kind, quote))
+    in_quote = list(read_values(asked.kind, quote, in_cell=asked.in_cell))
     wanted = _claimed_value(asked.kind, claimed)
     matching = [found for found in in_quote if found.value == wanted]
     if not matching:
@@ -146,6 +148,8 @@ def _check(asked: Field, claimed: str, page: Page, start: int, end: int) -> Term
         return result(matching[0], None)
     for cue in cues:
         after = next((found for found in in_quote if found.start >= cue.end()), None)
+        if after and asked.revised:
+            after = _last_date(after, in_quote, quote)
         if after in matching:
             return result(after, None)
     return result(matching[0], "The quote has several values, and it isn't clear this is the one.")
@@ -191,18 +195,16 @@ def prove(statement: str, quote: str, pages: list[Page]) -> Proof | str:
     return Proof(page.number, " ".join(words.split()), _boxes(page, start, end))
 
 
+def _numbered(words: str, start: int, step: int = 1) -> dict[str, int]:
+    return {word: start + at * step for at, word in enumerate(words.split())}
+
+
 _SMALL = {
-    word: number
-    for number, word in enumerate(
-        "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
-        "sixteen seventeen eighteen nineteen".split(),
-        start=1,
-    )
-} | {
-    word: number * 10
-    for number, word in enumerate(
-        "twenty thirty forty fifty sixty seventy eighty ninety".split(), start=2
-    )
+    **_numbered("one two three four five six seven eight nine ten eleven twelve thirteen", 1),
+    **_numbered("fourteen fifteen sixteen seventeen eighteen nineteen", 14),
+    **_numbered("twenty thirty forty fifty sixty seventy eighty ninety", 20, 10),
+    # "The tenth working day" is the 10th. Not "first" to "third", which mostly don't count.
+    **_numbered("fourth fifth sixth seventh eighth ninth tenth eleventh twelfth", 4),
 }
 _BIG = {"hundred": 100, "thousand": 1000, **_UNITS}
 _WORDS = "|".join([*sorted(_SMALL, key=len, reverse=True), *_BIG])
@@ -348,17 +350,25 @@ _UNIT = r"(?P<unit>crore|lakh|lac|million|billion)s?\b"
 # "`" is how a rupee sign comes out of some older PDF fonts.
 _MONEY = re.compile(
     rf"(?P<sign>₹|`|\brs\b\.?|\binr\b)?[\s|]*(?<![\d.,])(?P<number>{_NUMBER})"
-    rf"(?:\s*(?P<dash>/-))?(?:\s*{_UNIT})?",
+    # A footnote mark can stand between the number and its unit: "₹2458.42* Lakhs"
+    rf"(?:\s*(?P<dash>/-))?(?:[\s*#^@$]*{_UNIT})?",
     re.IGNORECASE,
 )
+_CELL = re.compile(rf"(?:^|(?<=\| ))(?P<number>{_NUMBER})(?=\s*(?:\||$))", re.MULTILINE)
 _COUNT = re.compile(
     rf"(?<![\d.,/-])(?<!₹)(?<!₹\s)(?P<number>{_NUMBER})(?![.,]?\d)(?!\s*(?:%|/|{_UNIT}))",
     re.IGNORECASE,
 )
 _PERCENT = re.compile(rf"(?<![\d.,])(?P<number>{_NUMBER})\s*(?:%|per\s?cent)", re.IGNORECASE)
+_SHARES = (
+    rf"{_NUMBER}\s*(?:\([^)]*\)\s*)?(?:fully[\s-]+paid[\s-]*up\s+)?(?:new\s+)?(?:rights\s+)?"
+    r"(?:equity\s+)?shares?\b"
+)
+# "1.8 equity shares of face value of Rs. 2/- each of … for every 10 equity shares". Between the
+# two numbers there can't be another number of shares.
 _RATIO = re.compile(
-    rf"(?<![\d.,])(?P<buys>{_NUMBER})\s*(?:\([^)]*\)\s*)?(?:fully\s+paid[\s-]*up\s+)?"
-    rf"(?:equity\s+)?shares?\s*(?:\([^)]*\)\s*)?(?:for|out\s+of)\s+every\s*(?P<per>{_NUMBER})",
+    rf"(?<![\d.,])(?=(?P<buys>{_NUMBER})){_SHARES}(?:(?!{_SHARES})[^|]){{0,260}}?"
+    rf"\b(?:(?:for|out\s+of|against)\s+every|holding)\s*(?P<per>{_NUMBER})(?!\d|\.\d|\s*%)",
     re.IGNORECASE,
 )
 _MONTH = r"(?P<month>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
@@ -381,14 +391,19 @@ _YES = re.compile(
 _DOUBT = re.compile(r"\b(?:not?|nor|neither|never|none|if|unless|whether)\b", re.IGNORECASE)
 
 
-def read_values(kind: Kind, text: str) -> Iterator[Value]:
-    """Every value of this kind in `text`, in order."""
+def read_values(kind: Kind, text: str, *, in_cell: bool = False) -> Iterator[Value]:
+    """Every value of this kind in `text`, in order. With `in_cell`, a number that has a table cell
+    to itself is an amount too, even without a rupee sign.
+    """
     match kind:
         case "money":
+            alone = {match.start("number") for match in _CELL.finditer(text)} if in_cell else set()
             for match in _MONEY.finditer(text):
-                if match["sign"] or match["dash"] or match["unit"]:
+                known = match["sign"] or match["dash"] or match["unit"]
+                if known or match.start("number") in alone:
                     unit = _UNITS[match["unit"].lower()] if match["unit"] else 1
-                    yield Value(match.start(), match.end(), _plain(match["number"], unit))
+                    start = match.start() if known else match.start("number")
+                    yield Value(start, match.end(), _plain(match["number"], unit))
         case "count":
             for match in _COUNT.finditer(text):
                 yield Value(match.start(), match.end(), _plain(match["number"]))
@@ -429,8 +444,22 @@ def _dates(text: str) -> Iterator[Value]:
             yield Value(match.start(), match.end(), day.date().isoformat())
 
 
-def typed_value(kind: Kind, text: str) -> str | None:
+_DATE_EXTRAS = re.compile(r"(?:mon|tues|wednes|thurs|fri|satur|sun)day|\W|\d", re.IGNORECASE)
+
+
+def _last_date(first: Value, in_quote: list[Value], quote: str) -> Value:
+    """The last date of the same row: of a planned and a revised date, the revised one."""
+    last = first
+    for found in in_quote:
+        between = quote[last.end : found.start]
+        if found.start >= last.end and "\n" not in between and not _DATE_EXTRAS.sub("", between):
+            last = found
+    return last
+
+
+def typed_value(asked: Field, text: str) -> str | None:
     """What a person typed, in the fixed format. None unless it is exactly one possible value."""
+    kind = asked.kind
     text = " ".join(text.split())
     if kind == "name":
         return text or None
@@ -445,8 +474,10 @@ def typed_value(kind: Kind, text: str) -> str | None:
         value = _claimed_value(kind, text) if _SHORT_RATIO.fullmatch(text) else None
         if not value:
             return None
-        buys, per = (int(part) for part in value.split("/"))
-        return value if 0 < buys <= per <= 10**9 else None
+        buys, per = (Decimal(part) for part in value.split("/"))
+        if asked.swap:
+            return value if 0 < buys <= 10**9 and 0 < per <= 10**9 else None
+        return value if buys % 1 == per % 1 == 0 and 0 < buys <= per <= 10**9 else None
     text = _with_sign(kind, text)
     found = list(read_values(kind, text))
     if len(found) != 1 or (found[0].start, found[0].end) != (0, len(text)):
@@ -459,7 +490,7 @@ def typed_value(kind: Kind, text: str) -> str | None:
     return value if 0 < Decimal(value) <= (100 if kind == "percent" else 10**15) else None
 
 
-_SHORT_RATIO = re.compile(r"(\d[\d,]*)\s*(?::|/|for every)\s*(\d[\d,]*)")
+_SHORT_RATIO = re.compile(rf"({_NUMBER})\s*(?::|/|for every)\s*({_NUMBER})")
 
 
 def _with_sign(kind: Kind, text: str) -> str:

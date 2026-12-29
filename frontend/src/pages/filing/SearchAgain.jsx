@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useChange } from '../../api'
 import { button, input } from '../../components/looks'
 import { Spinner } from '../../components/StatusMark'
-import { agentNames } from './agentNames'
+import { agentName } from './agentNames'
 
 /** The form under a term that sends its agent back into the filing. */
 export function SearchAgain({ filing, term, onSent, onClose }) {
@@ -79,7 +79,7 @@ export function SearchResult({ filing, term }) {
       {last.action === 'SEARCHED' ? (
         <span className="flex flex-wrap items-center gap-x-2">
           <Spinner />
-          {filing.working ? `${agentNames[filing.working]} is working…` : 'Waiting to start…'}
+          {filing.working ? `${agentName(filing, filing.working)} is working…` : 'Waiting to start…'}
           <Link to="?view=agents" replace preventScrollReset className="underline underline-offset-4">
             Watch the agents
           </Link>

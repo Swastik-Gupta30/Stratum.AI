@@ -10,12 +10,13 @@ from psycopg.rows import DictRow
 from pydantic import BaseModel, ConfigDict
 
 from caace import ai
-from caace.review import Connection, Report, TermGroup, remember
+from caace.fields import Event
+from caace.review import Connection, Report, TermGroup, event_of, remember
 
 MAX_LENGTH = 1200
 ATTEMPTS = 2
 
-SYSTEM = """You write the opening paragraph of a report on a share buyback in India.
+SYSTEM = """You write the opening paragraph of a report on a DOCUMENT.
 Use only the facts you are given. Write two to four short, plain sentences.
 
 Where a value belongs, write its code in square brackets, for example: [offer_price]
@@ -66,27 +67,14 @@ def why_unusable(text: str, known: set[str]) -> str | None:
     return None
 
 
-def plain_summary(known: set[str]) -> str:
+def plain_summary(event: Event, known: set[str]) -> str:
     """The same facts in fixed sentences. Leaves out what the filing doesn't give."""
-    sentences = [
-        ({"max_shares"}, " up to [max_shares] of"),
-        ({"offer_size"}, ", for a total of up to [offer_size]"),
-    ]
-    shares, total = (text if needs <= known else "" for needs, text in sentences)
-    text = [f"[company_name] offers to buy back{shares} its shares at [offer_price] each{total}."]
-    for needs, sentence in (
-        ({"record_date"}, "Shareholders on [record_date] can take part."),
-        ({"open_date", "close_date"}, "The offer is open from [open_date] to [close_date]."),
-        ({"payment_date"}, "Payment is due by [payment_date]."),
-        ({"small_ratio"}, "Small shareholders are entitled to sell [small_ratio] shares held."),
-        ({"general_ratio"}, "All others are entitled to sell [general_ratio] shares held."),
-    ):
-        if needs <= known:
-            text.append(sentence)
-    return " ".join(text)
+    return " ".join(text for text in event.summary if set(_CODE.findall(text)) <= known)
 
 
-async def write_summary(connection: Connection, groups: list[TermGroup]) -> tuple[str, str | None]:
+async def write_summary(
+    connection: Connection, event: Event, groups: list[TermGroup]
+) -> tuple[str, str | None]:
     """The summary, and why it isn't the AI's if it isn't."""
     values = _values(groups)
     known = set(values)
@@ -98,9 +86,9 @@ async def write_summary(connection: Connection, groups: list[TermGroup]) -> tupl
     question, problem = "\n".join(facts), None
     for _ in range(ATTEMPTS):
         try:
-            answer = await ai.ask(connection, SYSTEM, question, Summary)
+            answer = await ai.ask(connection, event.about(SYSTEM), question, Summary)
         except ai.AIError as error:
-            return plain_summary(known), str(error)
+            return plain_summary(event, known), str(error)
         text = " ".join(answer.text.split())
         problem = why_unusable(text, known)
         if not problem:
@@ -108,7 +96,7 @@ async def write_summary(connection: Connection, groups: list[TermGroup]) -> tupl
         question += (
             f"\n\nYour last text can't be used: “{text[:MAX_LENGTH]}”\n{problem} Write it again."
         )
-    return plain_summary(known), problem
+    return plain_summary(event, known), problem
 
 
 async def finish(connection: Connection, filing_id: str) -> None:
@@ -117,7 +105,9 @@ async def finish(connection: Connection, filing_id: str) -> None:
     if not row:
         return
     report = Report.model_validate(row["content"])
-    summary, note = await write_summary(connection, report.groups)
+    summary, note = await write_summary(
+        connection, await event_of(connection, filing_id), report.groups
+    )
     async with connection.transaction():
         cursor = await connection.execute(
             """UPDATE filings SET status = 'COMPLETED', working = NULL

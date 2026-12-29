@@ -1,6 +1,6 @@
 import { Spinner, StatusMark } from '../../components/StatusMark'
 import { readingSteps } from '../../filingStatus'
-import { agentNames } from './agentNames'
+import { agentName } from './agentNames'
 
 const people = {
   IN_REVIEW: ['now', 'Your team decides'],
@@ -35,7 +35,7 @@ const fromLeft =
 export function Flow({ filing }) {
   const agent = (id, className) => {
     const [look, text] = stateOf(filing, id)
-    return <Node name={agentNames[id]} look={look} text={text} className={className} />
+    return <Node name={agentName(filing, id)} look={look} text={text} className={className} />
   }
   const [look, text] = people[filing.status] ?? ['off', filing.status === 'FAILED' ? 'Not run' : 'Waiting']
   return (

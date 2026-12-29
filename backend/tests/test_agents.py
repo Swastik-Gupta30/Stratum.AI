@@ -7,7 +7,7 @@ import pytest
 
 from caace import memory, search
 from caace.agents import MAX_MOVES
-from caace.fields import FIELDS
+from caace.fields import BUYBACK, EVENTS
 from caace.memory import without_values
 from tests import fake_groq
 from tests.test_filings import AI_DOWN, details, good_answer, upload, work
@@ -442,9 +442,11 @@ async def test_only_a_few_lessons_reach_a_question(api, db, connection, filing, 
            FROM filings WHERE filename = 'x.pdf'""",
         [other],
     )
-    field = FIELDS["record_price"]
+    field = BUYBACK.fields["record_price"]
     lessons = await memory.recall(
-        connection, {"record_price": memory.situation(field, "Found nothing.")}
+        connection, BUYBACK, {"record_price": memory.situation(field, "Found nothing.")}
     )
     assert len(lessons["record_price"]) == memory.PER_TERM
+    # Another type of filing words things differently, so it gets none of these.
+    assert await memory.recall(connection, EVENTS["OPEN_OFFER"], {"record_price": "x"}) == {}
     assert "Closing price of #" in lessons["record_price"][0]  # the most similar one first

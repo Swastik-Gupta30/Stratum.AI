@@ -15,6 +15,7 @@ from psycopg.types.json import Jsonb
 from caace import search
 from caace.ai import AIError
 from caace.auth import User
+from caace.fields import Event
 from caace.pdf import Page, PdfError, read_pages, split_into_passages
 from caace.review import remember
 from caace.verify import Term
@@ -31,14 +32,14 @@ def fingerprint(content: bytes) -> str:
 
 
 async def store(
-    connection: Connection, user: User, filename: str, content: bytes, pages: int
+    connection: Connection, user: User, filename: str, content: bytes, pages: int, event: Event
 ) -> str | None:
-    """Save an upload and return its id, or None if the same file is already stored."""
+    """Save an upload and return its id, or None if this file is already stored as this type."""
     name = PurePosixPath(filename.replace("\\", "/").replace("\x00", "")).name or "filing.pdf"
     cursor = await connection.execute(
         """INSERT INTO filings (filename, sha256, event_type, page_count)
-           VALUES (%s, %s, 'BUYBACK', %s) ON CONFLICT (sha256) DO NOTHING RETURNING id""",
-        [name[:200], fingerprint(content), pages],
+           VALUES (%s, %s, %s, %s) ON CONFLICT (sha256, event_type) DO NOTHING RETURNING id""",
+        [name[:200], fingerprint(content), event.id, pages],
     )
     row = await cursor.fetchone()
     if not row:

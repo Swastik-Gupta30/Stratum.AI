@@ -80,7 +80,7 @@ test('a correction changes the outcome and survives a refresh', async ({ page, b
   await page.getByLabel('Market price now').fill('800')
   await expect(answer).toContainText('Selling in the market leaves you ₹1,200.00 more after tax')
   await page.getByLabel('Shares held').fill('')
-  await expect(page.getByText("Some of the investor's values are missing")).toBeVisible()
+  await expect(page.getByText("Enter for the investor: Shares held.")).toBeVisible()
   await expect(page.getByText('Needed for the result.')).toBeVisible()
 
   await tab(page, 'History').click()
@@ -262,7 +262,7 @@ test('a number the AI made up never reaches the report', async ({ page, browser 
   await page.getByRole('dialog').getByRole('button', { name: 'Approve' }).click()
   const report = page.getByRole('article', { name: 'Report' })
   await expect(report).toContainText('Put together by code, not by AI.', { timeout: 60_000 })
-  await expect(report).toContainText('its shares at ₹640 each, for a total of up to ₹80 crore.')
+  await expect(report).toContainText('its shares at ₹640 each. It buys up to 12,50,000 shares. The total amount is up to ₹80 crore.')
   await expect(report).not.toContainText('641')
 })
 

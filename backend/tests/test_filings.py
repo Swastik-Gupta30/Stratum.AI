@@ -11,7 +11,7 @@ import pytest
 
 from caace import filings, pdf
 from caace.buyback import BuybackInput
-from caace.fields import FIELDS
+from caace.fields import BUYBACK
 from tests import fake_groq
 from tests.pdfs import make_pdf
 
@@ -77,7 +77,7 @@ async def test_a_filing_is_read_with_five_ai_calls(api, db, groq_replies, monkey
     assert (filing["status"], filing["failure_reason"]) == ("IN_REVIEW", None)
     assert filing["company_name"] == "Banyan Looms Limited"
     terms = {term["name"]: term for group in filing["groups"] for term in group["terms"]}
-    assert list(terms) == list(FIELDS)
+    assert list(terms) == list(BUYBACK.fields)
     assert {
         name: term["value"] for name, term in terms.items() if term["status"] == "VERIFIED"
     } == {
@@ -215,7 +215,7 @@ async def test_the_database_refuses_verified_without_proof(api, db):
 def test_the_terms_match_the_inputs_of_the_calculator():
     only_shown = {"company_name", "max_shares", "offer_size", "promoters_participate"}
     inputs = set(BuybackInput.model_fields)
-    for name, field in FIELDS.items():
+    for name, field in BUYBACK.fields.items():
         if field.kind == "ratio":
             who = name.removesuffix("_ratio")
             assert {f"{who}_buys", f"{who}_per"} <= inputs

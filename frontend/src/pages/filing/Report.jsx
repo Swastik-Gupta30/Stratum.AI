@@ -1,14 +1,15 @@
 import { reportFile } from '../../api'
 import { button } from '../../components/looks'
-import { Checks, Details } from '../calculator/Details'
-import { investorSection } from '../calculator/fields'
+import { eventTypes } from '../../eventTypes'
+import { Checks } from '../calculator/Details'
 import { date, percent, rupees, whole } from '../calculator/format'
-import { Answer } from '../calculator/Verdict'
 import { NoResult } from './Outcome'
+import { ResultAnswer, ResultDetails } from './Result'
 import { TermStatus } from './Terms'
 import { display, when } from './value'
 
-export function Report({ filing: { id, report } }) {
+export function Report({ filing: { id, event_type: type, report } }) {
+  const { investor: fields } = eventTypes[type]
   const terms = report.groups.flatMap((group) => group.terms)
   const { result, problems, checks, investor } = report.outcome
   return (
@@ -79,12 +80,12 @@ export function Report({ filing: { id, report } }) {
 
       <section>
         <h2 className="mb-3 text-lg font-bold">Outcome for an example investor</h2>
-        <Investor investor={investor} />
+        <Investor investor={investor} fields={fields} />
         <div className="mt-4 rounded-lg bg-navy px-5 py-4 text-white">
-          {result ? <Answer result={result} /> : <NoResult problems={problems} />}
+          {result ? <ResultAnswer result={result} /> : <NoResult problems={problems} fields={fields} />}
         </div>
       </section>
-      {result ? <Details result={result} /> : <Checks checks={checks} />}
+      {result ? <ResultDetails result={result} /> : <Checks checks={checks} />}
 
       <p className="border-t border-line pt-4">
         Approved by <strong>{report.approved_by}</strong> on{' '}
@@ -116,12 +117,15 @@ const kinds = {
   slab_percent: percent,
   long_term_gains_used: rupees,
   extra_accepted_percent: percent,
+  accepted_percent: percent,
+  right_price: rupees,
+  new_price: rupees,
 }
 
-function Investor({ investor }) {
+function Investor({ investor, fields }) {
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg bg-panel p-4 sm:grid-cols-4">
-      {investorSection.fields
+      {fields
         .filter(({ name }) => investor[name])
         .map(({ name, label }) => (
           <div key={name}>

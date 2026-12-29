@@ -14,6 +14,7 @@ import httpx
 import psycopg
 import pytest
 
+from caace.fields import BUYBACK
 from caace.report import plain_summary, why_unusable
 from tests import fake_groq
 from tests.test_filings import details, good_answer, upload, work
@@ -338,7 +339,7 @@ def test_the_number_check_accepts():
 @pytest.mark.parametrize("more", [set(), {"max_shares"}, set(fake_groq.TERMS)])
 def test_the_plain_summary_passes_its_own_check(more):
     known = {"company_name", "offer_price"} | more
-    assert why_unusable(plain_summary(known), known) is None
+    assert why_unusable(plain_summary(BUYBACK, known), known) is None
 
 
 async def test_nothing_is_approved_while_a_term_needs_a_check(api, filing):

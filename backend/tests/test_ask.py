@@ -217,7 +217,7 @@ LAW = page("The offer shall remain open for a period of five working days.")
 OFFER = page(
     "UP TO 12,50,000 (TWELVE LAKH FIFTY THOUSAND) SHARES AT ₹ 640/- FOR ₹ 80 CRORE\n"
     "Buyback Window Opening Date | March 15, 2027 | Monday\n"
-    "one of the promoters owns twenty-five per cent",
+    "one of the promoters owns twenty-five per cent on the tenth working day",
     2,
 )
 
@@ -233,6 +233,7 @@ OFFER = page(
         ("₹80,00,00,000 in total.", "AT ₹ 640/- FOR ₹ 80 CRORE"),
         ("It opens on 15 March 2027.", "Opening Date | March 15, 2027"),
         ("It opens in March 2027.", "Opening Date | March 15, 2027"),
+        ("It is the 10th working day.", "on the tenth working day"),
         ("One of them holds 25%.", "one of the promoters owns twenty-five per cent"),
     ],
 )
@@ -247,6 +248,7 @@ def test_the_same_number_written_differently_is_proven(statement, quote):
         ("It is open for one working day.", "open for a period of five working days", "date: 1."),
         ("It costs ₹80.", "AT ₹ 640/- FOR ₹ 80 CRORE", "date: 80."),
         ("It opens on 16 March 2027.", "Opening Date | March 15, 2027", "date: 2027-03-16."),
+        ("It is the 9th working day.", "on the tenth working day", "date: 9."),
         ("It opens in April.", "Opening Date | March 15, 2027", "date: apr."),
         ("That is half of it.", "AT ₹ 640/- FOR ₹ 80 CRORE", "date: half."),
         ("It opens in March 2027.", "Opening Date", "too short"),
@@ -268,7 +270,7 @@ async def rule(client, name: str) -> dict:
     return reply.json()
 
 
-@pytest.mark.parametrize("name", [rule.id for rule in RULES])
+@pytest.mark.parametrize("name", [rule.id for rules in RULES.values() for rule in rules])
 async def test_every_rule_is_explained_from_its_text(as_role, groq_replies, name):
     viewer = await as_role("VIEWER")
     groq_replies += [good_answer] * 2

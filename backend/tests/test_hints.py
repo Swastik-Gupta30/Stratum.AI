@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from caace import filings
+from caace.fields import BUYBACK
 from caace.verify import Term, settle
 from tests import fake_groq
 from tests.test_agents import AGAIN, RIGHT, Groq, groq, steps
@@ -195,7 +196,7 @@ def test_settling_does_not_touch_what_people_set():
         Term("open_date", "VERIFIED", value="2027-03-15", proven=True),
         Term("close_date", "VERIFIED", value="2027-03-19", proven=True),
     ]
-    opens, closes = settle(read, {"close_date": "2027-03-10"})
+    opens, closes = settle(BUYBACK, read, {"close_date": "2027-03-10"})
     assert (opens.status, closes) == ("NEEDS_CHECK", read[1])
 
 

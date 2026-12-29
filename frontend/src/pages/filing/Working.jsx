@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { duration, readingTime, statusNames } from '../../filingStatus'
 import { AgentLog } from './Agents'
-import { agentNames } from './agentNames'
+import { agentName } from './agentNames'
 import { Flow } from './Flow'
 
 /** What the agents are doing right now, while a filing is read or its report is written. */
@@ -15,7 +15,7 @@ export function Working({ filing }) {
         {finalising ? 'Approved. Writing the report' : 'Reading this filing'}
       </h2>
       <p role="status" className="mt-1">
-        {working ? `Working now: ${agentNames[working]}` : statusNames[status]}
+        {working ? `Working now: ${agentName(filing, working)}` : statusNames[status]}
       </p>
       {!finalising && (
         <>

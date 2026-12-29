@@ -1,0 +1,179 @@
+"""Read real filings with the real AI, and save what it says in readings.json.
+
+    docker compose run --rm --no-deps -v ./backend/accuracy:/app/accuracy -v ./samples:/samples \
+        api python accuracy/measure.py [name of a filing ...]
+
+Without names, it reads those of filings.json that have no reading yet, as far as the quota of
+the GROQ_API_KEY goes. It has a database of its own (`caace_accuracy`), so your filings don't
+change. A filing costs about 6 calls; Groq's free plan allows 100 a day for each model.
+
+READINGS=other.json saves to another file, for example to compare another LLM_MODEL.
+"""
+
+import asyncio
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from datetime import date
+from pathlib import Path
+
+import psycopg
+
+SERVER = os.environ["DATABASE_URL"]
+os.environ["DATABASE_URL"] = f"{SERVER.rsplit('/', 1)[0]}/caace_accuracy"
+
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver  # noqa: E402
+
+from caace import filings, workflow  # noqa: E402
+from caace.accuracy import FILES, Answers, Reading, compare, load_answers, terms_of  # noqa: E402
+from caace.config import get_settings  # noqa: E402
+from caace.db import connect  # noqa: E402
+from caace.fields import EVENTS  # noqa: E402
+from caace.pdf import Page  # noqa: E402
+from caace.verify import _find, assess  # noqa: E402
+
+SAMPLES = Path("/samples")
+READINGS = FILES / os.environ.get("READINGS", "readings.json")
+
+
+def prepare_database() -> None:
+    with psycopg.connect(SERVER, autocommit=True) as connection:
+        name = "caace_accuracy"
+        found = connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", [name])
+        if not found.fetchone():
+            connection.execute(f"CREATE DATABASE {name}")
+    subprocess.run(["alembic", "upgrade", "head"], check=True, capture_output=True)
+
+
+def get_pdf(name: str, given: Answers) -> bytes:
+    file = next(iter((SAMPLES / name).glob("*.pdf")), SAMPLES / name / "filing.pdf")
+    if not file.exists():
+        request = urllib.request.Request(given.url, headers={"User-Agent": "Mozilla/5.0"})
+        content = urllib.request.urlopen(request, timeout=120).read()
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(content)
+    content = file.read_bytes()
+    if hashlib.sha256(content).hexdigest() != given.sha256:
+        sys.exit(f"{file} isn't the file the answers were read from.")
+    return content
+
+
+def lines_around(quotes: list[str], pages: list[Page]) -> dict[int, str]:
+    """The lines of each quote with two more on each side: all that the quote check looks at."""
+    kept: dict[int, set[int]] = {}
+    for quote in quotes:
+        for page, start, end in _find(quote, pages):
+            first, last = page.text.count("\n", 0, start), page.text.count("\n", 0, end)
+            wanted = range(max(0, first - 2), last + 3)
+            kept.setdefault(page.number, set()).update(wanted)
+    text = {page.number: page.text.split("\n") for page in pages}
+    return {
+        number: "\n".join(line for at, line in enumerate(text[number]) if at in kept[number])
+        for number in sorted(kept)
+    }
+
+
+async def read(name: str, given: Answers) -> Reading:
+    content = get_pdf(name, given)
+    event = EVENTS[given.event_type]
+    async with await connect() as connection:
+        cursor = await connection.execute(
+            """INSERT INTO filings (filename, sha256, event_type, page_count)
+               VALUES (%s, %s, %s, 1) RETURNING id""",
+            [name, os.urandom(32).hex(), event.id],  # so the same file can be read again
+        )
+        row = await cursor.fetchone()
+        assert row
+        filing_id = str(row["id"])
+        await connection.execute("INSERT INTO filing_files VALUES (%s, %s)", [filing_id, content])
+
+        cursor = await connection.execute("SELECT now() AS now")
+        begin = await cursor.fetchone()
+        assert begin
+        started = time.monotonic()
+        failure = None
+        try:
+            await workflow.run(filing_id)
+        except Exception as error:
+            failure = str(error)
+        seconds = round(time.monotonic() - started)
+
+        cursor = await connection.execute(
+            """SELECT count(*) AS calls,
+                      coalesce(sum(prompt_tokens + completion_tokens), 0) AS tokens
+               FROM ai_replies WHERE created_at >= %s""",
+            [begin["now"]],
+        )
+        cost = await cursor.fetchone()
+        assert cost
+        pages = await filings.load_pages(connection, filing_id)
+        saved = await workflow.GRAPH.compile(
+            checkpointer=AsyncPostgresSaver(connection)
+        ).aget_state({"configurable": {"thread_id": filing_id}})
+        state = saved.values
+        reading = Reading(
+            read_on=date.today(),
+            seconds=seconds,
+            calls=cost["calls"],
+            tokens=cost["tokens"],
+            pages=len(pages),
+            failure=failure,
+        )
+        if failure:
+            return reading
+
+        reading.claims = {n: (said["value"], said["quote"]) for n, said in state["claims"].items()}
+        reading.doubts = {
+            n: old["doubt"]
+            for n, old in state["judged"].items()
+            if old["doubt"] and reading.claims[n] == (old["value"], old["quote"])
+        }
+        reading.lines = lines_around(
+            [quote for _, quote in reading.claims.values() if quote], pages
+        )
+        # The saved lines have to lead to the same result as the whole filing.
+        whole = assess(event, reading.claims, reading.doubts, pages)
+        saved_only = terms_of(given, reading)
+        for one, other in zip(whole, saved_only, strict=True):
+            assert (one.status, one.value, one.note) == (other.status, other.value, other.note), one
+        return reading
+
+
+def save(name: str, reading: Reading) -> None:
+    settings = get_settings()
+    models = {"model": settings.llm_model, "critic": settings.critic_model}
+    saved = json.loads(READINGS.read_text(encoding="utf-8")) if READINGS.exists() else {}
+    if {key: saved.get(key) for key in models} != models:
+        saved = {**models, "filings": {}}
+    saved["filings"][name] = json.loads(reading.model_dump_json(exclude_defaults=True))
+    text = json.dumps(saved, ensure_ascii=False, indent=1)
+    READINGS.write_text(text + "\n", encoding="utf-8", newline="\n")
+
+
+async def main() -> None:
+    answers = load_answers()
+    known = json.loads(READINGS.read_text(encoding="utf-8")) if READINGS.exists() else {}
+    names = sys.argv[1:] or [name for name in answers if name not in known.get("filings", {})]
+    for name in names:
+        reading = await read(name, answers[name])
+        if reading.failure and "usage limit" in reading.failure:
+            sys.exit(f"{name}: {reading.failure} Not measured.")
+        save(name, reading)
+        result = compare(answers[name], reading)
+        print(
+            f"\n{name}: {result.counts} {reading.seconds} s, {reading.calls} calls, "
+            f"{reading.tokens} tokens {reading.failure or ''}",
+            flush=True,
+        )
+        for miss in result.misses:
+            value = miss.value or miss.written
+            print(f"  {miss.verdict}: {miss.label}: {value}, answer: {miss.answer}", flush=True)
+
+
+if __name__ == "__main__":
+    prepare_database()
+    asyncio.run(main())

@@ -4,15 +4,13 @@ import { LoadError } from '../components/LoadError'
 import { Loading } from '../components/Loading'
 import { input } from '../components/looks'
 import { FilingStatus } from '../components/StatusMark'
+import { eventTypes } from '../eventTypes'
 import { filters } from '../filingStatus'
 import { Upload } from './filings/Upload'
 
 const LISTED = 200 // the server's limit, in `list_filings`
 
 const date = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-
-/** "OPEN_OFFER" becomes "Open offer" */
-const words = (code) => code.charAt(0) + code.slice(1).toLowerCase().replaceAll('_', ' ')
 
 export function Filings() {
   const filings = useFilings()
@@ -36,8 +34,8 @@ function Content({ data, error, refetch, mayUpload }) {
         <p className="text-lg font-semibold">No filings yet</p>
         <p className="mx-auto mt-1 max-w-md text-muted">
           {mayUpload
-            ? 'Upload a letter of offer, or try the sample. CAACE finds its price, dates and ratios, and shows you where each one is in the PDF.'
-            : 'Someone with the Analyst role has to upload a letter of offer first.'}
+            ? 'Upload a filing, or open a sample. CAACE finds its price, dates and ratios, and shows you where each one is in the PDF.'
+            : 'Someone with the Analyst role has to upload a filing first.'}
         </p>
       </div>
     )
@@ -136,7 +134,7 @@ function Table({ filings }) {
                   {filing.company_name ?? filing.filename}
                 </Link>
               </td>
-              <td className="px-4 py-3 max-md:hidden">{words(filing.event_type)}</td>
+              <td className="px-4 py-3 max-md:hidden">{eventTypes[filing.event_type].name}</td>
               <td className="px-4 py-3">
                 <FilingStatus filing={filing} />
                 {filing.status === 'IN_REVIEW' && filing.to_check > 0 && (

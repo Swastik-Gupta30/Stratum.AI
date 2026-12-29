@@ -1,20 +1,25 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useUpload } from '../../api'
+import { input } from '../../components/looks'
+import { eventTypes } from '../../eventTypes'
 
 // The same limits as in backend/caace/pdf.py, which checks them again.
 const MAX_MEGABYTES = 25
 const MAX_PAGES = 200
 
-async function loadSample() {
-  const reply = await fetch('/sample-letter.pdf').catch(() => null)
+const types = Object.entries(eventTypes)
+
+async function loadSample(name) {
+  const reply = await fetch(`/${name}`).catch(() => null)
   if (!reply?.ok) throw new Error("The sample couldn't be loaded.")
-  return new File([await reply.blob()], 'sample-letter.pdf', { type: 'application/pdf' })
+  return new File([await reply.blob()], name, { type: 'application/pdf' })
 }
 
 export function Upload() {
   const upload = useUpload()
   const navigate = useNavigate()
+  const [type, setType] = useState('') // empty: CAACE looks at the file
   const [dragging, setDragging] = useState(false)
   const [tooLarge, setTooLarge] = useState(false)
 
@@ -23,12 +28,12 @@ export function Upload() {
     upload.reset()
     const large = file.size > MAX_MEGABYTES * 1024 * 1024
     setTooLarge(large)
-    if (!large) upload.mutate(file, { onSuccess: ({ id }) => navigate(`/filings/${id}`) })
+    if (!large) upload.mutate({ file, type }, { onSuccess: ({ id }) => navigate(`/filings/${id}`) })
   }
 
-  function sendSample() {
+  function sendSample(type) {
     setTooLarge(false)
-    upload.mutate(loadSample(), {
+    upload.mutate({ file: loadSample(eventTypes[type].sample), type }, {
       onSuccess: ({ id }) => navigate(`/filings/${id}`),
       // Someone was faster: everyone shares the same sample.
       onError: ({ filingId }) => filingId && navigate(`/filings/${filingId}`),
@@ -69,23 +74,48 @@ export function Upload() {
             }}
           />
         </label>
+        <div className="flex items-center gap-2.5">
+          <label htmlFor="event-type" className="font-semibold">
+            Type
+          </label>
+          <select
+            id="event-type"
+            value={type}
+            disabled={upload.isPending}
+            onChange={(event) => setType(event.target.value)}
+            className={input}
+          >
+            <option value="">Recognise it</option>
+            {types.map(([id, { name }]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
         <p className="min-w-0 flex-1 basis-60 text-muted">
-          The letter of offer of a tender-offer buyback, as a PDF. Up to {MAX_MEGABYTES} MB and{' '}
+          A letter of offer or a scheme of arrangement, as a PDF. Up to {MAX_MEGABYTES} MB and{' '}
           {MAX_PAGES} pages.
         </p>
       </div>
-      <p className="mt-1 text-muted">
-        No letter at hand?{' '}
-        <button
-          type="button"
-          disabled={upload.isPending}
-          onClick={sendSample}
-          className="min-h-11 cursor-pointer font-semibold text-ink underline underline-offset-4"
-        >
-          Try the sample
-        </button>
-        . It is the letter of a made-up company.
-      </p>
+      <div
+        role="group"
+        aria-label="Samples"
+        className="mt-1 flex flex-wrap items-center gap-x-4 text-muted"
+      >
+        <span>No filing at hand? Try one of a made-up company:</span>
+        {types.map(([id, { name }]) => (
+          <button
+            key={id}
+            type="button"
+            disabled={upload.isPending}
+            onClick={() => sendSample(id)}
+            className="min-h-11 cursor-pointer font-semibold text-ink underline underline-offset-4"
+          >
+            {name}
+          </button>
+        ))}
+      </div>
       {error && (
         <p role="alert" className="mt-3 text-bad">
           {error.message}{' '}

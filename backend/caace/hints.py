@@ -8,8 +8,16 @@ from dataclasses import fields, replace
 
 from caace import agents, filings, memory
 from caace.auth import User
-from caace.fields import FIELDS
-from caace.review import Connection, Invalid, Refused, Unknown, load_groups, lock, remember
+from caace.review import (
+    Connection,
+    Invalid,
+    Refused,
+    Unknown,
+    event_of,
+    load_groups,
+    lock,
+    remember,
+)
 from caace.verify import Term, settle, verify
 
 # In the agents' notes, 0 and 1 are the two rounds of reading and 2 is after the approval.
@@ -20,7 +28,7 @@ async def send(
     connection: Connection, filing_id: str, user: User, *, version: int, name: str, hint: str
 ) -> None:
     """Close the review for now. The caller queues the workflow, which does the search."""
-    if name not in FIELDS:
+    if name not in (await event_of(connection, filing_id)).fields:
         raise Unknown("This term doesn't exist.")
     if not hint.strip():
         raise Invalid("Give a hint, such as a page or words to look for.")
@@ -43,34 +51,39 @@ async def carry_out(connection: Connection, filing_id: str) -> None:
     search = await cursor.fetchone()
     assert search  # noqa: S101  # `send` saved it together with the status
     name, round_ = search["term"], ROUNDS_BEFORE + search["searches"]
+    event = await event_of(connection, filing_id)
     before = await _load_terms(connection, filing_id)
     pages = await filings.load_pages(connection, filing_id)
 
-    old, agent = before[name], agents.agent_of(name)
+    old, agent = before[name], agents.agent_of(event, name)
     await agents.start(connection, filing_id, agent)
     order = f"The person who reviews this filing gives you a hint: {search['reason']}"
     if old.written:
         order += f"\nUntil now: {old.written} (quote: {old.quote}). They may think it is wrong."
     lessons = await memory.recall(
-        connection, {name: memory.situation(FIELDS[name], old.note or "Found nothing.")}
+        connection,
+        event,
+        {name: memory.situation(event.fields[name], old.note or "Found nothing.")},
     )
     answer = await agents.look_again(
-        connection, filing_id, round_, agent, {name: order}, lessons, pages
+        connection, event, filing_id, round_, agent, {name: order}, lessons, pages
     )
-    new = verify(FIELDS[name], answer[name].value, answer[name].quote, pages)
+    new = verify(event.fields[name], answer[name].value, answer[name].quote, pages)
     if new.proven:
         await agents.start(connection, filing_id, "critic")
-        doubt = (await agents.criticise(connection, [new], pages))[name]
+        doubt = (await agents.criticise(connection, event, [new], pages))[name]
         new = replace(new, doubt=doubt)
         text = f"Doubts this quote: {doubt}" if doubt else "Agreed with this quote."
         await agents.note(connection, filing_id, round_, "critic", 0, text)
 
     by_people = await _set_by_people(connection, filing_id)
-    after = {term.name: term for term in settle([*(before | {name: new}).values()], by_people)}
+    after = {
+        term.name: term for term in settle(event, [*(before | {name: new}).values()], by_people)
+    }
     # What this one answer changes about the others: they may fit together now, or no longer.
     others = [
         after[term.name]
-        for term in settle([*before.values()], by_people)
+        for term in settle(event, [*before.values()], by_people)
         if term.name != name and term != after[term.name]
     ]
     await _save(connection, filing_id, old, after[name], others)

@@ -1,6 +1,6 @@
 import pytest
 
-from caace.fields import FIELDS
+from caace.fields import BUYBACK, EVENTS
 from caace.pdf import Page
 from caace.verify import assess, disagreements, read_values, surroundings, verify
 
@@ -34,7 +34,7 @@ COVER = page(
 
 
 def check(name: str, value: str | None, quote: str | None, *pages: Page):
-    return verify(FIELDS[name], value, quote, list(pages or [COVER]))
+    return verify(BUYBACK.fields[name], value, quote, list(pages or [COVER]))
 
 
 @pytest.mark.parametrize(
@@ -92,7 +92,7 @@ def test_a_real_quote_with_its_value_is_verified(name, value, quote, expected):
         ("offer_price", "₹ 1,800/-", "...", "isn't in the filing"),
         # A real quote about something else
         ("record_date", "November 20, 2025", "Opening Date | November 20, 2025", "doesn't say"),
-        ("company_name", "Letter of Offer", "Letter of Offer of Banyan", "the company making"),
+        ("company_name", "Letter of Offer", "Letter of Offer of Banyan", "this is the company"),
         (
             "small_ratio",
             "17 for every 706",
@@ -166,6 +166,16 @@ def test_boxes_follow_a_quote_over_two_lines():
         ("percent", "9.44% or 10 per cent", ["9.44", "10"]),
         ("ratio", "6 (Six) Equity Share for every 31(Thirty One)", ["6/31"]),
         ("ratio", "1 fully paid-up equity share out of every 27 held", ["1/27"]),
+        (
+            "ratio",
+            "1.8 (One point eight) equity shares of ₹ 2 each of A for every 10 (Ten) equity shares",
+            ["1.8/10"],
+        ),
+        ("ratio", "3 Rights Equity Shares for every 2 (Two) Equity Shares held", ["3/2"]),
+        ("ratio", "1 (One) Equity Share of INR 5 each to those of B holding 3 (Three)", ["1/3"]),
+        ("ratio", "300 shares were sold. 5 equity shares for every 7 held", ["5/7"]),
+        ("ratio", "2 equity shares for every 26% held", []),
+        ("money", "₹2,458.42* Lakhs", ["245842000"]),
         ("date", "Monday ,February 09,\n2026", ["2026-02-09"]),
         ("date", "14th November, 2025; 05/06/2025; 31 Feb 2025", ["2025-11-14", "2025-06-05"]),
         ("yes_no", "expressed their intention to participate", ["yes"]),
@@ -180,6 +190,89 @@ def test_boxes_follow_a_quote_over_two_lines():
 )
 def test_reading_values(kind, text, values):
     assert [found.value for found in read_values(kind, text)] == values
+
+
+def test_a_number_alone_in_a_table_cell_can_be_an_amount():
+    row = "(a) | Highest negotiated price per share | 209.00\n(b) | Average of 60 days | 7 days"
+    assert [found.value for found in read_values("money", row, in_cell=True)] == ["209"]
+    assert list(read_values("money", row)) == []
+
+
+# ---- The other types of filing ----
+
+
+@pytest.mark.parametrize(
+    ("event", "name", "value", "quote", "expected"),
+    [
+        ("OPEN_OFFER", "company_name", "A Limited", "of A Limited (“Target Company”)", "A Limited"),
+        ("OPEN_OFFER", "company_name", "A Limited", "Target Company | A Limited", "A Limited"),
+        (
+            "OPEN_OFFER",
+            "company_name",
+            "A Limited",
+            "The Target Company, i.e., A Limited, is",
+            "A Limited",
+        ),
+        (
+            "OPEN_OFFER",
+            "acquirer",
+            "B Limited",
+            "Acquirer | B Limited, a private company",
+            "B Limited",
+        ),
+        ("OPEN_OFFER", "acquirer", "Mr. B", "by Mr. B (hereinafter the “Acquirer 1”)", "Mr. B"),
+        ("OPEN_OFFER", "negotiated_price", "209.00", "negotiated price | 209.00", "209"),
+        # A row with the planned and the revised date: only the revised one counts.
+        (
+            "OPEN_OFFER",
+            "open_date",
+            "Friday, December 11, 2026",
+            "Commencement of tendering | Thursday, December 10, 2026 | Friday, December 11, 2026",
+            "2026-12-11",
+        ),
+        (
+            "RIGHTS_ISSUE",
+            "company_name",
+            "C Limited",
+            "ELIGIBLE EQUITY SHAREHOLDERS OF C Limited",
+            "C Limited",
+        ),
+        (
+            "RIGHTS_ISSUE",
+            "rights_ratio",
+            "3 Rights Equity Shares for every 2",
+            "in the ratio of 3 Rights Equity Shares for every 2",
+            "3/2",
+        ),
+        ("MERGER", "company_name", "D Limited", "of D Limited (“Transferor Company”)", "D Limited"),
+        ("MERGER", "acquirer", "E Limited", "into E Limited (“Amalgamated Company”)", "E Limited"),
+        ("DEMERGER", "acquirer", "F Limited", "equity shares of F Limited", "F Limited"),
+    ],
+)
+def test_each_type_has_its_own_proof(event, name, value, quote, expected):
+    term = verify(EVENTS[event].fields[name], value, quote, [page(quote)])
+    assert (term.status, term.value) == ("VERIFIED", expected)
+
+
+@pytest.mark.parametrize(
+    ("event", "name", "value", "quote"),
+    [
+        # The one company for the other
+        ("OPEN_OFFER", "company_name", "B Limited", "by B Limited (“Acquirer”)"),
+        ("OPEN_OFFER", "acquirer", "A Limited", "of A Limited (“Target Company”)"),
+        ("MERGER", "company_name", "E Limited", "with E Limited (“Transferee Company”)"),
+        ("MERGER", "acquirer", "D Limited", "of D Limited (“Transferor Company”)"),
+        ("DEMERGER", "company_name", "F Limited", "into F Limited (“Resulting Company”)"),
+        # The date that was planned at first, and a quote that leaves the revised one out
+        ("OPEN_OFFER", "close_date", "June 10, 2027", "Closure | June 10, 2027 | June 28, 2027"),
+        # When the basis is finalised, not when the shares are allotted
+        ("RIGHTS_ISSUE", "allotment_date", "June 28, 2027", "Basis of Allotment | June 28, 2027"),
+    ],
+)
+def test_the_wrong_one_of_two_needs_a_check(event, name, value, quote):
+    shown = quote.removesuffix(" | June 28, 2027") if name == "close_date" else quote
+    term = verify(EVENTS[event].fields[name], value, shown, [page(quote)])
+    assert term.status == "NEEDS_CHECK"
 
 
 # ---- Do the values fit together? ----
@@ -208,29 +301,36 @@ GOOD = {
     ],
 )
 def test_values_that_cannot_all_be_right(change, wrong):
-    assert set(disagreements(GOOD | change)) == wrong
+    assert set(disagreements(BUYBACK, GOOD | change)) == wrong
 
 
 def test_values_that_are_missing_disagree_with_nothing():
     assert (
-        disagreements({"offer_price": "10", "max_shares": "1", "payment_date": "2020-01-01"}) == {}
+        disagreements(
+            BUYBACK, {"offer_price": "10", "max_shares": "1", "payment_date": "2020-01-01"}
+        )
+        == {}
     )
-    assert set(disagreements({"record_date": "2025-12-09", "payment_date": "2025-12-03"})) == {
+    assert set(
+        disagreements(BUYBACK, {"record_date": "2025-12-09", "payment_date": "2025-12-03"})
+    ) == {
         "record_date",
         "payment_date",
     }
 
 
 def test_a_doubt_lowers_a_proven_term_and_never_raises_one():
-    claims = dict.fromkeys(FIELDS, (None, None)) | {
+    claims = dict.fromkeys(BUYBACK.fields, (None, None)) | {
         "offer_price": ("₹ 1,800/-", "at a price of ₹ 1,800/- per share"),
         "record_date": ("November 14, 2025", "made up"),
     }
-    terms = {term.name: term for term in assess(claims, {"offer_price": "Not it."}, [COVER])}
+    terms = {
+        term.name: term for term in assess(BUYBACK, claims, {"offer_price": "Not it."}, [COVER])
+    }
     assert (terms["offer_price"].status, terms["offer_price"].value) == ("NEEDS_CHECK", "1800")
     assert terms["offer_price"].note == "The critic doubts this: Not it."
     doubts = {"record_date": "Not it.", "open_date": "Not it."}
-    terms = {term.name: term for term in assess(claims, doubts, [COVER])}
+    terms = {term.name: term for term in assess(BUYBACK, claims, doubts, [COVER])}
     assert terms["offer_price"].status == "VERIFIED"
     assert terms["record_date"].note == "The AI's quote isn't in the filing."
     assert terms["open_date"].status == "NOT_FOUND"

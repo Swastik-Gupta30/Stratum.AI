@@ -6,8 +6,9 @@ import { Loading } from '../components/Loading'
 import { button } from '../components/looks'
 import { FilingStatus } from '../components/StatusMark'
 import { duration, isWorking, readingTime } from '../filingStatus'
+import { eventTypes } from '../eventTypes'
 import { useSettled } from '../useSettled'
-import { empty, investorSection, toRequest } from './calculator/fields'
+import { toRequest } from './calculator/fields'
 import { Checks } from './calculator/Details'
 import { Agents } from './filing/Agents'
 import { Ask } from './filing/Ask'
@@ -42,9 +43,9 @@ export function Filing() {
   return <FilingPage key={id} id={id} />
 }
 
-const noInvestor = Object.fromEntries(
-  investorSection.fields.map(({ name }) => [name, empty[name]]),
-)
+/** Every input that a filing of this type has, still empty. */
+const noInvestor = (type) =>
+  Object.fromEntries((eventTypes[type]?.investor ?? []).map(({ name }) => [name, '']))
 
 function FilingPage({ id }) {
   const { data: filing, error, refetch } = useFiling(id)
@@ -56,7 +57,11 @@ function FilingPage({ id }) {
   // The investor starts as the filing's example. What someone types stays on top of that.
   const [typed, setTyped] = useState({})
   const example = filing?.example_investor
-  const investor = useMemo(() => ({ ...noInvestor, ...example, ...typed }), [example, typed])
+  const type = filing?.event_type
+  const investor = useMemo(
+    () => ({ ...noInvestor(type), ...example, ...typed }),
+    [type, example, typed],
+  )
   const settled = useSettled(investor, 250)
   const request = useMemo(() => toRequest(settled), [settled])
   const outcome = useOutcome(filing, request)
@@ -113,6 +118,7 @@ function FilingPage({ id }) {
           )}
           {view === 'outcome' && (
             <Outcome
+              eventType={type}
               outcome={outcome}
               outdated={outdated}
               investor={investor}
@@ -188,7 +194,7 @@ function Header({ filing, title, terms }) {
     <header className="mb-6">
       <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">{title}</h1>
       <p className="mt-1 text-muted wrap-anywhere">
-        {filing.company_name && `${filing.filename} · `}
+        {eventTypes[filing.event_type].name} · {filing.company_name && `${filing.filename} · `}
         {filing.page_count} {filing.page_count === 1 ? 'page' : 'pages'}
         {start && end && ` · read in ${duration(start, end)}`}
       </p>

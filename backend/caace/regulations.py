@@ -11,19 +11,24 @@ from pydantic import BaseModel
 from caace import ai, ask
 from caace.pdf import Page
 from caace.review import Connection
-from caace.rules import REGULATIONS, RULES
+from caace.rules import CAPITAL_ISSUES, RULES, Rule
 
 
 @dataclass(frozen=True)
 class Provision:
     reference: str
-    page: int  # of the PDF behind REGULATIONS
+    page: int  # of the PDF
     text: str  # without the marks and footnotes of earlier amendments
+    url: str = ""  # only if it isn't in the same PDF as the rule itself
 
 
 _WORKING_DAY = Provision(
     "2(i)(s)", 4, "s) ‘working day’ means any working day of the Board."
 )  # "the Board" is SEBI
+
+_TAKEOVER_WORKING_DAY = Provision(
+    "2(1)(zf)", 8, "“working day” means any working day of the Board."
+)
 
 PROVISIONS = {
     "BUYBACK-LETTER": [
@@ -78,6 +83,91 @@ PROVISIONS = {
             "financial year.",
         ),
     ],
+    "OPEN-OFFER-SIZE": [
+        Provision(
+            "7(1)",
+            17,
+            "7. (1) The open offer for acquiring shares to be made by the acquirer and persons "
+            "acting in concert with him under regulation 3 and regulation 4 shall be for at least "
+            "twenty six per cent of total shares of the target company, as of tenth working day "
+            "from the closure of the tendering period:",
+        ),
+        _TAKEOVER_WORKING_DAY,
+    ],
+    "OPEN-OFFER-IDENTIFIED": [
+        Provision(
+            "2(1)(k)",
+            3,
+            "(k) “identified date” means the date falling on the tenth working day prior to the "
+            "commencement of the tendering period, for the purposes of determining the "
+            "shareholders to whom the letter of offer shall be sent;",
+        ),
+        _TAKEOVER_WORKING_DAY,
+    ],
+    "OPEN-OFFER-WINDOW": [
+        Provision(
+            "18(8)",
+            55,
+            "(8) The tendering period shall start not later than twelve working days from date of "
+            "receipt of comments from the Board under sub-regulation (4) of regulation 16 and "
+            "shall remain open for ten working days.",
+        ),
+        _TAKEOVER_WORKING_DAY,
+    ],
+    "OPEN-OFFER-PAYMENT": [
+        Provision(
+            "18(10)",
+            55,
+            "(10) The acquirer shall, within ten working days from the last date of the tendering "
+            "period, complete all requirements under these regulations and other applicable law "
+            "relating to the open offer including payment of consideration to the shareholders "
+            "who have accepted the open offer.",
+        ),
+        _TAKEOVER_WORKING_DAY,
+    ],
+    "OPEN-OFFER-PRICE": [
+        Provision(
+            "8(2)(a)",
+            20,
+            "the offer price shall be the highest of,— (a) the highest negotiated price per share "
+            "of the target company for any acquisition under the agreement attracting the "
+            "obligation to make a public announcement of an open offer;",
+        ),
+        Provision(
+            "8(2)(d)",
+            21,
+            "(d) the volume-weighted average market price of such shares for a period of sixty "
+            "trading days immediately preceding the date of the public announcement as traded on "
+            "the stock exchange where the maximum volume of trading in the shares of the target "
+            "company are recorded during such period, provided such shares are frequently traded;",
+        ),
+    ],
+    "RIGHTS-PERIOD": [
+        Provision(
+            "Chapter 2, paragraph 1.6",
+            8,
+            "1.6. In terms of Regulation 87 of SEBI ICDR Regulations and in view of the revised "
+            "timelines, it is being specified that Rights Issue shall be kept open for "
+            "subscription for a minimum period of seven days and for a maximum period of thirty "
+            "days.",
+        ),
+    ],
+    "RIGHTS-TRADING": [
+        Provision(
+            "Chapter 2, paragraph 1.9.1",
+            9,
+            "Trading in REs on the secondary market platform of stock exchanges shall commence "
+            "along with the opening of the issue and shall be closed at least three working days "
+            "prior to the closure of the rights issue.",
+        ),
+        Provision(
+            "Capital Issues Regulations 2018, 2(1)(mmm)",
+            12,
+            "(mmm) “working day” means all days on which commercial banks in the city as specified "
+            "in the offer document are open for business;",
+            CAPITAL_ISSUES,
+        ),
+    ],
 }
 
 ATTEMPTS = 2
@@ -123,8 +213,8 @@ class Explanation(BaseModel):
 
 async def explain(connection: Connection, rule_id: str) -> Explanation | None:
     """None if there is no such rule. The official text is there even if the AI fails."""
-    title = next((rule.title for rule in RULES if rule.id == rule_id), None)
-    if title is None:
+    rule = next((rule for rules in RULES.values() for rule in rules if rule.id == rule_id), None)
+    if rule is None:
         return None
     provisions = PROVISIONS[rule_id]
     # To the quote check, each provision is a page of its own.
@@ -132,7 +222,7 @@ async def explain(connection: Connection, rule_id: str) -> Explanation | None:
     points: list[ExplanationPoint] = []
     problem: str | None = None
     try:
-        proven, problem = await _explain(connection, title, pages)
+        proven, problem = await _explain(connection, rule.title, pages)
         for point in proven:
             source = provisions[point.page]
             points.append(
@@ -140,7 +230,7 @@ async def explain(connection: Connection, rule_id: str) -> Explanation | None:
                     text=point.text,
                     quote=point.quote,
                     reference=source.reference,
-                    url=_url(source),
+                    url=_url(rule, source),
                     doubt=point.doubt,
                 )
             )
@@ -150,7 +240,7 @@ async def explain(connection: Connection, rule_id: str) -> Explanation | None:
         points=points,
         problem=problem,
         sources=[
-            SourceText(reference=source.reference, text=source.text, url=_url(source))
+            SourceText(reference=source.reference, text=source.text, url=_url(rule, source))
             for source in provisions
         ],
     )
@@ -183,5 +273,5 @@ async def _explain(
     ) else None
 
 
-def _url(provision: Provision) -> str:
-    return f"{REGULATIONS}#page={provision.page}"
+def _url(rule: Rule, provision: Provision) -> str:
+    return f"{provision.url or rule.url}#page={provision.page}"

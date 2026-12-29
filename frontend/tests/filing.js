@@ -1,17 +1,21 @@
 import { expect } from '@playwright/test'
 import { signIn } from './accounts.js'
-import { letterPdf } from './letter.js'
+import { filingPdf, kinds } from './letter.js'
 
 /** A filing that was read and waits for review. The server keeps them, so each has its own company. */
-export async function addFiling(page, browser, { project }, kind = '') {
-  const company = `${project.name}${Date.now()}${Math.floor(Math.random() * 1000)}${kind} Looms Limited`
+export async function addFiling(page, browser, { project }, note = '', kind = 'letter') {
+  // "Banyan Looms Limited" becomes "laptop123 Looms Limited": the fake AI knows the last words.
+  const company = kinds[kind].replace(
+    'Banyan',
+    `${project.name}${Date.now()}${Math.floor(Math.random() * 1000)}${note}`,
+  )
   await signIn(page, 'analyst')
   const reply = await page.request.post('/api/filings', {
     multipart: {
       file: {
-        name: 'letter.pdf',
+        name: `${kind}.pdf`,
         mimeType: 'application/pdf',
-        buffer: await letterPdf(browser, company),
+        buffer: await filingPdf(browser, kind, company),
       },
     },
   })

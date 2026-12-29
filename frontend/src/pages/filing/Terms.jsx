@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMay } from '../../api'
 import { StatusMark } from '../../components/StatusMark'
+import { eventTypes } from '../../eventTypes'
 import { Change } from './Change'
 import { CorrectTerm } from './CorrectTerm'
 import { SearchAgain, SearchResult } from './SearchAgain'
@@ -39,8 +40,8 @@ export function Terms({ filing, selected, onSelect, changed, outcome, onChanged 
   if (terms.every((term) => term.status === 'NOT_FOUND')) {
     return (
       <p>
-        None of the terms were found. CAACE only reads letters of offer for tender-offer buybacks so
-        far.
+        None of the terms were found. CAACE read this as: {eventTypes[filing.event_type].name}. If it
+        is something else, upload the file again and choose its type.
       </p>
     )
   }

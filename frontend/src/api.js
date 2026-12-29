@@ -102,13 +102,14 @@ export const useFiling = (id) =>
     refetchInterval: ({ state }) => state.data && (isWorking(state.data) || isAnswering(state.data)) && 1000,
   })
 
-/** Takes a File, or the promise of one, and returns { id }. */
+/** Takes { file, type } and returns { id }. Without a type, the server looks at the file. */
 export function useUpload() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: async (file) => {
+    mutationFn: async ({ file, type }) => {
       const body = new FormData()
-      body.append('file', await file)
+      body.append('file', await file) // a File, or the promise of one
+      body.append('event_type', type)
       return request('/filings', { method: 'POST', body })
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ['filings'] }),
@@ -172,6 +173,10 @@ export const useRule = (id) =>
 
 export const reportFile = (id, type) => `/api/filings/${id}/report.${type}`
 export const pageImage = (id, number) => `/api/filings/${id}/pages/${number}`
+
+/** The fields of `Accuracy` in backend/caace/accuracy.py. */
+export const useAccuracy = () =>
+  useQuery({ queryKey: ['accuracy'], queryFn: ({ signal }) => request('/accuracy', { signal }) })
 
 /** Takes `BuybackInput` and returns `BuybackResult`, both in backend/caace/buyback.py. */
 export const useBuyback = (input) =>

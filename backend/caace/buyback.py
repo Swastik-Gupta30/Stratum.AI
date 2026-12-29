@@ -1,28 +1,16 @@
 """Compares tendering shares in a buyback with selling the same shares in the market."""
 
-from datetime import UTC, date, datetime, timedelta, timezone
-from decimal import ROUND_FLOOR, Decimal
-from typing import Annotated, Any, Literal
+from datetime import date
+from decimal import Decimal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from caace import rules, tax
+from caace.inputs import Number, Percent, Price, Shares, in_order, whole
 from caace.tax import Outcome, Regime, SaleRates, paisa
 
 SMALL_SHAREHOLDER_LIMIT = Decimal(200_000)  # regulation 2(1)(n)
-INDIA = timezone(timedelta(hours=5, minutes=30))
-
-
-def _no_floats(value: Any) -> Any:
-    if isinstance(value, float):
-        raise ValueError('Send decimals as text, for example "1800.50".')
-    return value
-
-
-Number = Annotated[Decimal, BeforeValidator(_no_floats)]
-Price = Annotated[Number, Field(gt=0, le=10_000_000, decimal_places=2)]
-Percent = Annotated[Number, Field(ge=0, le=100, decimal_places=2)]
-Shares = Annotated[int, Field(ge=1, le=1_000_000_000)]
 
 
 class BuybackInput(BaseModel):
@@ -74,11 +62,7 @@ class BuybackInput(BaseModel):
                 "close_date": "closing date",
             },
         }
-        for field, name in earlier[str(info.field_name)].items():
-            before = info.data.get(field)
-            if day and before and day < before:
-                raise ValueError(f"This is before the {name}.")
-        return day
+        return in_order(day, info, earlier[str(info.field_name)])
 
     @field_validator("payment_date")
     @classmethod
@@ -99,6 +83,7 @@ class BuybackInput(BaseModel):
 
 
 class BuybackResult(BaseModel):
+    kind: Literal["buyback"] = "buyback"
     category: Literal["small", "general"]
     holding_value_on_record_date: Decimal
     entitlement_percent: Decimal
@@ -121,14 +106,6 @@ class BuybackResult(BaseModel):
 
     warnings: list[str]
     checks: list[rules.Check]
-
-
-def today_in_india() -> date:
-    return datetime.now(UTC).astimezone(INDIA).date()
-
-
-def _whole(shares: Decimal) -> int:
-    return int(shares.to_integral_value(ROUND_FLOOR))
 
 
 def _straddle_warnings(given: BuybackInput, regime: Regime) -> list[str]:
@@ -166,7 +143,7 @@ def calculate(given: BuybackInput, today: date) -> BuybackResult:
         (given.small_buys, given.small_per) if small else (given.general_buys, given.general_per)
     )
     entitled = held * buys // per  # fractions of a share are ignored
-    extra = _whole((held - entitled) * given.extra_accepted_percent / 100)
+    extra = whole((held - entitled) * given.extra_accepted_percent / 100)
     accepted = entitled + extra
 
     day = given.payment_date
@@ -194,11 +171,8 @@ def calculate(given: BuybackInput, today: date) -> BuybackResult:
     annualised, annualised_note = _annualised(given, percent, today)
 
     warnings = _straddle_warnings(given, regime)
-    if long_term and given.purchase_date < date(2018, 2, 1):
-        warnings.append(
-            "Shares bought before February 2018 can have a higher cost for tax than the price "
-            "paid. That rule isn't included, so the tax on a gain may be too high."
-        )
+    if long_term and given.purchase_date < tax.OLD_SHARES_BEFORE:
+        warnings.append(tax.OLD_SHARES)
 
     return BuybackResult(
         category="small" if small else "general",
@@ -220,6 +194,7 @@ def calculate(given: BuybackInput, today: date) -> BuybackResult:
         annualised_note=annualised_note,
         warnings=warnings,
         checks=rules.check(
+            "BUYBACK",
             rules.Offer(
                 record_date=given.record_date,
                 letter_date=given.letter_date,
@@ -227,6 +202,6 @@ def calculate(given: BuybackInput, today: date) -> BuybackResult:
                 close_date=given.close_date,
                 payment_date=day,
                 size_percent=given.size_percent,
-            )
+            ),
         ),
     )

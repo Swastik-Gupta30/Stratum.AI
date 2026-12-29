@@ -1,4 +1,4 @@
-import { agentNames } from './agentNames'
+import { agentName } from './agentNames'
 import { Flow } from './Flow'
 import { when } from './value'
 
@@ -57,7 +57,7 @@ export function AgentLog({ filing }) {
         {turns.map(({ agent, steps }) => (
           <li key={`${agent} ${steps[0].at}`} className="px-4 py-3 wrap-anywhere">
             <p className="flex flex-wrap items-baseline gap-x-2">
-              <strong className="font-semibold">{agentNames[agent]}</strong>
+              <strong className="font-semibold">{agentName(filing, agent)}</strong>
               {jobs[agent] && <span className="text-sm text-muted">{jobs[agent]}</span>}
               <time dateTime={steps[0].at} className="ml-auto text-sm text-muted">
                 {when(steps[0].at)}

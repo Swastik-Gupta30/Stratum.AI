@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import './index.css'
 import { SignedIn } from './components/SignedIn'
+import { Accuracy } from './pages/Accuracy'
 import { Calculator } from './pages/Calculator'
 import { Filing } from './pages/Filing'
 import { Filings } from './pages/Filings'
@@ -27,6 +28,7 @@ const router = createBrowserRouter([
         ],
       },
       { path: 'calculator', element: <Calculator /> },
+      { path: 'accuracy', element: <Accuracy /> },
       { path: 'status', element: <SystemStatus /> },
       { path: '*', element: <NotFound /> },
     ],

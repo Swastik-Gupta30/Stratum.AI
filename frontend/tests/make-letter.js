@@ -1,11 +1,14 @@
-// Writes letter.html as a PDF, for the tests and as the sample of the site: node tests/make-letter.js
-import { writeFile } from 'node:fs/promises'
+// Writes the made-up filings as PDFs, for the tests and as the samples of the site:
+//   node tests/make-letter.js
+import { copyFile, writeFile } from 'node:fs/promises'
 import { chromium } from '@playwright/test'
-import { letterPdf } from './letter.js'
+import { filingPdf, kinds } from './letter.js'
 
 const browser = await chromium.launch()
-const pdf = await letterPdf(browser)
-for (const file of ['../../backend/tests/files/letter.pdf', '../public/sample-letter.pdf']) {
-  await writeFile(new URL(file, import.meta.url), pdf)
+for (const kind of Object.keys(kinds)) {
+  const file = new URL(`../../backend/tests/files/${kind}.pdf`, import.meta.url)
+  await writeFile(file, await filingPdf(browser, kind))
+  const sample = kind === 'letter' ? 'sample-letter' : `sample-${kind}`
+  await copyFile(file, new URL(`../public/${sample}.pdf`, import.meta.url))
 }
 await browser.close()

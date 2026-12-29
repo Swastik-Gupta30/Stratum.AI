@@ -41,6 +41,9 @@ export function Shell() {
           <NavLink to="/calculator" className={navLink}>
             Calculator
           </NavLink>
+          <NavLink to="/accuracy" className={navLink}>
+            Accuracy
+          </NavLink>
           <NavLink to="/status" className={navLink}>
             Status
           </NavLink>

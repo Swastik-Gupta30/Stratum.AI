@@ -12,7 +12,7 @@ from psycopg.rows import DictRow
 from pydantic import BaseModel
 
 from caace import search
-from caace.fields import FIELDS, Field
+from caace.fields import EVENTS, Event, Field
 from caace.review import Connection, FilingTerm, Report
 from caace.verify import read_values
 
@@ -76,7 +76,8 @@ async def learn(connection: Connection, filing_id: str) -> int:
             names += [term.value, first["value"]]
         problem = without_values(_problem(first, term), *names)
         reason = without_values(term.correction.reason, *names)
-        wording = await _wording(connection, filing_id, term)
+        field = EVENTS[row["event_type"]].fields[term.name]
+        wording = await _wording(connection, filing_id, field, term)
         [meaning] = await search.embed([f"{term.label}. {problem} {reason}"])
         await connection.execute(
             """INSERT INTO lessons (filing_id, event_type, term, problem, reason, wording, meaning)
@@ -106,17 +107,18 @@ def _problem(first: DictRow, now: FilingTerm) -> str:
     return f"The AI couldn't prove its value. {first['note']}"
 
 
-async def _wording(connection: Connection, filing_id: str, term: FilingTerm) -> str | None:
+async def _wording(
+    connection: Connection, filing_id: str, field: Field, term: FilingTerm
+) -> str | None:
     """How the filing puts the right value, if it stands there next to the words we expect."""
     if term.value is None or term.kind in ("name", "yes_no"):
         return None  # without its value, such a wording would say nothing or give it away
-    field = FIELDS[term.name]
     cursor = await connection.execute(
         "SELECT text FROM passages WHERE filing_id = %s ORDER BY id", [filing_id]
     )
     for row in await cursor.fetchall():
         text: str = row["text"]
-        for found in read_values(field.kind, text):
+        for found in read_values(field.kind, text, in_cell=field.in_cell):
             before = text[max(0, found.start - 160) : found.start]
             if found.value == term.value and field.cue.search(before + text[found.start :][:1]):
                 after = text[found.start : found.end + 40]
@@ -128,21 +130,25 @@ async def _wording(connection: Connection, filing_id: str, term: FilingTerm) -> 
     return None
 
 
-async def recall(connection: Connection, situations: dict[str, str]) -> dict[str, list[str]]:
-    """Lessons for these terms, as lines for an agent. The ones about the most similar situation
-    come first. `situations` says for each term what the agent is facing.
+async def recall(
+    connection: Connection, event: Event, situations: dict[str, str]
+) -> dict[str, list[str]]:
+    """Lessons for these terms from filings of the same type, as lines for an agent. The ones about
+    the most similar situation come first. `situations` says for each term what the agent is facing.
     """
     cursor = await connection.execute(
-        "SELECT DISTINCT term FROM lessons WHERE term = ANY(%s)", [list(situations)]
+        "SELECT DISTINCT term FROM lessons WHERE event_type = %s AND term = ANY(%s)",
+        [event.id, list(situations)],
     )
     known = [row["term"] for row in await cursor.fetchall()]
     lessons = {}
     vectors = await search.embed([situations[name] for name in known]) if known else []
     for name, vector in zip(known, vectors, strict=True):
         cursor = await connection.execute(
-            """SELECT problem, reason, wording FROM lessons WHERE term = %s
+            """SELECT problem, reason, wording FROM lessons
+               WHERE event_type = %s AND term = %s
                ORDER BY meaning <=> %s::vector, id DESC LIMIT %s""",
-            [name, vector, PER_TERM],
+            [event.id, name, vector, PER_TERM],
         )
         lessons[name] = [_line(row) for row in await cursor.fetchall()]
     return lessons
@@ -179,7 +185,7 @@ async def load_lessons(connection: Connection) -> list[Lesson]:
            ORDER BY lessons.id DESC LIMIT 200"""
     )
     return [
-        Lesson.model_validate({**row, "label": FIELDS[row["term"]].label})
+        Lesson.model_validate({**row, "label": EVENTS[row["event_type"]].fields[row["term"]].label})
         for row in await cursor.fetchall()
     ]
 

@@ -1,4 +1,4 @@
-"""A stand-in for Groq that knows the made-up letter in tests/files.
+"""A stand-in for Groq that knows the made-up filings in tests/files.
 
 Run as a server it lets the browser tests use the real API, worker and database without a key.
 """
@@ -45,11 +45,141 @@ TERMS: dict[str, tuple[str | None, str | None]] = {
     ),
 }
 
+OPEN_OFFER: dict[str, tuple[str | None, str | None]] = {
+    "company_name": ("{company}", "Public Shareholder of {company} (“Target Company”)"),
+    "acquirer": (
+        "Neem Holdings Private Limited",
+        "OPEN OFFER by Neem Holdings Private Limited (“Acquirer”)",
+    ),
+    "offer_price": ("₹ 150.00", "at an offer price of ₹ 150.00"),
+    "max_shares": (
+        "26,00,000",
+        "to acquire up to 26,00,000 (Twenty-Six Lakh) fully paid-up equity shares",
+    ),
+    "size_percent": (
+        "26.00%",
+        "representing 26.00% of the Voting Share Capital of the Target Company",
+    ),
+    "offer_size": (
+        "₹ 39,00,00,000",
+        "the maximum consideration payable by the Acquirer is ₹ 39,00,00,000",
+    ),
+    "identified_date": (
+        "Monday, May 31, 2027",
+        "Identified Date for determining the Public Shareholders to whom the Letter of Offer shall be sent | Friday, May 14, 2027 | Monday, May 31, 2027",
+    ),
+    "letter_date": (
+        "Monday, June 7, 2027",
+        "Last date by which the Letter of Offer is to be dispatched to the Public Shareholders | Friday, May 21, 2027 | Monday, June 7, 2027",
+    ),
+    "open_date": (
+        "Monday, June 14, 2027",
+        "Date of commencement of the Tendering Period (Offer Opening Date) | Friday, May 28, 2027 | Monday, June 14, 2027",
+    ),
+    # This is the first plan, not the revised date. The quote check has to notice.
+    "close_date": (
+        "Thursday, June 10, 2027",
+        "Date of closure of the Tendering Period (Offer Closing Date) | Thursday, June 10, 2027",
+    ),
+    "payment_date": (
+        "Monday, July 12, 2027",
+        "completion of payment of consideration to the Public Shareholders | Friday, June 25, 2027 | Monday, July 12, 2027",
+    ),
+    "negotiated_price": (
+        "145.00",
+        "The highest negotiated price per share of the Target Company for any acquisition under the agreement attracting the obligation to make a public announcement of an open offer | 145.00",
+    ),
+    "average_price": (
+        "138.40",
+        "The volume-weighted average market price of the shares for a period of sixty trading days immediately preceding the date of the Public Announcement | 138.40",
+    ),
+}
+RIGHTS_ISSUE: dict[str, tuple[str | None, str | None]] = {
+    "company_name": (
+        "{company}",
+        "Eligible Equity Shareholders of {company} (“our Company” or the “Issuer”)",
+    ),
+    "offer_price": ("₹ 80", "FOR CASH AT A PRICE OF ₹ 80 PER RIGHTS EQUITY SHARE"),
+    "max_shares": ("25,00,000", "ISSUE OF UP TO 25,00,000 FULLY PAID-UP EQUITY SHARES"),
+    "offer_size": ("₹ 20 CRORE", "AGGREGATING UP TO ₹ 20 CRORE ON A RIGHTS BASIS"),
+    "record_date": ("JUNE 4, 2027", "ON THE RECORD DATE, THAT IS ON FRIDAY, JUNE 4, 2027"),
+    "open_date": ("Monday, June 14, 2027", "Issue Opening Date | Monday, June 14, 2027"),
+    "renounce_date": (
+        "Wednesday, June 23, 2027",
+        "Last date for On Market Renunciation of Rights Entitlements | Wednesday, June 23, 2027",
+    ),
+    "close_date": ("Monday, June 28, 2027", "Issue Closing Date | Monday, June 28, 2027"),
+    "allotment_date": (
+        "Tuesday, June 29, 2027",
+        "Date of Allotment of the Rights Equity Shares (on or about) | Tuesday, June 29, 2027",
+    ),
+    "rights_ratio": (
+        "1 RIGHTS EQUITY SHARE FOR EVERY 4 FULLY PAID-UP EQUITY SHARES",
+        "IN THE RATIO OF 1 RIGHTS EQUITY SHARE FOR EVERY 4 FULLY PAID-UP EQUITY SHARES HELD",
+    ),
+}
+MERGER: dict[str, tuple[str | None, str | None]] = {
+    "company_name": (
+        "{company}",
+        "Scheme of Amalgamation of {company} (“Transferor Company”)",
+    ),
+    "acquirer": ("Neem Power Limited", "with Neem Power Limited (“Transferee Company”)"),
+    "appointed_date": ("April 1, 2027", "The Appointed Date of the Scheme is April 1, 2027"),
+    "effective_date": (None, None),
+    "record_date": (None, None),
+    "share_ratio": (
+        "15 (Fifteen) fully paid-up equity shares for every 100",
+        "15 (Fifteen) fully paid-up equity shares of face value of ₹ 2 each of the Transferee Company for every 100 (One Hundred) fully paid-up equity shares",
+    ),
+}
+DEMERGER: dict[str, tuple[str | None, str | None]] = {
+    "company_name": ("{company}", "packaging business of {company} (“Demerged Company”)"),
+    "acquirer": (
+        "Neem Packaging Limited",
+        "into Neem Packaging Limited (“Resulting Company”)",
+    ),
+    "appointed_date": ("April 1, 2027", "The Appointed Date of the Scheme is April 1, 2027"),
+    "effective_date": ("June 1, 2027", "The Scheme has become effective from June 1, 2027"),
+    "record_date": ("June 11, 2027", "has fixed Friday, June 11, 2027 as the Record Date"),
+    "share_ratio": (
+        "1 (One) equity share for every 5",
+        "1 (One) equity share of face value of ₹ 10 each of the Resulting Company for every 5 (Five) equity shares",
+    ),
+}
+FILINGS = {
+    "letter": TERMS,
+    "open-offer": OPEN_OFFER,
+    "rights-issue": RIGHTS_ISSUE,
+    "merger": MERGER,
+    "demerger": DEMERGER,
+}
 
-# What a good AI writes for the report: codes instead of values.
+
+def answers_for(names: list[str], text: str, company: str) -> dict[str, tuple[str, str]]:
+    """The answers for the filing these passages are from: the one with most of the quotes."""
+    text = " ".join(text.split())
+
+    def found(terms: dict[str, tuple[str | None, str | None]]) -> int:
+        return sum(
+            (terms[name][1] or "?").format(company=company) in text
+            for name in names
+            if name in terms
+        )
+
+    best = max(FILINGS.values(), key=found)
+    return best if found(best) or COMPANY.search(text) else {}  # {}: some other document
+
+
+# What a good AI writes for the report: codes instead of values. By a term only that type has.
 SUMMARY = (
     "[company_name] wants to buy back up to [max_shares] shares and pays [offer_price] for each."
 )
+SUMMARIES = {
+    "acquirer] is the Acquirer": "[acquirer] offers [offer_price] for each share of [company_name].",
+    "rights_ratio": "Shareholders of [company_name] can buy [rights_ratio] shares held.",
+    "takes over": "[acquirer] takes over [company_name] and gives [share_ratio] shares held.",
+    "gets the business": "[company_name] splits. Its shareholders get [share_ratio] shares held.",
+}
 
 
 def completion(content: str | None) -> dict:
@@ -98,7 +228,35 @@ PROMOTERS = {
     "quote": "have expressed their intention to not participate in the Buyback vide their letters dated February 25, 2027",
     "text": "No, the promoters said on February 25, 2027 that they won't take part.",
 }
-RULE_POINTS = {
+RULE_POINTS = {  # the first one whose words are in the text
+    "remain open for ten": {
+        "quote": "shall remain open for ten working days",
+        "text": "The offer must stay open for 10 working days.",
+    },
+    "“identified date”": {
+        "quote": "the tenth working day prior to the commencement of the tendering period",
+        "text": "It is the 10th working day before the offer opens.",
+    },
+    "twenty six per cent": {
+        "quote": "shall be for at least twenty six per cent of total shares of the target company",
+        "text": "The offer must be for at least 26% of all shares.",
+    },
+    "including payment of consideration": {
+        "quote": "within ten working days from the last date of the tendering period",
+        "text": "Shareholders must be paid within 10 working days.",
+    },
+    "negotiated price": {
+        "quote": "the offer price shall be the highest of",
+        "text": "The offer price has to be the highest of several prices.",
+    },
+    "kept open for subscription": {
+        "quote": "for a minimum period of seven days and for a maximum period of thirty days",
+        "text": "The issue must stay open for 7 to 30 days.",
+    },
+    "Trading in REs": {
+        "quote": "shall be closed at least three working days prior to the closure of the rights issue",
+        "text": "Trading in the rights must end at least 3 working days before the issue closes.",
+    },
     "remain open": {
         "quote": "shall remain open for a period of five working days",
         "text": "The offer must stay open for 5 working days.",
@@ -133,12 +291,18 @@ def points_about(question: str) -> list[dict]:
     return []
 
 
-def answer(question: dict, company: str = "Banyan Looms Limited") -> dict:
+COMPANY = re.compile(r"(\S+ (?:Looms|Outage|Mills|Foods|Cables|Paper) Limited)")
+
+
+def answer(question: dict) -> dict:
     """The reply to one of CAACE's questions: every field its answer format asks for."""
+    found = COMPANY.search(" ".join(question["messages"][1]["content"].split()))
+    company = found[1] if found else "Banyan Looms Limited"
     asked = question["response_format"]["json_schema"]
     names, text = asked["schema"]["properties"], question["messages"][1]["content"]
     if asked["name"] == "Summary":
-        return completion(json.dumps({"text": SUMMARY}))
+        texts = [summary for words, summary in SUMMARIES.items() if words in text]
+        return completion(json.dumps({"text": [*texts, SUMMARY][0]}))
     if asked["name"] == "Doubts":
         doubts = dict.fromkeys(names)
         for name in names:
@@ -159,7 +323,7 @@ def answer(question: dict, company: str = "Banyan Looms Limited") -> dict:
     if asked["name"] in ("NextMove", "Explained"):
         if "<question>" not in text:
             points = [point for words, point in RULE_POINTS.items() if words in text]
-            return completion(json.dumps({"points": points}))
+            return completion(json.dumps({"points": points[:1]}))
         points = points_about(text.split("<question>")[1].split("</question>")[0])
         if asked["name"] == "Explained":
             return completion(json.dumps({"points": points}))
@@ -169,9 +333,10 @@ def answer(question: dict, company: str = "Banyan Looms Limited") -> dict:
         return completion(json.dumps(move))
     if asked["name"] == "Move":
         return completion(json.dumps(next_move(text)))
-    terms = {}
+    terms, answers = {}, answers_for(list(names), text, company)
     for name in names:
-        value, quote = (text and text.format(company=company) for text in TERMS[name])
+        answer = answers.get(name, (None, None))
+        value, quote = (part and part.format(company=company) for part in answer)
         terms[name] = {"quote": quote, "value": value}
     if "Second Looms" in company and "size_percent" in terms:  # wrong too, but told apart
         terms["size_percent"] = {"quote": "represents 9.28% of the capital", "value": "9.28%"}
@@ -196,7 +361,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         question = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         text = " ".join(question["messages"][1]["content"].split())
-        found = re.search(r"Shareholder of (\S+ (?:Looms|Outage) Limited)", text)
+        found = COMPANY.search(text)
         company = found[1] if found else "Banyan Looms Limited"
         if "Slow Looms" in text:  # so that a test can watch the agents at work
             time.sleep(1.5)
@@ -210,7 +375,7 @@ class Handler(BaseHTTPRequestHandler):
             self.refused.add(company)
             self.reply(401, {"error": {"message": "Invalid API Key"}})
         else:
-            self.reply(200, answer(question, company))
+            self.reply(200, answer(question))
 
     def reply(self, status: int, body: dict) -> None:
         content = json.dumps(body).encode()

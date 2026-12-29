@@ -5,6 +5,7 @@ Amounts and dates look the same as on the site, whose formats are in `value.js` 
 """
 
 import re
+from collections.abc import Callable
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
@@ -13,9 +14,21 @@ from fpdf import FPDF, FontFace
 from fpdf.enums import TableBordersLayout, XPos, YPos
 from pydantic import BaseModel
 
-from caace.buyback import INDIA, BuybackResult
-from caace.fields import Kind
-from caace.review import Connection, Correction, FilingTerm, Report, ReviewOutcome, Unknown
+from caace.buyback import BuybackResult
+from caace.fields import EVENTS, Kind
+from caace.inputs import INDIA
+from caace.openoffer import OpenOfferResult
+from caace.review import (
+    Connection,
+    Correction,
+    FilingTerm,
+    InvestorField,
+    Report,
+    ReviewOutcome,
+    Unknown,
+)
+from caace.rights import RightsResult
+from caace.swap import SwapResult
 
 
 class ExportedTerm(BaseModel):
@@ -101,11 +114,12 @@ def show(kind: Kind, value: str) -> str:
             return value
 
 
-def _grouped(digits: str) -> str:
+def _grouped(number: str) -> str:
     """The Indian way: "1250000" becomes "12,50,000"."""
+    digits, point, decimals = number.partition(".")
     head, tail = digits[:-3], digits[-3:]
     pairs = [head[max(0, end - 2) : end] for end in range(len(head), 0, -2)]
-    return ",".join([*reversed(pairs), tail])
+    return ",".join([*reversed(pairs), tail]) + point + decimals
 
 
 def _money(value: str) -> str:
@@ -225,11 +239,12 @@ class _Pdf(FPDF):
 
 def as_pdf(report: ExportedReport) -> bytes:
     name = report.company or report.filename
-    pdf = _Pdf(f"{name}: buyback report")
+    kind = EVENTS[report.event_type].name
+    pdf = _Pdf(f"{name}: {kind.lower()} report")
     pdf.set_creation_date(report.approved_at)  # so the same report is always the same file
     pdf.set_author("CAACE")
 
-    pdf.write_text("Buyback report", 10, color=_MUTED, after=1)
+    pdf.write_text(f"{kind} report", 10, color=_MUTED, after=1)
     pdf.write_text(name, 20, bold=True, after=2)
     approved = f"Approved by {report.approved_by} on {_moment(report.approved_at)}"
     pdf.write_text(f"{approved}\nFrom {report.filename}", 9, color=_MUTED)
@@ -264,6 +279,8 @@ def as_pdf(report: ExportedReport) -> bytes:
     _write_outcome(pdf, report.outcome)
 
     pdf.heading("SEBI checks")
+    if not report.outcome.checks:
+        pdf.write_text("CAACE has no checks for this type of filing.", 9)
     for check in report.outcome.checks:
         if pdf.will_page_break(22):
             pdf.add_page()
@@ -281,6 +298,9 @@ def as_pdf(report: ExportedReport) -> bytes:
     return bytes(pdf.output())
 
 
+Result = BuybackResult | OpenOfferResult | RightsResult | SwapResult
+
+
 def _write_outcome(pdf: _Pdf, outcome: ReviewOutcome) -> None:
     result = outcome.result
     if not result:
@@ -288,7 +308,6 @@ def _write_outcome(pdf: _Pdf, outcome: ReviewOutcome) -> None:
         for problem in outcome.problems:
             pdf.write_text(f"{problem.label or problem.field}: {problem.message}", 9)
         return
-    investor = {name: value for name, value in outcome.investor.items() if value}
     pdf.set_fill_color(_NAVY)
     pdf.set_text_color(255)
     pdf.set_font("Inter", "B", 11)
@@ -297,17 +316,31 @@ def _write_outcome(pdf: _Pdf, outcome: ReviewOutcome) -> None:
     pdf.ln(3)
     for warning in result.warnings:
         pdf.write_text(f"Warning: {warning}", 9, bold=True, after=2)
-    formats = {
+    _write_investor(pdf, {name: value for name, value in outcome.investor.items() if value})
+    match result:
+        case RightsResult():
+            _write_choices(pdf, result)
+        case SwapResult():
+            _write_exchange(pdf, result)
+        case _:
+            _write_tender_or_sell(pdf, result)
+
+
+def _write_investor(pdf: _Pdf, investor: dict[InvestorField, str]) -> None:
+    def rupees(value: str) -> str:
+        return _rupees(Decimal(value))
+
+    formats: dict[InvestorField, tuple[str, Callable[[str], str]]] = {
         "shares_held": ("Shares held", _grouped),
-        "purchase_price": ("Purchase price", lambda value: _rupees(Decimal(value))),
+        "purchase_price": ("Purchase price", rupees),
         "purchase_date": ("Purchase date", lambda value: _day(date.fromisoformat(value))),
-        "market_price": ("Market price", lambda value: _rupees(Decimal(value))),
+        "market_price": ("Market price", rupees),
+        "new_price": ("Market price of the other company", rupees),
+        "right_price": ("Market price of one right", rupees),
         "slab_percent": ("Income tax slab", _percent),
-        "long_term_gains_used": (
-            "Other long-term gains",
-            lambda value: _rupees(Decimal(value)),
-        ),
+        "long_term_gains_used": ("Other long-term gains", rupees),
         "extra_accepted_percent": ("Extra shares accepted", _percent),
+        "accepted_percent": ("Shares accepted", _percent),
     }
     pdf.write_text(
         "The investor is made up. "
@@ -320,6 +353,48 @@ def _write_outcome(pdf: _Pdf, outcome: ReviewOutcome) -> None:
         9,
         after=3,
     )
+
+
+def _write_choices(pdf: _Pdf, result: RightsResult) -> None:
+    choices = [result.buy, result.sell, result.nothing]
+    pdf.rows(
+        [
+            ("", "Buy the new shares", "Sell the rights", "Do nothing"),
+            ("Shares afterwards", *[_grouped(str(choice.shares)) for choice in choices]),
+            ("You pay", *[_rupees(choice.paid) for choice in choices]),
+            ("You get for the rights", *[_rupees(choice.received) for choice in choices]),
+            ("Worth of the shares", *[_rupees(choice.worth) for choice in choices]),
+            ("Change against before", *[_rupees(choice.change) for choice in choices]),
+        ],
+        (31, 23, 23, 23),
+        head=True,
+    )
+    pdf.ln(3)
+    pdf.write_text(
+        f"Price of a share after the issue, in theory: {_rupees(result.price_after)}. Value of "
+        f"one right: {_rupees(result.right_worth)}. Worth of the shares before: "
+        f"{_rupees(result.worth_before)}. Tax isn't included.",
+        9,
+    )
+
+
+def _write_exchange(pdf: _Pdf, result: SwapResult) -> None:
+    rows: Rows = [
+        ("New shares", _grouped(str(result.new_shares))),
+        ("Part of a share left over", f"{result.fraction.normalize():f}"),
+    ]
+    for label, amount in (
+        ("Worth of the shares now", result.worth_before),
+        ("Worth of the new shares", result.worth_after),
+    ):
+        if amount is not None:
+            rows.append((label, _rupees(amount)))
+    pdf.rows(rows, (65, 35))
+    pdf.ln(3)
+    pdf.write_text(result.note, 9)
+
+
+def _write_tender_or_sell(pdf: _Pdf, result: BuybackResult | OpenOfferResult) -> None:
     tender, sell = result.tender, result.sell
     rows: Rows = [(f"{_grouped(str(result.accepted_shares))} accepted", "Tender", "Sell")]
     for label, key in (
@@ -348,11 +423,13 @@ def _write_outcome(pdf: _Pdf, outcome: ReviewOutcome) -> None:
         9,
         after=3,
     )
-    regime, rates = result.regime, result.sale_rates
-    pdf.write_text(f"Tax on tendering: {regime.title.lower()}", 9, bold=True)
-    pdf.write_text(regime.summary, 9)
-    pdf.write_text(regime.reference, 8, color=_MUTED, link=regime.url, after=2)
-    pdf.write_text("Tax on selling: capital gains", 9, bold=True)
+    rates, both_ways = result.sale_rates, "Tax on both"
+    if isinstance(result, BuybackResult):
+        regime, both_ways = result.regime, "Tax on selling"
+        pdf.write_text(f"Tax on tendering: {regime.title.lower()}", 9, bold=True)
+        pdf.write_text(regime.summary, 9)
+        pdf.write_text(regime.reference, 8, color=_MUTED, link=regime.url, after=2)
+    pdf.write_text(f"{both_ways}: capital gains", 9, bold=True)
     pdf.write_text(rates.reference, 8, color=_MUTED, link=rates.url, after=2)
     pdf.write_text(
         "For resident individuals who aren't promoters. Leaves out surcharge, rebates, brokerage "
@@ -362,7 +439,12 @@ def _write_outcome(pdf: _Pdf, outcome: ReviewOutcome) -> None:
     )
 
 
-def _verdict(result: BuybackResult) -> str:
+def _verdict(result: Result) -> str:
+    match result:
+        case RightsResult():
+            return _rights_verdict(result)
+        case SwapResult():
+            return _exchange_verdict(result)
     if result.accepted_shares == 0:
         return "None of the shares would be accepted."
     gain = result.gain_after_tax
@@ -370,3 +452,21 @@ def _verdict(result: BuybackResult) -> str:
         return "Both choices leave the same amount after tax."
     better = "Selling in the market" if gain < 0 else "Tendering"
     return f"{better} leaves {_rupees(abs(gain))} more after tax."
+
+
+def _rights_verdict(result: RightsResult) -> str:
+    if result.entitled_shares == 0:
+        return "This holding is too small to get a new share."
+    if not result.right_worth:
+        return "The rights have no value at this market price."
+    return f"Doing nothing loses {_rupees(abs(result.nothing.change))} in value."
+
+
+def _exchange_verdict(result: SwapResult) -> str:
+    count = result.new_shares
+    text = f"The holding brings {_grouped(str(count))} new {'share' if count == 1 else 'shares'}"
+    if result.change is None:
+        return f"{text}."
+    if not result.change:
+        return f"{text}, worth the same as before."
+    return f"{text}, worth {_difference(result.change)} than before."

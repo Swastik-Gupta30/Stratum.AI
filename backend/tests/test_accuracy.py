@@ -1,0 +1,93 @@
+"""The published results of real filings, worked out again from the AI's saved replies."""
+
+from datetime import date
+
+import pytest
+
+from caace.accuracy import (
+    Answers,
+    Reading,
+    compare,
+    load_answers,
+    load_readings,
+    measured,
+    terms_of,
+)
+from caace.fields import EVENTS
+
+
+def given(**terms) -> Answers:
+    return Answers(
+        company="A Limited",
+        event_type="RIGHTS_ISSUE",
+        held_back=True,
+        url="https://example.com",
+        sha256="",
+        terms={"offer_price": "80", **terms},
+    )
+
+
+def reading(**changes) -> Reading:
+    page = "Rights issue\nat an issue price of ₹ 80 per share\nClosing | June 1, 2027"
+    facts = {
+        "read_on": date(2026, 12, 30),
+        "seconds": 1,
+        "calls": 1,
+        "tokens": 1,
+        "pages": 1,
+        "claims": dict.fromkeys(EVENTS["RIGHTS_ISSUE"].fields, (None, None))
+        | {"offer_price": ("₹ 80", "issue price of ₹ 80 per share")},
+        "lines": {4: page},
+    }
+    return Reading(**facts | changes)
+
+
+def verdicts(answers: Answers, read: Reading) -> dict[str, int]:
+    return {verdict: count for verdict, count in compare(answers, read).counts.items() if count}
+
+
+def test_right_wrong_unsure_and_missed():
+    assert verdicts(given(), reading()) == {"right": 1}
+    assert verdicts(given(offer_price="81"), reading()) == {"wrong": 1}
+    assert verdicts(given(offer_price=None), reading()) == {"wrong": 1}
+    assert verdicts(given(offer_price=["81", "80"]), reading()) == {"right": 1}
+    # Nothing found is right only if there is nothing to find.
+    assert verdicts(given(record_date=None), reading()) == {"right": 2}
+    assert verdicts(given(record_date="2027-06-01"), reading()) == {"right": 1, "missed": 1}
+
+
+def test_a_right_value_with_a_doubt_still_needs_a_check():
+    result = compare(given(), reading(doubts={"offer_price": "Not it."}))
+    assert result.counts["unsure"] == 1 and result.misses[0].is_right
+
+
+def test_a_filing_that_failed_has_nothing_right():
+    failed = reading(failure="The AI's answer didn't have the expected format.", claims={})
+    assert verdicts(given(record_date=None), failed) == {"missed": 2}
+
+
+# ---- The real filings ----
+
+
+def test_every_answer_is_for_a_known_term():
+    for name, answers in load_answers().items():
+        assert set(answers.terms) == set(EVENTS[answers.event_type].fields), name
+
+
+def test_only_filings_with_answers_were_read():
+    _, _, readings = load_readings()
+    assert set(readings) <= set(load_answers())
+
+
+@pytest.mark.parametrize("name", load_readings()[2])
+def test_no_real_filing_has_a_wrong_value_marked_verified(name):
+    result = compare(load_answers()[name], load_readings()[2][name])
+    assert [miss for miss in result.misses if miss.verdict == "wrong"] == []
+
+
+async def test_the_page_gets_the_results(visitor):
+    reply = await visitor.get("/api/accuracy")
+    assert reply.json() == measured().model_dump(mode="json")
+    found = measured()
+    assert found.held_back.filings + found.tuned.filings == len(found.results)
+    assert all(terms_of(load_answers()[name], read) for name, read in load_readings()[2].items())

@@ -163,7 +163,7 @@ function Approve({ filing, outcome, onClose }) {
         </p>
         <p className="mt-2">
           {result
-            ? `The outcome is shown for an investor with ${whole(investor.shares_held)} shares and a market price of ${rupees(investor.market_price)}.`
+            ? `The outcome is shown for an investor with ${whole(investor.shares_held)} shares${investor.market_price ? ` and a market price of ${rupees(investor.market_price)}` : ''}.`
             : 'The report will have no outcome, because some values are missing. The Outcome tab lists them.'}
         </p>
         {change.error && (

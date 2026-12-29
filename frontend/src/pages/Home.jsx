@@ -15,11 +15,12 @@ export function Home() {
       <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
         <div>
           <h1 className="text-4xl font-bold tracking-tight text-balance md:text-5xl">
-            Read a buyback letter. See the proof for every number.
+            Read a corporate-action filing. See the proof for every number.
           </h1>
           <p className="mt-4 max-w-xl text-lg text-muted">
-            CAACE’s agents find the price, dates and ratios in a letter of offer. Code checks each
-            one against the PDF, works out the tax and tests SEBI’s rules. Then a person decides.
+            CAACE’s agents find the price, dates and ratios in it. Code checks each one against
+            the PDF, works out what it means for a shareholder and tests SEBI’s rules. Then a person
+            decides.
           </p>
           {session && !session.user && (
             <div className="mt-6 flex flex-wrap gap-3">
@@ -54,8 +55,8 @@ export function Home() {
         ))}
       </ol>
       <p className="mt-12 border-t border-line pt-4 text-sm text-muted">
-        CAACE reads letters of offer for tender-offer buybacks in India. It gives information, not
-        tax or investment advice.
+        CAACE reads Indian filings of five types: tender-offer buybacks, open offers, rights issues,
+        mergers and demergers. It gives information, not tax or investment advice.
       </p>
     </>
   )
@@ -64,7 +65,7 @@ export function Home() {
 const steps = [
   [
     'Agents read',
-    'Three AI agents look for the price, the dates and the entitlement. Each answer needs a word-for-word quote.',
+    'Three AI agents look for the price, the dates and the ratios. Each answer needs a word-for-word quote.',
   ],
   [
     'Code checks',

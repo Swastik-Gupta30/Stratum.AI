@@ -37,7 +37,7 @@ test('reads an uploaded filing and shows where each term is', async ({ page, bro
     '1 needs check',
     '1 not found',
   ])
-  await expect(page.getByText(/^letter\.pdf · 3 pages · read in (\d+ min )?\d+ s$/)).toBeVisible()
+  await expect(page.getByText(/^Buyback · .*letter\.pdf · 3 pages · read in (\d+ min )?\d+ s$/)).toBeVisible()
   for (const [label, value] of [
     ['Buyback price', '₹640'],
     ['Shares to be bought', '12,50,000'],
@@ -157,12 +157,12 @@ test('a filing fits a small screen', async ({ page, browser }, info) => {
 
 test('the sample can be tried without a file, again and again', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Try the sample' }).click()
+  await page.getByRole('group', { name: 'Samples' }).getByRole('button', { name: 'Buyback' }).click()
   await expect(page).toHaveURL(/\/filings\/.+/)
   const sample = page.url()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Banyan Looms Limited', reading)
   await page.goto('/filings')
-  await page.getByRole('button', { name: 'Try the sample' }).click()
+  await page.getByRole('group', { name: 'Samples' }).getByRole('button', { name: 'Buyback' }).click()
   await expect(page).toHaveURL(sample)
 })
 

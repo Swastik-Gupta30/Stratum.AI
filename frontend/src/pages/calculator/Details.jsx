@@ -6,12 +6,8 @@ import { date, difference, isZero, percent, rupees, whole } from './format'
 export function Details({ result, showChecks = true }) {
   return (
     <div className="space-y-10">
-      {result.warnings.map((warning) => (
-        <p key={warning} className="rounded-lg border border-bad/30 bg-bad-soft px-4 py-3">
-          <strong>Warning:</strong> {warning}
-        </p>
-      ))}
-      <Accepted result={result} />
+      <Warnings warnings={result.warnings} />
+      <AcceptedShares result={result} />
       <Comparison result={result} />
       <TaxRule result={result} />
       {showChecks && <Checks checks={result.checks} />}
@@ -20,7 +16,15 @@ export function Details({ result, showChecks = true }) {
   )
 }
 
-function Section({ title, children }) {
+export function Warnings({ warnings }) {
+  return warnings.map((warning) => (
+    <p key={warning} className="rounded-lg border border-bad/30 bg-bad-soft px-4 py-3">
+      <strong>Warning:</strong> {warning}
+    </p>
+  ))
+}
+
+export function Section({ title, children }) {
   return (
     <section>
       <h2 className="mb-3 text-lg font-bold">{title}</h2>
@@ -38,28 +42,43 @@ function Source({ href, children }) {
   )
 }
 
-function Accepted({ result }) {
+function AcceptedShares({ result }) {
+  if (result.kind === 'open_offer') {
+    const rows = [
+      ['Accepted', whole(result.accepted_shares)],
+      ['Returned', whole(result.returned_shares)],
+    ]
+    return <Accepted title="Shares accepted" rows={rows} />
+  }
   const small = result.category === 'small'
+  const rows = [
+    ['Entitlement', percent(result.entitlement_percent)],
+    ['Entitled', whole(result.entitled_shares)],
+    ['Extra accepted', whole(result.extra_accepted_shares)],
+    ['Returned', whole(result.returned_shares)],
+  ]
   return (
-    <Section title="Shares accepted">
+    <Accepted title="Shares accepted" rows={rows}>
+      You count as {small ? 'a small shareholder' : 'a general shareholder'}: your shares were worth{' '}
+      {rupees(result.holding_value_on_record_date)} on the record date, and the limit for small
+      shareholders is ₹2,00,000.
+    </Accepted>
+  )
+}
+
+/** A few numbers side by side: [name, value]. */
+export function Accepted({ title, rows, children }) {
+  return (
+    <Section title={title}>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-lg bg-panel p-4 sm:grid-cols-4">
-        {[
-          ['Entitlement', percent(result.entitlement_percent)],
-          ['Entitled', whole(result.entitled_shares)],
-          ['Extra accepted', whole(result.extra_accepted_shares)],
-          ['Returned', whole(result.returned_shares)],
-        ].map(([name, value]) => (
+        {rows.map(([name, value]) => (
           <div key={name}>
             <dt className="text-sm text-muted">{name}</dt>
             <dd className="text-xl font-bold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-sm text-muted">
-        You count as {small ? 'a small shareholder' : 'a general shareholder'}: your shares were
-        worth {rupees(result.holding_value_on_record_date)} on the record date, and the limit for
-        small shareholders is ₹2,00,000.
-      </p>
+      {children && <p className="mt-2 text-sm text-muted">{children}</p>}
     </Section>
   )
 }
@@ -117,10 +136,12 @@ function Comparison({ result }) {
           After tax, it brings you {difference(result.gain_after_tax)}. Measured against the market
           value of your whole holding, that is {percent(result.gain_percent_of_holding)}.
         </li>
-        <li>
-          Per year: {result.annualised_percent && `${percent(result.annualised_percent)}. `}
-          {result.annualised_note}
-        </li>
+        {result.annualised_note && (
+          <li>
+            Per year: {result.annualised_percent && `${percent(result.annualised_percent)}. `}
+            {result.annualised_note}
+          </li>
+        )}
       </ul>
     </Section>
   )
@@ -128,21 +149,25 @@ function Comparison({ result }) {
 
 function TaxRule({ result }) {
   const { regime, sale_rates: rates } = result
-  const period = regime.end
-    ? `Buybacks paid up to ${date(regime.end)}`
-    : `Buybacks paid from ${date(regime.start)}`
   return (
     <Section title="Tax rules used">
       <div className="space-y-4 rounded-lg border border-line p-4">
+        {regime && (
+          <div>
+            <h3 className="font-semibold">Tendering: {regime.title.toLowerCase()}</h3>
+            <p className="mt-1">{regime.summary}</p>
+            <p className="mt-1 text-sm text-muted">
+              {regime.end
+                ? `Buybacks paid up to ${date(regime.end)}`
+                : `Buybacks paid from ${date(regime.start)}`}
+              . <Source href={regime.url}>{regime.reference}</Source>
+            </p>
+          </div>
+        )}
         <div>
-          <h3 className="font-semibold">Tendering: {regime.title.toLowerCase()}</h3>
-          <p className="mt-1">{regime.summary}</p>
-          <p className="mt-1 text-sm text-muted">
-            {period}. <Source href={regime.url}>{regime.reference}</Source>
-          </p>
-        </div>
-        <div>
-          <h3 className="font-semibold">Selling: taxed as capital gains</h3>
+          <h3 className="font-semibold">
+            {regime ? 'Selling' : 'Tendering and selling'}: taxed as capital gains
+          </h3>
           <p className="mt-1">
             {result.long_term
               ? `Held for more than 12 months: ${percent(rates.long_term_percent)} on gains above ${rupees(rates.long_term_exemption)} a year.`
@@ -164,6 +189,16 @@ const outcomes = {
 }
 
 export function Checks({ checks }) {
+  if (checks.length === 0) {
+    return (
+      <Section title="SEBI checks">
+        <p>
+          CAACE has no checks for this type of filing. A tribunal decides about a merger or a
+          demerger, and most of its conditions can’t be read from one document.
+        </p>
+      </Section>
+    )
+  }
   return (
     <Section title="SEBI checks">
       <ul className="divide-y divide-line rounded-lg border border-line">

@@ -15,6 +15,7 @@ SOME_ID = "00000000-0000-0000-0000-000000000000"
 PUBLIC = {
     ("GET", "/api/health"),
     ("GET", "/api/status"),
+    ("GET", "/api/accuracy"),
     ("GET", "/api/session"),
     ("POST", "/api/session"),
     ("DELETE", "/api/session"),

@@ -22,6 +22,12 @@ CESS_PERCENT = Decimal(4)
 # SEBI's current tender-offer rules start here. Older offers followed other rules.
 EARLIEST_SUPPORTED = date(2023, 3, 9)
 
+OLD_SHARES_BEFORE = date(2018, 2, 1)
+OLD_SHARES = (
+    "Shares bought before February 2018 can have a higher cost for tax than the price paid. That "
+    "rule isn't included, so the tax on a gain may be too high."
+)
+
 
 class Regime(BaseModel):
     """How the money received in a buyback is taxed for the shareholder."""

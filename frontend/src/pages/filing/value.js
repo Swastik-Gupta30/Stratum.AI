@@ -1,5 +1,6 @@
 // Values arrive as text and stay text: turning them into a JavaScript number could change them.
 const number = new Intl.NumberFormat('en-IN')
+const part = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 20 }) // 1.8 for every 10
 const currency = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
@@ -25,7 +26,7 @@ const formats = {
   count: (value) => number.format(value),
   percent: (value) => `${value}%`,
   date: (value) => day.format(new Date(value)),
-  ratio: (value) => value.split('/').map(number.format).join(' for every '),
+  ratio: (value) => value.split('/').map(part.format).join(' for every '),
   yes_no: (value) => (value === 'yes' ? 'Yes' : 'No'),
 }
 

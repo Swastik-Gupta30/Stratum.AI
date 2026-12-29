@@ -10,14 +10,29 @@ from urllib.parse import quote
 from uuid import UUID
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Request, Response, UploadFile
+from fastapi import FastAPI, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from caace import agents, ask, auth, export, filings, hints, jobs, memory, pdf, regulations, review
+from caace import (
+    accuracy,
+    agents,
+    ask,
+    auth,
+    export,
+    filings,
+    hints,
+    jobs,
+    memory,
+    pdf,
+    regulations,
+    review,
+)
 from caace.auth import Analyst, Approver, Viewer
-from caace.buyback import BuybackInput, BuybackResult, calculate, today_in_india
+from caace.buyback import BuybackInput, BuybackResult, calculate
 from caace.db import Pool, connect, create_pool
+from caace.fields import EVENTS, recognise
+from caace.inputs import today_in_india
 from caace.status import Status, get_status
 
 log = logging.getLogger(__name__)
@@ -54,6 +69,9 @@ def _connection(request: Request) -> AbstractAsyncContextManager[review.Connecti
     return pool.connection()
 
 
+RECOGNISED_BY = 3  # pages: later ones often name other types of filing too
+
+
 class Filing(BaseModel):
     id: UUID
     filename: str
@@ -87,7 +105,7 @@ class FilingDetails(Filing):
     notes: str
     groups: list[review.TermGroup]  # empty until the filing has been read
     example_investor: review.Investor
-    history: list[review.Event]  # newest first
+    history: list[review.Change]  # newest first
     agent_steps: list[agents.Step]  # oldest first
     questions: list[ask.Question]  # newest first
     report: WrittenReport | None  # once approved
@@ -167,7 +185,12 @@ async def list_filings(request: Request, _: Viewer) -> list[dict[str, Any]]:
 
 
 @app.post("/api/filings", status_code=201)
-async def upload(request: Request, user: Analyst, file: UploadFile) -> NewFiling:
+async def upload(
+    request: Request, user: Analyst, file: UploadFile, event_type: Annotated[str, Form()] = ""
+) -> NewFiling:
+    """Without an `event_type`, CAACE looks at the first pages to see what kind of filing it is."""
+    if event_type and event_type not in EVENTS:
+        raise HTTPException(422, "CAACE doesn't know this type of filing.")
     if (file.size or 0) > pdf.MAX_BYTES:
         limit = pdf.MAX_BYTES // 1024 // 1024
         raise HTTPException(413, f"This file is too large. The limit is {limit} MB.")
@@ -176,14 +199,24 @@ async def upload(request: Request, user: Analyst, file: UploadFile) -> NewFiling
         pages = await asyncio.to_thread(pdf.check_upload, content)
     except pdf.PdfError as error:
         raise HTTPException(422, str(error)) from error
+    event = EVENTS[event_type] if event_type else recognise(pages[:RECOGNISED_BY])
+    if not event:
+        raise HTTPException(
+            422,
+            "CAACE can't tell what kind of filing this is. If it is one of the types in the list, "
+            "choose it there and upload the file again.",
+        )
 
     async with _connection(request) as connection:
-        filing_id = await filings.store(connection, user, file.filename or "", content, pages)
+        filing_id = await filings.store(
+            connection, user, file.filename or "", content, len(pages), event
+        )
         if filing_id:
             await jobs.queue_workflow(connection, filing_id)
             return NewFiling(id=UUID(filing_id))
         cursor = await connection.execute(
-            "SELECT id FROM filings WHERE sha256 = %s", [filings.fingerprint(content)]
+            "SELECT id FROM filings WHERE sha256 = %s AND event_type = %s",
+            [filings.fingerprint(content), event.id],
         )
         existing = await cursor.fetchone()
     raise HTTPException(
@@ -214,7 +247,7 @@ async def _details(connection: review.Connection, filing_id: UUID) -> FilingDeta
         {
             **filing,
             "groups": groups,
-            "example_investor": review.example_investor(groups),
+            "example_investor": review.example_investor(EVENTS[filing["event_type"]], groups),
             "history": await review.load_history(connection, str(filing_id)),
             "agent_steps": await agents.load_steps(connection, str(filing_id)),
             "questions": await ask.load(connection, str(filing_id)),
@@ -269,35 +302,36 @@ async def outcome(
 ) -> review.ReviewOutcome:
     """The result for any investor, with the values as they are now. Changes nothing."""
     async with _connection(request) as connection:
+        event = await review.event_of(connection, str(filing_id))
         groups = await review.load_groups(connection, str(filing_id))
-    return review.work_out(groups, investor, today_in_india())
+    return review.work_out(event, groups, investor, today_in_india())
 
 
 Text = Annotated[str, Field(max_length=5000)]
 
 
-class Change(BaseModel):
+class Versioned(BaseModel):
     version: int
 
 
-class TermChange(Change):
+class TermChange(Versioned):
     value: Annotated[str, Field(max_length=300)] | None  # null: the filing doesn't state it
     reason: Text
 
 
-class Hint(Change):
+class Hint(Versioned):
     hint: Annotated[str, Field(max_length=500)]
 
 
-class NotesChange(Change):
+class NotesChange(Versioned):
     notes: Text
 
 
-class Approval(Change):
+class Approval(Versioned):
     investor: review.Investor
 
 
-class Rejection(Change):
+class Rejection(Versioned):
     reason: Text
 
 
@@ -370,7 +404,8 @@ async def reject(
 
 
 def _file(report: export.ExportedReport, ending: str) -> dict[str, str]:
-    name = quote(f"{report.company or report.filename} buyback report.{ending}", safe="")
+    kind = EVENTS[report.event_type].name.lower()
+    name = quote(f"{report.company or report.filename} {kind} report.{ending}", safe="")
     return {"Content-Disposition": f"attachment; filename*=UTF-8''{name}"}
 
 
@@ -428,6 +463,12 @@ async def forget_lesson(request: Request, lesson_id: int, _: Approver) -> list[m
         if not await memory.forget(connection, lesson_id):
             raise HTTPException(404, "This lesson was already removed.")
         return await memory.load_lessons(connection)
+
+
+@app.get("/api/accuracy")
+async def accuracy_of_real_filings() -> accuracy.Accuracy:
+    """Real filings compared with answers read by hand. Worked out from saved AI replies."""
+    return accuracy.measured()
 
 
 @app.post("/api/calculator/buyback")

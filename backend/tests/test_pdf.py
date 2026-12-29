@@ -13,8 +13,8 @@ TEXT = "This page has plenty of ordinary text on it, as any filing does.\n" * 3
 
 
 def test_accepts_a_normal_pdf():
-    assert pdf.check_upload(LETTER) == 3
-    assert pdf.check_upload(make_pdf(TEXT, "", TEXT)) == 3  # a blank page is fine
+    assert len(pdf.check_upload(LETTER)) == 3
+    assert len(pdf.check_upload(make_pdf(TEXT, "", TEXT))) == 3  # a blank page is fine
 
 
 @pytest.mark.parametrize(

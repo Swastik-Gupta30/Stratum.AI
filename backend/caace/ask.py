@@ -35,8 +35,9 @@ from caace.agents import (
 )
 from caace.auth import User
 from caace.config import get_settings
+from caace.fields import Event
 from caace.pdf import Box, Page
-from caace.review import Connection, Invalid, Refused, Unknown
+from caace.review import Connection, Invalid, Refused, Unknown, event_of
 from caace.verify import Proof, prove
 
 log = logging.getLogger(__name__)
@@ -141,8 +142,8 @@ def _around(point: Point, page: str, characters: int = 250) -> str:
 
 
 _AGENT = """\
-You answer a question about a letter of offer for a share buyback in India, using only this one \
-filing. You work in moves. Each move is one tool:
+You answer a question about a DOCUMENT, \
+using only this one filing. You work in moves. Each move is one tool:
 - search: give `words` that the filing itself would use. You get the best passages.
 - open_page: give a `page`. You get its text.
 - answer: give `points`, once you have seen the words that prove them.
@@ -177,6 +178,7 @@ class Context:
     connection: Connection
     question_id: int
     filing_id: str
+    event: Event
     question: str
     pages: list[Page]
 
@@ -213,6 +215,7 @@ async def _agent(
 ) -> Command[Literal["agent", "tools", "check", "critic"]]:
     at, moves = runtime.context, state["moves"] + 1
     last = moves == MAX_MOVES
+    prompt = at.event.about(_AGENT)
     asked = (
         f"The filing has {len(at.pages)} pages.\n\n<question>\n{at.question}\n</question>\n\n"
         f"{fit(state['seen'])}\n\n"
@@ -220,10 +223,10 @@ async def _agent(
     )
     try:
         if last:
-            answer = await ai.ask(at.connection, _AGENT, asked, Explained, max_tokens=ANSWER_TOKENS)
+            answer = await ai.ask(at.connection, prompt, asked, Explained, max_tokens=ANSWER_TOKENS)
             move = NextMove(tool="answer", words=None, page=None, points=answer.points)
         else:
-            move = await ai.ask(at.connection, _AGENT, asked, NextMove, max_tokens=ANSWER_TOKENS)
+            move = await ai.ask(at.connection, prompt, asked, NextMove, max_tokens=ANSWER_TOKENS)
     except ai.UnusableAnswer:
         # Some questions always lead to an empty reply, unless they are put differently.
         if last and not state["points"]:
@@ -354,7 +357,8 @@ async def answer(connection: Connection, question_id: int) -> None:
         filing_id = str(row["filing_id"])
         pages = await filings.load_pages(connection, filing_id)
         start = State(seen=[], moves=0, move=None, points=[], left_out=0)
-        context = Context(connection, question_id, filing_id, row["question"], pages)
+        event = await event_of(connection, filing_id)
+        context = Context(connection, question_id, filing_id, event, row["question"], pages)
         done = await GRAPH.ainvoke(start, context=context)
     except ai.AIError as error:
         await fail(connection, question_id, str(error))

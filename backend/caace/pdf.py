@@ -39,8 +39,8 @@ class Page:
     words: list[Word]
 
 
-def check_upload(content: bytes) -> int:
-    """Return the number of pages, or raise PdfError if this isn't a PDF CAACE can read."""
+def check_upload(content: bytes) -> list[str]:
+    """Return the text of every page, or raise PdfError if this isn't a PDF CAACE can read."""
     if not content:
         raise PdfError("This file is empty.")
     if b"%PDF-" not in content[:1024]:
@@ -58,17 +58,17 @@ def check_upload(content: bytes) -> int:
                 raise PdfError("This PDF has no pages.")
             if pages > MAX_PAGES:
                 raise PdfError(f"This PDF has {pages} pages. The limit is {MAX_PAGES}.")
-            letters = [_letters(page.get_textpage().get_text_bounded()) for page in document]
+            texts = [page.get_textpage().get_text_bounded() for page in document]
         except pypdfium2.PdfiumError as error:
             raise PdfError("This PDF is damaged and can't be opened.") from error
         finally:
             document.close()
-    if sum(count >= MIN_LETTERS_PER_PAGE for count in letters) * 2 < pages:
+    if sum(_letters(text) >= MIN_LETTERS_PER_PAGE for text in texts) * 2 < pages:
         raise PdfError(
             "This looks like a scanned document: most pages have no text. "
             "Scanned documents aren't supported yet."
         )
-    return pages
+    return texts
 
 
 def _letters(text: str) -> int:

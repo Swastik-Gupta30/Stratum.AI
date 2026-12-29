@@ -52,5 +52,9 @@ async def ask_for_terms(
     numbered = "\n\n".join(
         f"<passage page={passage.page}>\n{passage.text}\n</passage>" for passage in passages
     )
-    reply = await ai.ask(connection, SYSTEM, f"Terms:\n{wanted}\n\n{numbered}", answer)
+    question = (connection, SYSTEM, f"Terms:\n{wanted}\n\n{numbered}", answer)
+    try:
+        reply = await ai.ask(*question)
+    except ai.UnusableAnswer:  # happens now and then, and must not end the whole reading
+        reply = await ai.ask(*question)
     return {field.name: getattr(reply, field.name) for field in group.fields}

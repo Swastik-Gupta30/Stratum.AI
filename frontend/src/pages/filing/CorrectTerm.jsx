@@ -99,14 +99,15 @@ function Value({ term, value, onChange, disabled }) {
   const props = { autoFocus: true, required: true, disabled, className: input }
   if (term.kind === 'ratio') {
     const [buys, per] = value.split('/')
-    const part = { ...props, inputMode: 'numeric', autoComplete: 'off' }
+    const part = { ...props, inputMode: 'decimal', autoComplete: 'off' }
+    const isBuyback = term.name === 'small_ratio' || term.name === 'general_ratio'
     return (
       <fieldset>
         <legend className="mb-1 text-sm font-semibold">Correct value</legend>
         <div className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2">
           <input
             {...part}
-            aria-label="Shares bought"
+            aria-label={isBuyback ? 'Shares bought' : 'New shares'}
             value={buys}
             onChange={(event) => onChange(`${event.target.value}/${per}`)}
           />
