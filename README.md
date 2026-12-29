@@ -51,7 +51,11 @@ A filing takes four AI calls if everything is found at once, and around ten if a
 
 ### How well it works
 
-The **Accuracy** page of the site compares CAACE with reference answers for 29 real filings. They were prepared separately from the PDFs, and no second person has checked them yet. 15 of those filings weren't opened until the code was final, and are counted apart. Their answers were saved before CAACE's AI read them. The page lists every term that wasn't right, and the filings that haven't been read yet. The AI's replies are saved in `backend/accuracy/readings.json`, and the results are worked out from them by the current code. The automatic tests do the same, and also repeat the calculations and SEBI checks for all 29 filings.
+The **Accuracy** page of the site compares CAACE with reference answers for 29 real filings. The answers were read from the PDFs without CAACE, and no person has checked them yet. 15 of those filings weren't opened until the code was final, and are counted apart. Their answers were saved before CAACE's AI read them.
+
+So far, the free AI quota was enough for 3 of the 15 new filings: a rights issue, a merger and a demerger. Of their 22 terms, 17 are right, 4 need a check, and **one is wrong but marked Verified**: Veranda's filing has two appointed dates, and CAACE took the one of a merger instead of the demerger's. The quota ran out during that reading, before the agents' second look. This is too little to say how accurate CAACE is, and it is below the target of 95%.
+
+The page lists every term that wasn't right, and the filings that haven't been read yet. The AI's replies are saved in `backend/accuracy/readings.json`, and the results are worked out from them by the current code. The automatic tests do the same, and also repeat the calculations and SEBI checks for all 29 filings.
 
 To read the filings that are still open with your own key:
 

@@ -42,6 +42,9 @@ class Reading(BaseModel):
     tokens: int
     pages: int
     failure: str | None = None
+    # The quota ran out before the agents' second look. measure.py doesn't save such readings
+    # any more; the one that has this stays, because leaving it out would hide its mistake.
+    cut_short: bool = False
     claims: dict[str, tuple[str | None, str | None]] = {}  # value and quote
     doubts: dict[str, str] = {}
     lines: dict[int, str] = {}  # of each page that has a quote, the lines around it
@@ -75,6 +78,7 @@ class Result(BaseModel):
     calls: int
     tokens: int
     failure: str | None
+    cut_short: bool
     counts: dict[Verdict, int]
     misses: list[Miss]
 
@@ -165,7 +169,9 @@ def compare(given: Answers, reading: Reading) -> Result:
             )
     return Result(
         **given.model_dump(include={"company", "event_type", "held_back", "url"}),
-        **reading.model_dump(include={"pages", "read_on", "seconds", "calls", "tokens", "failure"}),
+        **reading.model_dump(
+            include={"pages", "read_on", "seconds", "calls", "tokens", "failure", "cut_short"}
+        ),
         counts=dict(counts),
         misses=misses,
     )

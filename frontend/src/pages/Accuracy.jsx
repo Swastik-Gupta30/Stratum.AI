@@ -82,7 +82,7 @@ function Results({ accuracy }) {
             differ.
           </li>
           <li>
-            The answers were read from the PDFs without CAACE. No second person has checked them yet.
+            The answers were read from the PDFs without CAACE. No person has checked them yet.
           </li>
           <li>
             Most of the time is waiting for the limit per minute of the free AI plan.
@@ -174,6 +174,11 @@ function Filing({ result }) {
         {whole(result.tokens)} tokens · read on {date(result.read_on)}
       </p>
       {failure && <p className="mt-2 text-bad">Reading failed: {failure}</p>}
+      {result.cut_short && (
+        <p className="mt-2 text-sm">
+          The free AI quota ran out during this reading, so the agents’ second look is missing.
+        </p>
+      )}
       {!failure && misses.length > 0 && (
         <ul className="mt-3 space-y-2.5">
           {misses.map((miss) => (

@@ -56,6 +56,7 @@ test('a mistake is shown as one', async ({ page }) => {
             tokens: 8000,
             pages: 50,
             failure: null,
+            cut_short: true,
             counts,
             misses: [{ ...miss, value: '80', written: '₹ 80', answer: '90', note: null }],
           },
@@ -68,5 +69,6 @@ test('a mistake is shown as one', async ({ page }) => {
   await expect(page.getByText('94.7% right')).toBeVisible()
   await expect(page.getByText('1 wrong but Verified')).toBeVisible()
   await expect(page.getByText('CAACE: ₹80. In the filing: ₹90.')).toBeVisible()
+  await expect(page.getByText('second look is missing')).toBeVisible()
   await expect(page.getByText('Nothing measured yet.')).toBeVisible()
 })

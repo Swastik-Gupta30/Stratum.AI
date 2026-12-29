@@ -22,6 +22,7 @@ import time
 import urllib.request
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import psycopg
 
@@ -80,24 +81,35 @@ def lines_around(quotes: list[str], pages: list[Page]) -> dict[int, str]:
     }
 
 
+async def add(connection: Any, name: str, event_type: str, content: bytes) -> str:
+    cursor = await connection.execute(
+        """INSERT INTO filings (filename, sha256, event_type, page_count)
+           VALUES (%s, %s, %s, 1) RETURNING id""",
+        [name, os.urandom(32).hex(), event_type],  # so the same file can be read again
+    )
+    filing_id = str((await cursor.fetchone())["id"])
+    await connection.execute("INSERT INTO filing_files VALUES (%s, %s)", [filing_id, content])
+    return filing_id
+
+
+async def second_look_cut_short(connection: Any, filing_id: str) -> bool:
+    """The critic and the agents carry on without the AI, and only say so in their steps."""
+    cursor = await connection.execute(
+        "SELECT 1 FROM agent_steps WHERE filing_id = %s AND text LIKE '%%usage limit%%'",
+        [filing_id],
+    )
+    return await cursor.fetchone() is not None
+
+
 async def read(name: str, given: Answers) -> Reading:
     content = get_pdf(name, given)
     event = EVENTS[given.event_type]
     async with await connect() as connection:
-        cursor = await connection.execute(
-            """INSERT INTO filings (filename, sha256, event_type, page_count)
-               VALUES (%s, %s, %s, 1) RETURNING id""",
-            [name, os.urandom(32).hex(), event.id],  # so the same file can be read again
-        )
-        row = await cursor.fetchone()
-        assert row
-        filing_id = str(row["id"])
-        await connection.execute("INSERT INTO filing_files VALUES (%s, %s)", [filing_id, content])
-
         cursor = await connection.execute("SELECT now() AS now")
         begin = await cursor.fetchone()
         assert begin
         working = 0.0
+        filing_id = await add(connection, name, event.id, content)
         while True:
             started = time.monotonic()
             failure = None
@@ -106,6 +118,10 @@ async def read(name: str, given: Answers) -> Reading:
             except Exception as error:
                 failure = str(error)
             working += time.monotonic() - started
+            if not failure and await second_look_cut_short(connection, filing_id):
+                # Start again: the replies so far are saved, so it gets back here at no cost.
+                failure = "The Groq usage limit is reached."
+                filing_id = await add(connection, name, event.id, content)
             if not (WAIT and failure and "usage limit" in failure):
                 break
             print(f"{name}: waiting for the quota", flush=True)
