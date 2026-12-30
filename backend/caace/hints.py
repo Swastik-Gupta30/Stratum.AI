@@ -18,7 +18,7 @@ from caace.review import (
     lock,
     remember,
 )
-from caace.verify import Term, settle, verify, with_conflict
+from caace.verify import Term, proven_dates, settle, verify, with_conflict
 
 # In the agents' notes, 0 and 1 are the two rounds of reading and 2 is after the approval.
 ROUNDS_BEFORE = 2
@@ -70,7 +70,8 @@ async def carry_out(connection: Connection, filing_id: str) -> None:
     )
     asked = event.fields[name]
     found = verify(asked, answer[name].value, answer[name].quote, pages)
-    new = with_conflict(asked, found, pages)
+    dates = proven_dates(event, [term for term in before.values() if term.name != name])
+    new = with_conflict(asked, found, pages, dates)
     if new.proven:
         await agents.start(connection, filing_id, "critic")
         doubt = (await agents.criticise(connection, event, [new], pages))[name]

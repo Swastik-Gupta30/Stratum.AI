@@ -1,4 +1,5 @@
 from dataclasses import replace
+from datetime import date
 
 import pytest
 
@@ -313,6 +314,40 @@ def test_each_type_has_its_own_proof(event, name, value, quote, expected):
         ("DEMERGER", "company_name", "F Limited", "F Limited (“F”) (“Resulting Company”)"),
         # The date that was planned at first, and a quote that leaves the revised one out
         ("OPEN_OFFER", "close_date", "June 10, 2027", "Closure | June 10, 2027 | June 28, 2027"),
+        # Two rows of a table in one, with the dates of both
+        (
+            "OPEN_OFFER",
+            "close_date",
+            "June 28, 2027",
+            "Offer Closing Date Last date of communicating rejection | June 1, 2027 June 9, 2027"
+            " | June 14, 2027 June 28, 2027",
+        ),
+        (
+            "OPEN_OFFER",
+            "open_date",
+            "June 28, 2027",
+            "Identified Date Offer Opening Date | June 1, 2027 June 9, 2027 | June 14, 2027 June 28, 2027",
+        ),
+        # The end of one row, and the next row with its date
+        (
+            "OPEN_OFFER",
+            "payment_date",
+            "June 28, 2027",
+            "and payment of consideration Last date for publication | June 14, 2027 | June 28, 2027",
+        ),
+        (
+            "OPEN_OFFER",
+            "payment_date",
+            "June 28, 2027",
+            "and payment of consideration Last date for publication | June 28, 2027",
+        ),
+        # Headings with their dates in the next line
+        (
+            "RIGHTS_ISSUE",
+            "close_date",
+            "June 1, 2027",
+            "ISSUE OPENS ON ISSUE CLOSES ON\nTUESDAY, JUNE 1, 2027 MONDAY, JUNE 28, 2027",
+        ),
         # When the basis is finalised, not when the shares are allotted
         ("RIGHTS_ISSUE", "allotment_date", "June 28, 2027", "Basis of Allotment | June 28, 2027"),
     ],
@@ -431,11 +466,52 @@ def test_another_value_elsewhere_is_a_contradiction(event, name, value, elsewher
             "2026-12-01",
             "Record Date | December 17, 2026 to January 11, 2027",
         ),
+        # Counted from the day on which it should have been
+        (
+            "OPEN_OFFER",
+            "payment_date",
+            "2026-12-24",
+            "for 20 days from December 4, 2026 (being the last date for payment of consideration)",
+        ),
+        # Three headings, and the three dates below them without their columns
+        (
+            "RIGHTS_ISSUE",
+            "close_date",
+            "2027-01-11",
+            "ISSUE OPENS ON | ISSUE CLOSES ON\nTHURSDAY, 17 DECEMBER, 2026 MONDAY, 11 JANUARY, 2027",
+        ),
     ],
 )
 def test_what_is_no_contradiction(event, name, value, elsewhere):
     here = Term(name, "VERIFIED", value=value, proven=True)
     assert not with_conflict(EVENTS[event].fields[name], here, [page(elsewhere)]).conflict
+
+
+def test_the_price_of_an_earlier_buyback_is_no_contradiction():
+    asked = BUYBACK.fields["offer_price"]
+    here = Term("offer_price", "VERIFIED", value="640", proven=True)
+    earlier = page("Approved on May 5, 2024 at the Buyback Price of ₹ 500. It ended in June.")
+    dates = [date(2026, 11, 20)]
+    assert not with_conflict(asked, here, [earlier], dates).conflict
+    # Without dates to compare with, or with one that is near, a person has to look.
+    assert with_conflict(asked, here, [earlier]).conflict
+    assert with_conflict(asked, here, [earlier], [date(2024, 6, 3)]).conflict
+    undated = page("It ended on May 5, 2024. The Buyback Price is ₹ 500 per share")
+    assert with_conflict(asked, here, [undated], dates).conflict
+
+
+def test_the_bids_can_be_settled_just_before_the_shareholders_are_paid():
+    asked = BUYBACK.fields["payment_date"]
+    row = "Last date for payment of consideration to Shareholders | December 15, 2026"
+    settled = page("Last date of settlement of bids on the exchange | December 14, 2026")
+    others = [
+        page("Last date of settlement of bids on the exchange | December 11, 2026"),
+        page("Last date of settlement of bids on the exchange | December 16, 2026"),
+        page("Last date of payment to Shareholders | December 14, 2026"),
+    ]
+    here = verify(asked, "December 15, 2026", row, [page(row)])
+    assert here.proven and not with_conflict(asked, here, [settled]).conflict
+    assert all(with_conflict(asked, here, [other]).conflict for other in others)
 
 
 def test_a_contradiction_needs_a_check():

@@ -591,7 +591,7 @@
   "bb-cybertech": {
     "company": "CyberTech Systems and Software Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/jun-2026/CyberTech%20Systems%20and%20Software%20Limited%20-%20LOF_p.pdf",
     "sha256": "92db07c873aa24bed552f26a4088611e263b1b7ba8340378abc4eef3a4eb1b27",
     "terms": {
@@ -614,7 +614,7 @@
   "bb-tci": {
     "company": "Transport Corporation of India Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/Transport%20Corporation%20of%20India%20Limited_LOL_p.pdf",
     "sha256": "a6f314a8b4c978ba5a5100d4f33b5405cba70fc7a0c8be9eacde7e0937fcd609",
     "terms": {
@@ -637,7 +637,7 @@
   "bb-bajajauto": {
     "company": "Bajaj Auto Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/jun-2026/Bajaj%20Auto%20Limited%20-%20LOF_p.pdf",
     "sha256": "9004e896cb36fff3fa26979d5f4a23ed52fc0a4ad678e5ca1ca30077f75c29fb",
     "terms": {
@@ -660,7 +660,7 @@
   "bb-nava": {
     "company": "Nava Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/mar-2025/NAVA%20Limited_LOF_p.pdf",
     "sha256": "2c63ac14c68310a2b6233da28cb6a2e567328f4dd8eb16cfe761d0d3abe58b3a",
     "terms": {
@@ -683,7 +683,7 @@
   "bb-kajaria": {
     "company": "Kajaria Ceramics Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/jul-2026/Kajaria%20Ceramics%20Limited%20-%20LOF_p.pdf",
     "sha256": "a21a9823133b07b420eefdbc46791d16b6424b4e96d0a7a66e402a788cf0a57e",
     "terms": {
@@ -706,7 +706,7 @@
   "oo-kesoram": {
     "company": "Kesoram Industries Limited",
     "event_type": "OPEN_OFFER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/feb-2026/Kesoram%20Industries%20Limited-LOO_p.pdf",
     "sha256": "809f33dee87fd9ba99d202e7487bc311983f0c2b9515539f9a20878647c0ed9d",
     "terms": {
@@ -728,7 +728,7 @@
   "oo-reliable": {
     "company": "Reliable Ventures India Limited",
     "event_type": "OPEN_OFFER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/aug-2026/Reliable%20Ventures%20India%20Limited%20-%20LOF_p.pdf",
     "sha256": "4ec1f3aa6f29bc954b77c7a174eb022476d78df7156cbe33af7553c62c553f93",
     "terms": {
@@ -753,7 +753,7 @@
   "oo-rba": {
     "company": "Restaurant Brands Asia Limited",
     "event_type": "OPEN_OFFER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/jun-2026/Restaurant%20Brands%20Asia%20Limited-%20LOF_p.pdf",
     "sha256": "cea111a1e1b2ae4a5083ed2f155b046e6c3e4601fa013d4fcaf556b7efd22314",
     "terms": {
@@ -775,7 +775,7 @@
   "ri-banas": {
     "company": "Banas Finance Limited",
     "event_type": "RIGHTS_ISSUE",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/may-2024/1715836488451.pdf",
     "sha256": "979208c2acca43cae855c3ada504a4e310a4d1865b8a1cf87cc00104c152c36c",
     "terms": {
@@ -797,7 +797,7 @@
   "ri-shradha": {
     "company": "Shradha Industries Limited",
     "event_type": "RIGHTS_ISSUE",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/feb-2023/1675332090017.pdf",
     "sha256": "bc5a983f8525e5b91dfd8444b8c95c34dad983428b9fed7696fa655b1117e526",
     "terms": {
@@ -816,7 +816,7 @@
   "me-accel": {
     "company": "Accel Media Ventures Limited",
     "event_type": "MERGER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/d83bc7a3-9d8f-49ac-9d02-7ed79d2b64f0.pdf",
     "sha256": "0f1e51d29351ccb67fe989c524f78e116e10650241a0a5cd13fb027fc81bba37",
     "terms": {
@@ -831,7 +831,7 @@
   "me-gspl": {
     "company": "Gujarat State Petronet Limited",
     "event_type": "MERGER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/6e123e66-6b6a-4a97-bd27-ddcfa9b1cd7f.pdf",
     "sha256": "24af6bd1ccd57f77a1c41c1a3bf505025a6923f56f5916699318a0149d056114",
     "terms": {
@@ -846,7 +846,7 @@
   "de-kmsugar": {
     "company": "K M Sugar Mills Limited",
     "event_type": "DEMERGER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://nsearchives.nseindia.com/corporate/KMSUGAR_19092026115553_REGULATION30ND42.pdf",
     "sha256": "ac7b0150a07ad078b57b12d78cceffaceb59abf9a6e8ae425cb24596a6fecc50",
     "terms": {
@@ -865,7 +865,7 @@
   "de-mahseam": {
     "company": "Maharashtra Seamless Limited",
     "event_type": "DEMERGER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://nsearchives.nseindia.com/corporate/MAHSEAMLES_22052026193239_StockExchangeIntimationDemerger.pdf",
     "sha256": "249ebf83d373d286784f9a76987a2402c61acdd412ee339ab159fc4a8e10ad31",
     "terms": {
@@ -880,7 +880,7 @@
   "de-bhagya": {
     "company": "Bhagyanagar India Limited",
     "event_type": "DEMERGER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/71114f18-240c-459f-9599-d135229100c4.pdf",
     "sha256": "9b8cfff51c53e00c992b388fc062548f760bdabc7884c7bab0000e358ba77daf",
     "terms": {

@@ -102,9 +102,9 @@ def test_only_filings_with_answers_were_read():
     assert set(readings) <= set(load_answers())
 
 
-def test_the_search_was_scored_on_every_filing_used_while_building():
+def test_the_search_was_scored_on_known_filings():
     answers, saved = load_answers(), load_search().filings
-    assert set(saved) == {name for name, given in answers.items() if not given.held_back}
+    assert set(saved) <= {name for name, given in answers.items() if not given.held_back}
     questions = json.loads((FILES / "questions.json").read_text(encoding="utf-8"))
     for name, searched in saved.items():
         stated = {term for term, value in answers[name].terms.items() if value}
@@ -126,13 +126,7 @@ def test_the_score_of_the_search():
 
 
 # Real mistakes, also shown on the Accuracy page: label, what CAACE says, the right value.
-KNOWN_MISTAKES: dict[str, list[tuple[str, str, str]]] = {
-    # Two rows of the schedule run together in the PDF's text, so each quote has several dates.
-    "oo-reliable": [
-        ("Offer closes", "2026-09-11", "2026-08-28"),
-        ("Payment date", "2026-09-21", "2026-09-11"),
-    ],
-}
+KNOWN_MISTAKES: dict[str, list[tuple[str, str, str]]] = {}
 
 
 @pytest.mark.parametrize("name", load_readings()[2])

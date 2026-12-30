@@ -132,12 +132,42 @@ async def test_an_unusable_reply_costs_a_move(api, filing, groq_replies):
     assert "It had no usable format" in brain.asked[0][1] and "Moves left: 2" in brain.asked[0][1]
 
     await put(api, filing, "And only unusable replies?")
-    groq_replies[:] = [NO_FORMAT] * 5
+    groq_replies[:] = [NO_FORMAT] * 6  # the wordings, four moves, and the last one again
     await work()
     found = (await details(api, filing["id"]))["questions"][0]
-    assert found["error"] == "The AI's answer didn't have the expected format."
+    assert not groq_replies and found["error"] == "The AI's answer didn't have the expected format."
     assert found["steps"][0].startswith("Couldn't put the question in the filing's words: The AI's")
     assert found["steps"][1].startswith("Searched for the question. Best passages")
+
+
+async def test_the_last_move_gets_a_second_try(api, filing, groq_replies):
+    brain = Brain([fake_groq.PROMOTERS])
+    await put(api, filing)
+    groq_replies += [brain, NO_FORMAT, NO_FORMAT, NO_FORMAT, NO_FORMAT, brain, brain]
+    await work()
+    [found] = (await details(api, filing["id"]))["questions"]
+    assert (len(found["points"]), found["error"]) == (1, None)
+    kind, asked = brain.asked[0]
+    assert kind == "Explained" and 'reply {"points": []}' in asked
+
+
+async def test_an_unusable_critic_never_costs_the_answer(api, filing, groq_replies):
+    other = fake_groq.PROMOTERS | {"text": "They don't intend to take part."}
+    brain = Brain([fake_groq.PROMOTERS, other])
+    await put(api, filing)
+    # Both together, and then one by one: only the first one is judged.
+    groq_replies += [brain, brain, NO_FORMAT, brain, NO_FORMAT]
+    await work()
+    [found] = (await details(api, filing["id"]))["questions"]
+    first, second = found["points"]
+    assert (first["doubt"], found["error"]) == (None, None)
+    assert second["doubt"].startswith("The critic gave no usable answer.")
+
+    await put(api, filing, "And a lone one?")
+    brain.moves = [[fake_groq.PROMOTERS]]
+    groq_replies[:] = [brain, brain, NO_FORMAT, brain]
+    await work()
+    assert (await details(api, filing["id"]))["questions"][0]["points"][0]["doubt"] is None
 
 
 async def test_a_proven_statement_survives_an_unusable_last_reply(api, filing, groq_replies):

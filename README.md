@@ -51,12 +51,12 @@ A filing takes four AI calls if everything is found at once, and around ten if a
 
 ### How well it works
 
-The **Accuracy** page of the site compares CAACE with reference answers for 44 real filings. The answers were read from the PDFs without CAACE. The filings are in two groups:
+The **Accuracy** page of the site compares CAACE with reference answers for 44 real filings. The answers were read from the PDFs without CAACE. Two numbers matter:
 
-- **29 were used while building.** The search, the prompts and the checks were adjusted on them: 312 of 328 terms right (95.1%), 15 to check, 1 missed, none wrong but Verified.
-- **15 were new.** CAACE read them once, on 30 December 2026, after the code was final. This is the fair test. The buybacks, open offers and rights issues among them were drawn at random from SEBI's lists; the mergers and demergers were found with a web search.
+- **The fair test: 142 of 159 terms right (89.3%).** 15 of the filings were new to CAACE when it read them once, on 30 December 2026, after the code was final.
+- **All 44 today: 459 of 487 terms right (94.2%),** 27 to check, 1 missed, none wrong but Verified. The search, the prompts and the checks were adjusted on these filings, the 15 included, so this isn't a fair test.
 
-**The fair test: 142 of 159 terms right (89.3%).** That misses the target, which is at least 95% right and none wrong but Verified.
+**The fair test.** The buybacks, open offers and rights issues among them were drawn at random from SEBI's lists; the mergers and demergers were found with a web search. The result misses the target, which is at least 95% right and none wrong but Verified.
 
 | New filings | Right | Need a check | Missed | Wrong but Verified |
 |---|---|---|---|---|
@@ -69,7 +69,9 @@ The **Accuracy** page of the site compares CAACE with reference answers for 44 r
 - **The two wrong values** are the closing date and the payment date of one open offer, Reliable Ventures. In the text of its PDF, two rows of the schedule run together, so one quote has the dates of both rows. CAACE took the later one, and the quote check let it pass.
 - **Of the 15 that need a check,** 10 have the right value. Five of those are false alarms of the check for second values: it took a different date, or the price of an earlier buyback, for another value of the same term.
 
-An earlier fair test, on 29 December, had 161 of 175 terms right (92%) and three wrong but Verified: the filing gave a second value somewhere else. Code now looks for such second values, and that test's filings are among the 29.
+**What changed since then.** If rows or columns of a table run together in a quote, its date now needs a check. The check for second values no longer reports an earlier buyback, the start of a period, the date of another column, or bids that are settled just before the payment. With the same AI replies, both wrong values now need a check, the five false alarms are gone, and no other term of the 44 filings changed.
+
+An earlier fair test, on 29 December, had 161 of 175 terms right (92%) and three wrong but Verified: the filing gave a second value somewhere else. That is why code looks for second values.
 
 The page lists every term that wasn't right. The AI's replies are saved in `backend/accuracy/readings.json`, and the results are worked out from them by the current code. The automatic tests do the same, and also repeat the calculations and SEBI checks for all 44 filings.
 
@@ -79,14 +81,14 @@ To read a filing again with your own key, add its name from `filings.json`:
 docker compose run --rm --no-deps -v ./backend/accuracy:/app/accuracy -v ./samples:/samples api python accuracy/measure.py bb-nava
 ```
 
-**What the agents add.** Each reading saves the AI's first answers too, so the same reading can be scored twice: with the quote check only, and with the critic, the supervisor and the second look. On the 15 new filings:
+**What the agents add.** Each reading saves the AI's first answers too, so the same reading can be scored twice: with the quote check only, and with the critic, the supervisor and the second look. On the 15 new filings, as measured in the fair test:
 
 | 159 terms in 15 new filings | Right | Need a check | Missed | Wrong but Verified |
 |---|---|---|---|---|
 | Without the agents | 137 | 20 | 1 | 1 |
 | With the agents | 142 | 15 | 0 | 2 |
 
-The agents settled seven terms and caught a wrong company name. But they also doubted two right terms, and the two wrong dates come from their second look: before it, both were marked "Needs check". Together with 12 filings used while building, it is 263 of 296 right without the agents and 274 with them.
+The agents settled seven terms and caught a wrong company name. But they also doubted two right terms, and the two wrong dates come from their second look: before it, both were marked "Needs check". With today's quote check, those two need a check again. Together with 12 other filings, it is now 268 of 296 right without the agents and 279 with them, and none wrong but Verified with them.
 
 **Does Ask answer correctly?** 30 everyday questions about the 15 new filings, two for each, were written with their answers before any was asked. Six of them have no answer in the filing, so CAACE should say that. Each was asked once:
 
@@ -100,9 +102,9 @@ The agents settled seven terms and caught a wrong company name. But they also do
 - **Not answered:** four failed because the AI's answer didn't have the expected format, even after another try. In the other three, about money, CAACE found something but couldn't prove it, so it showed nothing.
 - **Not the expected answer:** both statements are backed by the filing but incomplete. One gives the rule for when the new shares start trading instead of the date. The other leaves out who gets preference.
 
-So Ask fails by saying too little: no statement that it showed was false. The script is `backend/accuracy/measure_ask.py`, and the Accuracy page lists every question.
+So Ask fails by saying too little: no statement that it showed was false. Since then, an unusable reply gets a second try, and if the critic's reply can't be used, the answer is still shown, with a doubt. The four failed questions worked when they were asked again, but that isn't a fair test. The script is `backend/accuracy/measure_ask.py`, and the Accuracy page lists every question.
 
-**Does the search find the right place?** The AI only reads the passages that the search picks. `backend/accuracy/compare_search.py` counts how often those hold the proof of a value, for the 313 values in the 29 filings used while building. For each value there is an everyday question, such as “When will I get the money?”, written before any search was tried on it. Each row adds one thing to the row above:
+**Does the search find the right place?** The AI only reads the passages that the search picks. `backend/accuracy/compare_search.py` counts how often those hold the proof of a value, for the 313 values in the 29 filings that were known at the time. For each value there is an everyday question, such as “When will I get the money?”, written before any search was tried on it. Each row adds one thing to the row above:
 
 | Search for a question | Best passage has the proof | One of the best 5 has it |
 |---|---|---|

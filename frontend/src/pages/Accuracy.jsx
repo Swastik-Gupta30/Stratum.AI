@@ -62,7 +62,7 @@ function Results({ accuracy }) {
         )}
       </div>
       {agents && <Agents agents={agents} />}
-      {ask && <Ask ask={ask} />}
+      {ask && <Ask ask={ask} isOld={accuracy.held_back.filings === 0} />}
       <Search search={search} />
       {groups.map(([key, title, , unread]) => {
         const listed = results.filter((result) => result.held_back === (key === 'held_back'))
@@ -229,7 +229,7 @@ const askVerdicts = {
   ],
 }
 
-function Ask({ ask }) {
+function Ask({ ask, isOld }) {
   const { questions, counts, measured_on: measuredOn } = ask
   const open = questions.filter(({ answer }) => answer === null).length
   return (
@@ -239,6 +239,7 @@ function Ask({ ask }) {
         {questions.length} everyday questions about the filings that were new to CAACE, on{' '}
         {date(measuredOn)}. They were written before any was asked, and each was asked once. For{' '}
         {open} of them the filing has no answer, so CAACE should say that.
+        {isOld && ' Ask has been improved with these results since then, so they stay as they were.'}
       </p>
       <Table
         head={['Result', 'Questions']}

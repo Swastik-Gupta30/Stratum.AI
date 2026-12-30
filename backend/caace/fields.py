@@ -33,6 +33,8 @@ class Field:
     # What a filing calls this value wherever it states it. The same words with another value right
     # after them, on any page, are a contradiction.
     stated: re.Pattern[str] | None = None
+    # If a date's quote has these words, a place without them may give a date just before it.
+    exact: re.Pattern[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -211,6 +213,8 @@ _BUYBACK = (
                 stated=_cue(
                     r"\bsettlement date|\blast date (of|for) [^|.]{0,60}(settlement|payment)"
                 ),
+                # The exchange may settle the bids just before the shareholders are paid.
+                exact=_cue(r"\blast date (of|for) [^|.]{0,60}payment"),
             ),
         ),
     ),

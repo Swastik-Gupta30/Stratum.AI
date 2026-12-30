@@ -66,14 +66,24 @@ def assess(
     """Every term as people will see it. `claims` has the AI's value and quote for each term, and
     `doubts` what the critic holds against some of them. A doubt can only lower a term.
     """
+    checked = [verify(asked, *claims[name], pages) for name, asked in event.fields.items()]
+    dates = proven_dates(event, checked)
     terms = [
         replace(
-            with_conflict(asked, verify(asked, *claims[name], pages), pages),
-            doubt=doubts.get(name),
+            with_conflict(event.fields[term.name], term, pages, dates),
+            doubt=doubts.get(term.name),
         )
-        for name, asked in event.fields.items()
+        for term in checked
     ]
     return settle(event, terms, {})
+
+
+def proven_dates(event: Event, terms: list[Term]) -> list[date]:
+    return [
+        date.fromisoformat(term.value)
+        for term in terms
+        if term.proven and term.value and event.fields[term.name].kind == "date"
+    ]
 
 
 def settle(event: Event, terms: list[Term], set_by_people: dict[str, str | None]) -> list[Term]:
@@ -142,11 +152,19 @@ _ONLY_NAMED = re.compile(
 )
 _RANGE = re.compile(r"\s*(?:\([^)]*\)\s*)?(?:to|till|until|and|-|–)\s", re.IGNORECASE)
 _PARTLY_PAID = re.compile(r"(?:(?!fully)[^|]){0,120}\bpartly", re.IGNORECASE)
+# "20 days from June 16, 2026 (being the last date for payment)": the start of a period, which may
+# be the day on which it should have happened.
+_COUNTED_FROM = re.compile(r"\b(?:days?|period)\b[^.|]{0,40}\bfrom\s+$", re.IGNORECASE)
 _SAME_EVENT = timedelta(days=183)
+_JUST_BEFORE = timedelta(days=3)  # a weekend can be in between
 
 
-def contradictions(asked: Field, term: Term, pages: list[Page]) -> Iterator[tuple[Page, int, int]]:
-    """Every place where the filing gives another value for a proven term."""
+def contradictions(
+    asked: Field, term: Term, pages: list[Page], dates: list[date] | None = None
+) -> Iterator[tuple[Page, int, int]]:
+    """Every place where the filing gives another value for a proven term. `dates` are the proven
+    dates of the filing: they tell its own event from an earlier one.
+    """
     if not term.proven or not term.value or not asked.stated:
         return
     for page in pages:
@@ -158,16 +176,40 @@ def contradictions(asked: Field, term: Term, pages: list[Page]) -> Iterator[tupl
                 apart = date.fromisoformat(found.value) - date.fromisoformat(term.value)
                 if abs(apart) > _SAME_EVENT:  # such as the record date of an earlier dividend
                     continue
+                if (
+                    asked.exact
+                    and asked.exact.search(term.quote or "")
+                    and not asked.exact.search(called[0])
+                    and -_JUST_BEFORE <= apart < timedelta(0)
+                ):
+                    continue
+            elif _is_earlier(page.text, called.start(), found.end, dates or []):
+                continue
             yield page, min(called.start(), found.start), max(called.end(), found.end)
 
 
-def with_conflict(asked: Field, term: Term, pages: list[Page]) -> Term:
+def _is_earlier(text: str, start: int, end: int, dates: list[date]) -> bool:
+    """Whether the sentence is about another event, such as the buyback of two years ago: it has a
+    date, and none of its dates is near one of this event.
+    """
+    begin = max(text.rfind(". ", 0, start), text.rfind(".\n", 0, start)) + 1
+    until = re.compile(r"\.\s|$").search(text, end)
+    named = _dates(text[begin : until.start() if until else end])
+    days = [date.fromisoformat(found.value) for found in named]
+    return bool(days and dates) and all(
+        abs(day - known) > _SAME_EVENT for day in days for known in dates
+    )
+
+
+def with_conflict(
+    asked: Field, term: Term, pages: list[Page], dates: list[date] | None = None
+) -> Term:
     """The term, with the first place where the filing gives another value for it.
 
     A quote only shows that its value is in the filing. Code can't tell which of two values is the
     right one, so a person has to.
     """
-    for page, start, end in contradictions(asked, term, pages):
+    for page, start, end in contradictions(asked, term, pages, dates):
         quote = " ".join(page.text[start:end].split())
         boxes = _boxes(page, start, end)
         return replace(term, conflict=Conflict(page=page.number, quote=quote, quote_boxes=boxes))
@@ -188,6 +230,8 @@ def _stated_at(asked: Field, text: str, called: re.Match[str]) -> "Value | None"
     if asked.kind == "date":
         for found in read_values("date", before):
             if _LINK_BACK.fullmatch(before, found.end):
+                if _COUNTED_FROM.search(before[: found.start]):
+                    return None
                 shift = called.start() - len(before)
                 return Value(shift + found.start, shift + found.end, found.value)
     starts_cell = _CELL_START.search(before)
@@ -204,7 +248,9 @@ def _stated_at(asked: Field, text: str, called: re.Match[str]) -> "Value | None"
         return None
     if "|" in after[: first.start] and not starts_cell:  # the row is about something else
         return None
-    if asked.kind == "date" and _RANGE.match(after, first.end):
+    if asked.kind == "date" and (
+        _RANGE.match(after, first.end) or _runs_together(asked, after, 0, first, values)
+    ):
         return None
     if asked.kind == "money" and _PARTLY_PAID.match(after, first.end):
         return None
@@ -262,15 +308,22 @@ def _check(asked: Field, claimed: str, page: Page, start: int, end: int) -> Term
     cues = list(asked.cue.finditer(quote))
     if not cues:
         return result(matching[0], f"The quote doesn't say that this is the {_title(asked)}.")
-    if len({found.value for found in in_quote}) == 1:
-        return result(matching[0], None)
+    is_only = len({found.value for found in in_quote}) == 1
+    note = "The quote has several values, and it isn't clear this is the one."
     for cue in cues:
         after = next((found for found in in_quote if found.start >= cue.end()), None)
+        if (
+            after
+            and asked.kind == "date"
+            and _runs_together(asked, quote, cue.end(), after, in_quote)
+        ):
+            note = "Parts of a table run together here, so the date may belong to something else."
+            continue
         if after and asked.revised:
             after = _last_date(after, in_quote, quote)
-        if after in matching:
-            return result(after, None)
-    return result(matching[0], "The quote has several values, and it isn't clear this is the one.")
+        if is_only or after in matching:
+            return result(after or matching[0], None)
+    return result(matching[0], note)
 
 
 # What can follow a name without being part of it: (formerly known as …), (“the Company”)
@@ -577,6 +630,33 @@ def _dates(text: str) -> Iterator[Value]:
 
 
 _DATE_EXTRAS = re.compile(r"(?:mon|tues|wednes|thurs|fri|satur|sun)day|\W|\d", re.IGNORECASE)
+
+
+# What another row of a schedule starts with.
+_NEXT_ROW = re.compile(r"\b(?:last\s+)?date\s+(?:of|for|by)\b", re.IGNORECASE)
+
+
+def _runs_together(asked: Field, text: str, start: int, first: Value, dates: list[Value]) -> bool:
+    """Whether the PDF's text joins two rows or columns of a schedule, so `first`, the first date
+    after the words that end at `start`, may belong to something else.
+    """
+    if _NEXT_ROW.search(text, start, first.start):  # "Offer closes Last date of … | date"
+        return True
+    in_cells = [1]  # how many dates there are, cell by cell, with nothing but dates between them
+    last = first
+    for found in dates:
+        if found.start < last.end:
+            continue
+        between = text[last.end : found.start]
+        if "\n" in between or _DATE_EXTRAS.sub("", between):
+            break
+        if "|" in between:
+            in_cells.append(1)
+        else:
+            in_cells[-1] += 1
+        last = found
+    # The planned and the revised date can stand in one cell, but not if there are more cells.
+    return max(in_cells) > 1 and (len(in_cells) > 1 or not asked.revised)
 
 
 def _last_date(first: Value, in_quote: list[Value], quote: str) -> Value:
