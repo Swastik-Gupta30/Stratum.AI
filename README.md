@@ -271,7 +271,3 @@ docker compose -f docker-compose.yml -f docker-compose.browser-test.yml up -d --
 uv pip compile --python-version 3.12 --python-platform linux requirements.in -o requirements.txt
 uv pip compile --python-version 3.12 --python-platform linux requirements-dev.in -o requirements-dev.txt
 ```
-
-## Team
-
-Aryan Agarwal and Swastik Gupta.
