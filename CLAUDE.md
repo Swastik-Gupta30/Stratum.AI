@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## What this is
 
-CAACE reads Indian corporate-action filings (buybacks, open offers, rights issues, mergers and demergers). AI extracts terms with quotes; code verifies the quotes, does the maths and checks the rules; a person approves. It is being rebuilt in 7 phases: the README lists them, and `docs/REBUILD_PLAN.md` is the source of truth for scope and order. `docs/` is git-ignored because this repository is public, so that file may be missing. `CAACE_Master_Blueprint.md` describes the old version (up to commit `104fb5a`).
+CAACE reads Indian corporate-action filings (buybacks, open offers, rights issues, mergers and demergers). AI extracts terms with quotes; code verifies the quotes, does the maths and checks the rules; a person approves. `docs/REBUILD_PLAN.md` is the source of truth for scope and order. `docs/` is git-ignored because this repository is public, so that file may be missing. `CAACE_Master_Blueprint.md` describes the old version (up to commit `104fb5a`).
 
 ## Rules that must hold
 

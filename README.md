@@ -2,203 +2,101 @@
 
 **Corporate Action Agentic Compliance Engine**
 
-CAACE helps an analyst check Indian corporate-action filings: buybacks, open offers, rights issues, mergers and demergers. The design:
+[![CI](https://github.com/aryan252006-creator/Stratum.AI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aryan252006-creator/Stratum.AI/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-multi--agent-1C3C3C)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-20232A?logo=react)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white)
 
-1. **AI reads the filing** and pulls out the key terms, each with the sentence it came from.
-2. **Code checks the source**: a term counts as verified only if its quote is really in the PDF. Then a second AI model looks for quotes that were misunderstood, and a supervisor sends agents back for what is missing.
-3. **Code does the maths and the rules**: yields, tax and SEBI checks are plain, tested Python. AI never calculates.
-4. **A person decides**: they can correct any value, and nothing is final until they approve it.
+CAACE is a multi-agent system that reads Indian corporate-action filings and shows the proof for every number. LangGraph agents find the terms of a buyback, open offer, rights issue, merger or demerger. Plain, tested code then checks every quote against the PDF, does the maths and applies SEBI's rules. A person makes the final decision.
 
-> [!IMPORTANT]
-> CAACE is being rebuilt. All five types of filing work, from the PDF to the approved report, and a public demo is still to come. The table shows what exists. Nothing here is investment or tax advice.
+![The terms of a buyback next to the PDF, with the proof of the buyback price highlighted](.github/images/terms.png)
 
-| Phase | What it adds | State |
+<sub>The screenshots show a sample filing about a made-up company.</sub>
+
+## Contents
+
+- [Why CAACE](#why-caace)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Results](#results)
+- [Getting started](#getting-started)
+- [Development](#development)
+- [Limitations](#limitations)
+
+## Why CAACE
+
+A letter of offer can run to more than a hundred pages, and one wrong date or price changes what a shareholder should do. Language models read such documents well, but they can also return a wrong number that looks right. So CAACE divides the work:
+
+| | Does | Never does |
 |---|---|---|
-| 1 | App shell, database, worker, health checks, tests | Built |
-| 2 | Buyback maths, tax by date, SEBI rules, calculator page | Built |
-| 3 | PDF upload and extraction with verified sources | Built |
-| 4 | Review, correct, approve, history, logins | Built |
-| Agents | LangGraph workflow, agents that check and repair each other's work, memory of corrections, a live view of the agents, searching again with a hint, questions about a filing, SEBI rules explained, and an auditor that looks for the reason when a check isn't a pass | Built |
-| 5 | Finished interface: home page with a sample letter, search and filters, open terms first, keyboard shortcuts, phone layout, and the report as PDF and JSON | Built |
-| 6 | Open offers, rights issues, mergers and demergers, and an Accuracy page with results on real filings | Built |
-| 7 | Public demo | Planned |
+| **AI agents** | Find terms, quote the source, doubt each other's work, explain | Calculate, mark a term as verified, approve |
+| **Code** | Checks quotes and numbers, calculates, applies tax and SEBI rules | Guess a missing value |
+| **People** | Correct, approve or reject | – |
 
-The earlier version is in the git history, up to commit `104fb5a`.
+## Features
 
-## Reading a filing
+- **Verified extraction.** A term is *Verified* only if its quote is in the PDF word for word and proves the value. Otherwise it is *Needs check*, with the reason, or *Not found*.
+- **Agents that check each other.** A critic, which is a different AI model, looks for quotes that are real but mean something else. A supervisor decides which agent looks again, for what and where.
+- **Ask the filing.** Questions in everyday words are answered in short statements, each with a quote and page that code has checked.
+- **SEBI checks with sources.** Each check passes, fails or says why it can't tell, next to the regulation's own words. If one doesn't pass, an auditor agent looks for the reason in the filing.
+- **What it means for a shareholder.** After-tax comparison of tendering and selling, under the tax rules in force on the payment date.
+- **Human review.** Corrections need a reason, the history can't be changed, and an approved filing becomes a report as PDF and JSON.
+- **Memory of corrections.** Approved corrections become lessons that tell agents where to look, never which value to find.
+- **Live view of the agents,** and "Search again" with a hint from a person.
 
-Open **Filings** and upload a PDF, or choose one of the samples, which are about made-up companies. CAACE recognises the type of filing, or you choose it. It reads the filing in the background, finds the terms, and marks each one on its page of the PDF. A long letter takes a few minutes on Groq's free plan.
-
-| Type | Terms | What CAACE works out | SEBI checks |
+| Filing | Terms | What CAACE works out | SEBI checks |
 |---|---|---|---|
 | Buyback (tender offer) | 14 | Tendering against selling, after tax | 4 |
 | Open offer | 13 | Tendering against selling, after tax | 5 |
 | Rights issue | 10 | Buying the new shares, selling the rights or doing nothing, before tax | 2 |
-| Merger | 6 | New shares for a holding, and their value at the prices you enter | None |
-| Demerger | 6 | New shares for a holding. Their value can't be known before they are listed, and CAACE says so | None |
+| Merger | 6 | New shares for a holding, and their value at prices you enter | – |
+| Demerger | 6 | New shares for a holding | – |
 
-If a demerger creates several companies, only the first one is read.
+<table>
+  <tr>
+    <td width="50%"><img src=".github/images/agents.png" alt="The Agents tab, with each agent and its state"></td>
+    <td width="50%"><img src=".github/images/ask.png" alt="A question answered with a quote, and a doubt raised by the critic"></td>
+  </tr>
+  <tr>
+    <td>The agents of a filing, and what each one did</td>
+    <td>An answer with its proof, and the critic's doubt about its wording</td>
+  </tr>
+</table>
 
-Each term has one of three states:
-
-- **Verified:** the quote is in the PDF word for word, it says what the value is, and the value was read from the PDF's own text.
-- **Needs check:** the AI gave an answer, but the quote doesn't prove it, the critic doubts it, the filing gives another value somewhere else, or it can't be right together with another term. The reason is shown.
-- **Not found:** the AI found nothing. No value is made up.
-
-The list of filings can be searched and filtered, and starts with those that need a person.
-
-A filing takes four AI calls if everything is found at once, and around ten if agents have to look again. Each check that the auditor explains takes three to six more, and most filings need none. The report takes one or two more. Replies are saved, so trying again after a failure repeats no finished call. Scanned PDFs aren't supported yet.
-
-### How well it works
-
-The **Accuracy** page of the site compares CAACE with reference answers for 44 real filings. The answers were read from the PDFs without CAACE. Two numbers matter:
-
-- **The fair test: 142 of 159 terms right (89.3%).** 15 of the filings were new to CAACE when it read them once, on 30 December 2026, after the code was final.
-- **All 44 today: 459 of 487 terms right (94.2%),** 27 to check, 1 missed, none wrong but Verified. The search, the prompts and the checks were adjusted on these filings, the 15 included, so this isn't a fair test.
-
-**The fair test.** The buybacks, open offers and rights issues among them were drawn at random from SEBI's lists; the mergers and demergers were found with a web search. The result misses the target, which is at least 95% right and none wrong but Verified.
-
-| New filings | Right | Need a check | Missed | Wrong but Verified |
-|---|---|---|---|---|
-| 5 buybacks | 67 of 70 | 3 | 0 | 0 |
-| 3 open offers | 32 of 39 | 5 | 0 | 2 |
-| 2 rights issues | 17 of 20 | 3 | 0 | 0 |
-| 2 mergers | 11 of 12 | 1 | 0 | 0 |
-| 3 demergers | 15 of 18 | 3 | 0 | 0 |
-
-- **The two wrong values** are the closing date and the payment date of one open offer, Reliable Ventures. In the text of its PDF, two rows of the schedule run together, so one quote has the dates of both rows. CAACE took the later one, and the quote check let it pass.
-- **Of the 15 that need a check,** 10 have the right value. Five of those are false alarms of the check for second values: it took a different date, or the price of an earlier buyback, for another value of the same term.
-
-**What changed since then.** If rows or columns of a table run together in a quote, its date now needs a check. The check for second values no longer reports an earlier buyback, the start of a period, the date of another column, or bids that are settled just before the payment. With the same AI replies, both wrong values now need a check, the five false alarms are gone, and no other term of the 44 filings changed.
-
-An earlier fair test, on 29 December, had 161 of 175 terms right (92%) and three wrong but Verified: the filing gave a second value somewhere else. That is why code looks for second values.
-
-The page lists every term that wasn't right. The AI's replies are saved in `backend/accuracy/readings.json`, and the results are worked out from them by the current code. The automatic tests do the same, and also repeat the calculations and SEBI checks for all 44 filings.
-
-To read a filing again with your own key, add its name from `filings.json`:
-
-```bash
-docker compose run --rm --no-deps -v ./backend/accuracy:/app/accuracy -v ./samples:/samples api python accuracy/measure.py bb-nava
-```
-
-**What the agents add.** Each reading saves the AI's first answers too, so the same reading can be scored twice: with the quote check only, and with the critic, the supervisor and the second look. On the 15 new filings, as measured in the fair test:
-
-| 159 terms in 15 new filings | Right | Need a check | Missed | Wrong but Verified |
-|---|---|---|---|---|
-| Without the agents | 137 | 20 | 1 | 1 |
-| With the agents | 142 | 15 | 0 | 2 |
-
-The agents settled seven terms and caught a wrong company name. But they also doubted two right terms, and the two wrong dates come from their second look: before it, both were marked "Needs check". With today's quote check, those two need a check again. Together with 12 other filings, it is now 268 of 296 right without the agents and 279 with them, and none wrong but Verified with them.
-
-**Does Ask answer correctly?** 30 everyday questions about the 15 new filings, two for each, were written with their answers before any was asked. Six of them have no answer in the filing, so CAACE should say that. Each was asked once:
-
-| 30 questions about 15 new filings | |
-|---|---|
-| Right | 20 |
-| Shown with a doubt of the critic | 1 |
-| Not answered | 7 |
-| Not the expected answer | 2 |
-
-- **Not answered:** four failed because the AI's answer didn't have the expected format, even after another try. In the other three, about money, CAACE found something but couldn't prove it, so it showed nothing.
-- **Not the expected answer:** both statements are backed by the filing but incomplete. One gives the rule for when the new shares start trading instead of the date. The other leaves out who gets preference.
-
-So Ask fails by saying too little: no statement that it showed was false. Since then, an unusable reply gets a second try, and if the critic's reply can't be used, the answer is still shown, with a doubt. The four failed questions worked when they were asked again, but that isn't a fair test. The script is `backend/accuracy/measure_ask.py`, and the Accuracy page lists every question.
-
-**Does the search find the right place?** The AI only reads the passages that the search picks. `backend/accuracy/compare_search.py` counts how often those hold the proof of a value, for the 313 values in the 29 filings that were known at the time. For each value there is an everyday question, such as “When will I get the money?”, written before any search was tried on it. Each row adds one thing to the row above:
-
-| Search for a question | Best passage has the proof | One of the best 5 has it |
-|---|---|---|
-| Keywords and meaning, close to the search before | 15.6% | 47.2% |
-| + BM25 for the keywords | 14.3% | 47.6% |
-| + small pieces for the meaning | 20.1% | 55.9% |
-| + other wordings by AI | 38% | 68% |
-| + Cohere sorts the best 30, as CAACE does | 54.9% | 87.8% |
-
-So Cohere and the other wordings help most, and BM25 alone changes almost nothing. The agent gets the best 5 and can search again or open pages, so a miss isn't yet a wrong answer.
-
-For the first reading, which knows the usual words for each term, there was little left to gain: the passages for the AI hold 312 of the 313 values. Without small pieces it is 309, and without BM25 310. The parts of the search were chosen on these same 29 filings, so expect less on others.
-
-## Reviewing a filing
-
-A filing that was read has six tabs next to its PDF:
-
-- **Terms:** all terms, starting with those a person has to check. **Edit** corrects one and shows at once what that changes. Every correction needs a reason.
-- **Outcome:** what the filing means for an investor you can change. Only values with proof in the PDF, or set by a person, enter the maths.
-- **Checks:** the SEBI rules, each with its result, reason and source. If one isn't a pass, the auditor's explanation is there too.
-- **Ask:** questions about the filing, answered with quotes and pages. See below.
-- **Agents:** who does what, and what each agent did: its searches, the doubts, and the supervisor's instructions. While a filing is being read, the page shows this live.
-- **History:** who did what, when and why. The database refuses to change or delete these lines.
-
-On a laptop, single keys move through the terms: `J` and `K` for the next and the previous one, `N` for the next one to check, `E` to edit and `?` for the list. They can be turned off there. On a phone, a switch shows either the details or the PDF.
-
-**Search again:** on the Terms tab, if a value is missing or looks wrong, an analyst can give the agent a hint, such as “Look at the table on page 12”. The filing can't be changed or approved while the agent searches. What it finds has to pass the same quote check and the critic, and never replaces a better answer or a value that a person set. The hint and the result are in the history.
-
-An approver then approves or rejects the filing. Approving needs every "Needs check" term to be settled first. It fixes the values, and CAACE writes the report. One more AI call words the summary, but the AI never writes a number: it writes codes such as `[offer_price]`, and code puts the approved values there. If the AI adds a number of its own, it is told so and tries once more. If that fails too, or the AI can't be reached, a summary put together by code is used, and the report says so.
-
-The report can be printed, or downloaded as a **PDF** to pass on and as **JSON** for other programs. Both only repeat what was fixed at approval, and name the SHA-256 fingerprint of the filing they are about.
-
-If two people work on the same filing, nobody can overwrite or approve something they haven't seen. If the worker is killed, the filing's workflow starts again by itself and carries on where it stopped.
-
-## Questions and rules
-
-- **Ask:** an analyst can ask about a filing in their own words. An agent searches the filing, opens pages, and answers in short statements, each with its own quote and page. Code shows a statement only if its quote is in the PDF word for word and contains every number and date of the statement. Then the critic says whether the quote really means that, and a doubt is shown beside the statement. If nothing can be proven, the page says so.
-- **Explain this rule:** each SEBI check shows the exact words of the regulation, and an explanation in plain words that passes the same checks. The official text is there even if the AI fails.
-- **The auditor:** code decides every check, and most pass. If one fails, or its facts don't settle it, the auditor searches the filing for the reason, and may quote SEBI's text too. Its statements pass the same checks as an answer. It can't change a result, and it says so if the filing explains nothing. It runs before the review opens, for up to three checks. After a correction an analyst can send it again, because what it found was about the old values. Its statements aren't part of the report.
-
-**How the search works.** People ask “When will I get the money?”, and the filing says “Last date of payment of consideration”. So the search has four parts:
-
-1. **Other wordings:** a small AI model rewrites the question as three short searches in the filing's own language.
-2. **BM25 and meaning:** for each wording, BM25 ranks the passages by their words, and an embedding model that runs in CAACE ranks them by meaning. The rankings are merged by reciprocal rank fusion.
-3. **Small-to-big:** the meaning is compared with small pieces of a passage, such as a few rows of a table, because a small piece is about one thing. The agent still gets the whole passage.
-4. **Reranking:** Cohere's `rerank-v5.0-pro` reads the best 30 passages and sorts them. If it can't be reached or its limit is used up, the search works without it, and “How the agent got there” says so.
-
-The agents use the same search when they look again in their own words. For the first reading, CAACE knows how filings usually word each term. There it searches by key phrases, BM25 and small pieces, without rewording or Cohere.
-
-The checks prove where a statement comes from and that its numbers are right. Whether it says exactly what the quote means is judged by an AI, which can miss something. So the quote is always shown. A question takes three to seven AI calls, and a rule is explained once and then saved.
+## Architecture
 
 ```mermaid
 flowchart LR
-    question([Question]) --> reword[AI rewords the question]
-    reword --> search[Search the filing]
-    search --> agent[Agent chooses a move]
-    agent -- search or open a page --> tools[Tools]
-    tools --> agent
-    agent -- answer --> check[Code checks quotes and numbers]
-    check -- not proven, moves left --> agent
-    check --> critic[Critic] --> answer([Answer with pages])
+    browser[React app] --> api[FastAPI]
+    api --> db[(PostgreSQL + pgvector<br>data, job queue, workflow progress)]
+    worker[Worker<br>LangGraph workflows] --> db
+    api --> ai
+    worker --> ai[Groq: AI models<br>Cohere: reranking]
 ```
 
-## The agents
-
-| Agent | What it does |
+| Layer | Technology |
 |---|---|
-| Price, Dates and Entitlement agents | Their names fit buybacks; in an open offer, for example, the third is the Acquirer agent. Each finds its own terms, with quotes. When sent back, it searches in its own words and opens pages, at most four moves |
-| Critic | A second AI model. It looks for quotes that are real but say something else, such as the wrong date of a table. It can only raise a doubt, never mark anything Verified |
-| Supervisor | Sees every open problem together, and decides who looks again, for what and where |
-| Auditor | Looks for what explains a SEBI check that isn't a pass, in the filing and in SEBI's text. It works like the agent behind Ask, at most four moves a check |
-| Report writer | Words the summary, without numbers |
+| Agents | LangGraph with a PostgreSQL checkpointer, `gpt-oss-120b` and `qwen3.8-27b` on Groq |
+| Search | BM25, FastEmbed (`bge-small-en-v1.5`) with pgvector, Cohere `rerank-v5.0-pro` |
+| Backend | Python 3.12, FastAPI, Pydantic, Procrastinate, Alembic, pdfplumber |
+| Frontend | React 19, Vite, Tailwind CSS, TanStack Query |
+| Quality | pytest, mypy, Ruff, Playwright, axe, GitHub Actions, Docker Compose |
 
-Between them stands code that no agent can overrule. It checks every quote against the PDF, looks for places where the filing gives another value, checks that price times shares gives the total and that the dates are in a possible order, allows one second look, and never swaps a proven answer for a worse one. A broken SEBI rule isn't a reading problem, so no agent is asked to fix it. The auditor only looks for the reason.
-
-**Memory of corrections:** when a filing is approved, every correction in it becomes a lesson: what went wrong, the person's reason, and how the filing worded it. Before a lesson is saved, numbers, months and company names are taken out, so it says where to look and never what to find. The agents get the lessons that fit best with their next question. The **Lessons** page lists them, and an approver can remove one.
-
-## The workflow
-
-Every filing goes through one [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) workflow:
+### The workflow of a filing
 
 ```mermaid
-flowchart LR
-    parse[Read the PDF] --> price[Price agent]
-    parse --> dates[Dates agent]
-    parse --> entitlement[Entitlement agent]
-    price & dates & entitlement --> check[Code checks quotes and numbers]
+flowchart TD
+    parse[Read the PDF] --> agents[Price, Dates and Entitlement agents<br>in parallel]
+    agents --> check[Code checks quotes and numbers]
     check --> critic[Critic]
     critic -- problems, once --> supervisor[Supervisor]
-    supervisor -. chosen agents look again .-> price & dates & entitlement
-    critic --> auditor[Auditor explains checks that aren't a pass]
+    supervisor -. chosen agents look again .-> agents
+    critic --> auditor[Auditor]
     supervisor -- nothing worth a second look --> auditor
-    auditor --> review{{Pause: a person reviews}}
-    review -. a person's hint .-> again[One agent searches again, the critic checks]
+    auditor --> review{{A person reviews}}
+    review -. hint .-> again[One agent searches again]
     again --> review
     review -- approved --> learn[Remember corrections]
     learn --> report[Write the report]
@@ -206,72 +104,111 @@ flowchart LR
     report --> done
 ```
 
-LangGraph saves its progress in Postgres after every step. So a filing can wait for its review for weeks and through restarts, and a retry repeats only the steps that hadn't finished. The saved progress holds what comes next and what the agents claim so far. The proven terms, corrections and decisions live in CAACE's own tables.
+- **Limits set in code.** Agents choose their own searches and pages, but get one second look of at most four moves. The critic can lower a term's status and never raise it.
+- **A pause that lasts.** LangGraph saves its progress in PostgreSQL after every step. A filing can wait for its review for weeks and through restarts, and a retry repeats only unfinished steps.
+- **No numbers written by AI.** In a report's summary the AI writes codes such as `[offer_price]`, and code fills in the approved values.
 
-## Accounts
+### The search
 
-There is no sign-up page. Create accounts in a terminal, in the main folder:
+People ask "When will I get the money?", while the filing says "Last date of payment of consideration". For questions, CAACE searches in four steps:
 
-```bash
-docker compose exec api python -m caace.users add priya "Priya Shah" approver
-```
+1. **Rewording:** an AI model rewrites the question as three searches in the filing's language.
+2. **Hybrid search:** BM25 ranks passages by words and embeddings rank them by meaning. Reciprocal rank fusion merges the rankings.
+3. **Small-to-big:** small pieces, such as a few rows of a table, are compared, but the agent gets the whole passage.
+4. **Reranking:** Cohere sorts the best 30 passages. If it can't be reached, the search works without it and says so.
 
-It asks for a password. The other commands are `password`, `role`, `disable` and `enable`.
+## Results
 
-| Role | May |
-|---|---|
-| Viewer | Read everything |
-| Analyst | Also upload, correct and write notes |
-| Approver | Also approve, reject and remove lessons |
+All results come from real filings. The reference answers, the saved AI replies and the scripts that measure are in [`backend/accuracy`](backend/accuracy). The app's **Accuracy** page lists every term and question that went wrong.
 
-The home page, the calculator, the accuracy page and the status page need no account.
+### Reading filings
 
-## The buyback calculator
+On **15 filings that CAACE had never seen**, read once on 30 December 2026 after the code was final, **142 of 159 terms were right (89.3%)**:
 
-Open **Calculator** in the menu. It needs no upload and no AI. It compares tendering shares in a buyback with selling them in the market, after tax, under the rules in force on the payment date, and checks the offer's dates and size against SEBI's limits. It starts with the real Infosys buyback of 2025.
+| New filings | Right | Needs check | Missed | Wrong but Verified |
+|---|---|---|---|---|
+| 5 buybacks | 67 of 70 | 3 | 0 | 0 |
+| 3 open offers | 32 of 39 | 5 | 0 | 2 |
+| 2 rights issues | 17 of 20 | 3 | 0 | 0 |
+| 2 mergers | 11 of 12 | 1 | 0 | 0 |
+| 3 demergers | 15 of 18 | 3 | 0 | 0 |
+| **All** | **142 of 159** | **15** | **0** | **2** |
 
-Every rate and rule is listed with its official source in [LEGAL_SOURCES.md](LEGAL_SOURCES.md).
+Both wrong values came from one PDF in which two table rows run together. The quote check now catches that. On all 44 filings, the current code gets 459 of 487 terms right (94.2%), with 27 to check, 1 missed and none wrong but Verified. That isn't a test on new filings, because CAACE was improved with them.
 
-## Run it
+**What the agents add.** On the same 15 filings, the first reading with the quote check alone had 137 terms right, 20 to check, 1 missed and 1 wrong. With the critic, the supervisor and the second look it was 142, 15, 0 and 2.
 
-You need [Docker](https://docs.docker.com/get-started/get-docker/) and a free [Groq API key](https://console.groq.com/keys).
+### Searching
 
-1. Copy `.env.example` to `.env` and paste your key after `GROQ_API_KEY=`. A free [Cohere key](https://dashboard.cohere.com/api-keys) after `COHERE_API_KEY=` is optional: it makes the search for questions better. The free one isn't meant for commercial use, and the searched passages are sent to Cohere.
-2. Start everything:
+How often the search finds the passage that proves a value, for everyday questions about 313 values in 29 filings. Each row adds one part to the row above:
+
+| Search | Best passage has the proof | One of the best 5 has it |
+|---|---|---|
+| Keywords and meaning | 15.6% | 47.2% |
+| + BM25 for the keywords | 14.3% | 47.6% |
+| + small pieces for the meaning | 20.1% | 55.9% |
+| + rewording by AI | 38.0% | 68.0% |
+| + Cohere reranking | **54.9%** | **87.8%** |
+
+The parts were chosen on these same filings, so expect less on others.
+
+### Answering questions
+
+Of 30 questions about the 15 new filings, written with their answers beforehand, 20 were answered right and 1 was shown with a doubt. 7 weren't answered, and 2 answers were backed by the filing but incomplete. No statement shown was false.
+
+## Getting started
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and a free [Groq API key](https://console.groq.com/keys). A [Cohere key](https://dashboard.cohere.com/api-keys) is optional and improves the search for questions.
+
+1. Get the code and create the settings file:
+
+   ```bash
+   git clone https://github.com/aryan252006-creator/Stratum.AI.git
+   cd Stratum.AI
+   cp .env.example .env
+   ```
+
+2. Paste your key after `GROQ_API_KEY=` in `.env`, then start everything:
 
    ```bash
    docker compose up --build
    ```
 
-3. Create your account, in a second terminal. It asks for a password:
+3. In a second terminal, create your account. It asks for a password:
 
    ```bash
    docker compose exec api python -m caace.users add yourname "Your Name" approver
    ```
 
-4. Open <http://localhost:3000> and sign in. The Status page should show three ticks.
+4. Open <http://localhost:3000>, sign in and choose one of the sample filings.
 
-The database is created and updated automatically. If a port is taken, change `WEB_PORT` or `API_PORT` in `.env`.
+The buyback calculator and the Accuracy page work without an account. The API documentation is at <http://localhost:8100/api/docs>.
 
-If it stops with "CAACE can't start", the lines below that message name the setting to fix.
-
-## How it fits together
-
-```
-React app ──► FastAPI ──► Postgres (data, job queue and workflow progress)
-                             ▲
-                  Worker ────┘        Groq (AI) and Cohere (reranking), used
-             (LangGraph workflow)     through backend/caace/ai.py
-```
-
-| Folder | Contents |
+| Role | May |
 |---|---|
-| `backend/caace` | API, worker, workflow, agents, memory, PDF reading, search, AI interface, quote check, maths, rules, review and accounts |
-| `backend/accuracy` | Reference answers for real filings, saved AI replies, and the scripts that measure |
-| `backend/migrations` | Database changes, applied in order at startup |
-| `frontend/src` | React app |
+| Viewer | Read everything |
+| Analyst | Also upload, correct, ask and write notes |
+| Approver | Also approve, reject and remove lessons |
 
-## Develop
+| Setting in `.env` | Purpose |
+|---|---|
+| `GROQ_API_KEY` | Required |
+| `LLM_MODEL`, `CRITIC_MODEL` | The models on Groq. Both must support strict structured output |
+| `COHERE_API_KEY`, `RERANK_MODEL` | Optional reranking. The free key isn't meant for commercial use |
+| `WEB_PORT`, `API_PORT` | Change them if a port is taken |
+
+Text from a filing is sent to Groq and, if you set a Cohere key, to Cohere.
+
+## Development
+
+```
+backend/caace        API, worker, agents, search, quote check, calculations and rules
+backend/accuracy     Reference answers, saved AI replies and measuring scripts
+backend/migrations   Database changes, applied at startup
+backend/tests        Backend tests
+frontend/src         React app
+frontend/tests       Browser and accessibility tests
+```
 
 **Backend:** lint, type check and tests, in a temporary database:
 
@@ -287,15 +224,25 @@ npm ci
 npm run dev
 ```
 
-Checks: `npm run lint`, then `npm run test:browser`. Run `npx playwright install chromium` once first. The browser tests use a second Docker stack with its own empty database and a fake AI, so they never touch your filings or your Groq limit. Start it from the main folder:
+**Browser tests:** they use a second stack with its own database and a fake AI, so they need no key. Start it from the main folder:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.browser-test.yml up -d --build --wait api worker
+cd frontend
+npm run lint
+npx playwright install chromium
+npm run test:browser
 ```
 
-**Changing Python dependencies:** edit `requirements.in`, then regenerate the pinned files from `backend/`:
+GitHub Actions runs all these checks on every push to `main`, and also starts the app from scratch as described above.
 
-```bash
-uv pip compile --python-version 3.12 --python-platform linux requirements.in -o requirements.txt
-uv pip compile --python-version 3.12 --python-platform linux requirements-dev.in -o requirements-dev.txt
-```
+## Limitations
+
+- Scanned PDFs aren't supported. A PDF can have up to 200 pages and 25 MB.
+- If a demerger creates several companies, only the first one is read.
+- Tax is worked out for buybacks and open offers only.
+- Groq's free plan limits how many filings can be read in a day, and a long filing takes a few minutes.
+
+Every tax rate and SEBI rule is listed with its official source in [LEGAL_SOURCES.md](LEGAL_SOURCES.md).
+
+CAACE gives information. It isn't investment, tax or legal advice.
