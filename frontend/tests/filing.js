@@ -3,7 +3,7 @@ import { signIn } from './accounts.js'
 import { filingPdf, kinds } from './letter.js'
 
 /** A filing that was read and waits for review. The server keeps them, so each has its own company. */
-export async function addFiling(page, browser, { project }, note = '', kind = 'letter') {
+export async function addFiling(page, browser, { project }, note = '', kind = 'letter', change) {
   // "Banyan Looms Limited" becomes "laptop123 Looms Limited": the fake AI knows the last words.
   const company = kinds[kind].replace(
     'Banyan',
@@ -15,7 +15,7 @@ export async function addFiling(page, browser, { project }, note = '', kind = 'l
       file: {
         name: `${kind}.pdf`,
         mimeType: 'application/pdf',
-        buffer: await filingPdf(browser, kind, company),
+        buffer: await filingPdf(browser, kind, company, change),
       },
     },
   })

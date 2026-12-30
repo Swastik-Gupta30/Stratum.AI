@@ -6,13 +6,16 @@
 
 Each statement needs its own quote. It is shown only if the quote is in the filing word for word
 and has every number of the statement. Then the critic says whether the quote means that.
+
+The auditor uses the same graph for its own questions. See `audit`.
 """
 
 import logging
 import re
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal, TypedDict
+from typing import Any, Literal, TypedDict, cast
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
@@ -180,21 +183,27 @@ async def reword(connection: Connection, event: Event, question: str) -> list[st
 # ---- The agent, as a LangGraph graph ----
 
 
-_AGENT = """\
-You answer a question about a DOCUMENT, \
-using only this one filing. You work in moves. Each move is one tool:
+TOOLS = """\
+You work in moves. Each move is one tool:
 - search: give `words` that the filing itself would use. You get the best passages.
 - open_page: give a `page`. You get its text.
 - answer: give `points`, once you have seen the words that prove them.
-Leave what a move doesn't need null. Read everything you were given before you search again.
+Leave what a move doesn't need null. Read everything you were given before you search again."""
 
-The answer is one to five points. Each has:
+POINT = """\
 - quote: one unbroken piece of one page that says what the point says. For a table, the row, with \
 its " | ". Copy it character for character. Never leave anything out of the middle, never write \
 "...", and never join two pieces. At most 60 words.
 - text: one short sentence in plain, everyday words that answers the question, or a part of it, \
 and says only what that quote says. Every number and date in it must be in its quote too. Don't \
-mention page numbers.
+mention page numbers."""
+
+_AGENT = f"""\
+You answer a question about a DOCUMENT, \
+using only this one filing. {TOOLS}
+
+The answer is one to five points. Each has:
+{POINT}
 
 Start with the point that answers the question most directly. Never calculate, never give advice \
 or an opinion, and add nothing from your own knowledge. If the filing doesn't answer the question, \
@@ -215,11 +224,21 @@ class NextMove(BaseModel):
 @dataclass(frozen=True)
 class Context:
     connection: Connection
-    question_id: int
     filing_id: str
     event: Event
     question: str
     pages: list[Page]
+    tell: Callable[[str], Awaitable[None]]  # adds a line to what people see while they wait
+    prompt: str = _AGENT
+    background: str = ""  # what the agent has to know before it reads the question
+    # Texts that may be quoted too, though they aren't in the filing. Their page numbers follow
+    # those of the filing.
+    official: tuple[Page, ...] = ()
+    for_critic: str = ""  # what the critic has to know
+
+    @property
+    def quotable(self) -> list[Page]:
+        return [*self.pages, *self.official]
 
 
 class State(TypedDict):
@@ -231,25 +250,17 @@ class State(TypedDict):
     left_out: int
 
 
-async def _tell(context: Context, text: str) -> None:
-    """Add a line to what people see while they wait."""
-    await context.connection.execute(
-        "UPDATE questions SET steps = steps || %s WHERE id = %s",
-        [Jsonb([text]), context.question_id],
-    )
-
-
 async def _reword(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     """People ask in everyday words, and filings use formal ones."""
     at = runtime.context
     try:
         wordings = await reword(at.connection, at.event, at.question)
     except ai.AIError as error:  # the question itself can still be searched for
-        await _tell(at, f"Couldn't put the question in the filing's words: {error}")
+        await at.tell(f"Couldn't put the question in the filing's words: {error}")
         return {}
     if wordings:
         listed = ", ".join(f"“{wording}”" for wording in wordings)
-        await _tell(at, f"Put the question in the filing's words: {listed}.")
+        await at.tell(f"Put the question in the filing's words: {listed}.")
     return {"wordings": wordings}
 
 
@@ -258,7 +269,7 @@ async def _search(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     at = runtime.context
     found = await search.find(at.connection, at.filing_id, [at.question, *state["wordings"]], 5)
     text = found_text(found.passages, found.problem)
-    await _tell(at, f"Searched for the question. {text}")
+    await at.tell(f"Searched for the question. {text}")
     return {"seen": [Seen("Search for the question", passages_text(found.passages))]}
 
 
@@ -267,9 +278,10 @@ async def _agent(
 ) -> Command[Literal["agent", "tools", "check", "critic"]]:
     at, moves = runtime.context, state["moves"] + 1
     last = moves == MAX_MOVES
-    prompt = at.event.about(_AGENT)
+    prompt = at.event.about(at.prompt)
     asked = (
-        f"The filing has {len(at.pages)} pages.\n\n<question>\n{at.question}\n</question>\n\n"
+        f"The filing has {len(at.pages)} pages.\n\n{at.background}"
+        f"<question>\n{at.question}\n</question>\n\n"
         f"{fit(state['seen'])}\n\n"
         + ("This is your last move. Answer now." if last else f"Moves left: {MAX_MOVES - moves}.")
     )
@@ -283,7 +295,7 @@ async def _agent(
         # Some questions always lead to an empty reply, unless they are put differently.
         if last and not state["points"]:
             raise
-        await _tell(at, UNUSABLE)
+        await at.tell(UNUSABLE)
         problem = Seen("Your last move", UNUSABLE_ADVICE)
         return Command(
             update={"moves": moves, "seen": [*state["seen"], problem]},
@@ -297,19 +309,19 @@ async def _tools(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     at = runtime.context
     known = "\n".join(one.text for one in state["seen"])
     text, result = await use_tool(at.connection, at.filing_id, state["move"], at.pages, known)
-    await _tell(at, text)
+    await at.tell(text)
     return {"seen": [*state["seen"], Seen(text, result)]}
 
 
 async def _check(state: State, runtime: Runtime[Context]) -> Command[Literal["agent", "critic"]]:
     move = state["move"]
     claimed = (move and move.points) or []
-    proven, problems = prove_all(claimed, runtime.context.pages)
+    proven, problems = prove_all(claimed, runtime.context.quotable)
     # A later try may prove less than an earlier one.
     better = len(proven) >= len(state["points"])
     update: dict[str, Any] = {"points": proven, "left_out": len(problems)} if better else {}
     text = f"Proven statements: {len(proven)} of {len(proven) + len(problems)}."
-    await _tell(runtime.context, text if claimed else "Found no answer.")
+    await runtime.context.tell(text if claimed else "Found no answer.")
     gave_up_early = not claimed and state["moves"] == 1
     if (problems or gave_up_early) and state["moves"] < MAX_MOVES:
         advice = " ".join(problems) or "You gave up at once. Search in other words first."
@@ -320,10 +332,10 @@ async def _check(state: State, runtime: Runtime[Context]) -> Command[Literal["ag
 
 async def _critic(state: State, runtime: Runtime[Context]) -> dict[str, Any]:
     at = runtime.context
-    points = await criticise(at.connection, state["points"], at.pages)
+    points = await criticise(at.connection, state["points"], at.quotable, at.for_critic)
     if points:
         doubted = sum(point.doubt is not None for point in points)
-        await _tell(at, f"The critic agreed with {len(points) - doubted} of {len(points)}.")
+        await at.tell(f"The critic agreed with {len(points) - doubted} of {len(points)}.")
     return {"points": points}
 
 
@@ -345,6 +357,11 @@ def _build() -> StateGraph[State, Context, State, State]:
 
 # It keeps no progress of its own: the AI's replies are saved, so a repeat costs nothing.
 GRAPH = _build().compile()
+
+
+async def run(context: Context) -> State:
+    start = State(wordings=[], seen=[], moves=0, move=None, points=[], left_out=0)
+    return cast(State, await GRAPH.ainvoke(start, context=context))
 
 
 # ---- Questions of people ----
@@ -410,10 +427,15 @@ async def answer(connection: Connection, question_id: int) -> None:
     try:
         filing_id = str(row["filing_id"])
         pages = await filings.load_pages(connection, filing_id)
-        start = State(wordings=[], seen=[], moves=0, move=None, points=[], left_out=0)
         event = await event_of(connection, filing_id)
-        context = Context(connection, question_id, filing_id, event, row["question"], pages)
-        done = await GRAPH.ainvoke(start, context=context)
+
+        async def tell(text: str) -> None:
+            await connection.execute(
+                "UPDATE questions SET steps = steps || %s WHERE id = %s",
+                [Jsonb([text]), question_id],
+            )
+
+        done = await run(Context(connection, filing_id, event, row["question"], pages, tell))
     except ai.AIError as error:
         await fail(connection, question_id, str(error))
         return

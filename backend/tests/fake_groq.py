@@ -228,6 +228,18 @@ PROMOTERS = {
     "quote": "have expressed their intention to not participate in the Buyback vide their letters dated February 25, 2027",
     "text": "No, the promoters said on February 25, 2027 that they won't take part.",
 }
+# What the auditor says about a buyback that isn't open for 5 working days. The first quote is only
+# in the letter of a "… Long Looms Limited", see frontend/tests/agents.spec.js.
+LONGER = [
+    {
+        "quote": "The Buyback Window stays open until March 24, 2027 because the depositories upgrade their systems",
+        "text": "The window stays open until March 24, 2027 because the depositories upgrade their systems.",
+    },
+    {
+        "quote": "shall remain open for a period of five working days",
+        "text": "The rule asks for a period of 5 working days.",
+    },
+]
 RULE_POINTS = {  # the first one whose words are in the text
     "remain open for ten": {
         "quote": "shall remain open for ten working days",
@@ -282,6 +294,8 @@ def doubt(why: str, contradicts: bool = True) -> dict:
 
 def points_about(question: str) -> list[dict]:
     """The agent's answer to a question. What it says depends on a word in the question."""
+    if "How long is the buyback open" in question:  # the auditor's own question
+        return LONGER
     if "promoters" in question:
         return [PROMOTERS]
     if "invent" in question:  # the quote is real, the number isn't
@@ -340,6 +354,9 @@ def answer(question: dict) -> dict:
         answer = answers.get(name, (None, None))
         value, quote = (part and part.format(company=company) for part in answer)
         terms[name] = {"quote": quote, "value": value}
+    if "Long Looms" in company and "close_date" in terms:
+        quote = "Buyback Window Closing Date | March 24, 2027"
+        terms["close_date"] = {"quote": quote, "value": "March 24, 2027"}
     if "Second Looms" in company and "size_percent" in terms:  # wrong too, but told apart
         terms["size_percent"] = {"quote": "represents 9.28% of the capital", "value": "9.28%"}
     return completion(json.dumps(terms))

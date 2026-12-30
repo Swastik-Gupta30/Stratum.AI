@@ -71,7 +71,7 @@ function Explanation({ id, title }) {
   )
 }
 
-const Reference = ({ source }) => (
+export const Reference = ({ source }) => (
   <a
     href={source.url}
     target="_blank"

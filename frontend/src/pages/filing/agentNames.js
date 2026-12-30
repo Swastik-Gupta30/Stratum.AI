@@ -9,6 +9,7 @@ const names = {
   check: 'Quote check',
   critic: 'Critic',
   supervisor: 'Supervisor',
+  auditor: 'Auditor',
   memory: 'Memory',
   writer: 'Report writer',
 }

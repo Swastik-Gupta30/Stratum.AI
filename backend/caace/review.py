@@ -5,7 +5,7 @@ changed since, nothing is saved. Every change adds a line to the history.
 """
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import fields
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -21,7 +21,7 @@ from caace.auth import User
 from caace.fields import EVENTS, Event, Field, Kind
 from caace.inputs import today_in_india
 from caace.pdf import Box
-from caace.verify import Conflict, typed_value
+from caace.verify import Conflict, Term, typed_value
 
 Connection = AsyncConnection[DictRow]
 
@@ -163,7 +163,7 @@ def _term(field: Field, row: DictRow) -> FilingTerm:
     return FilingTerm.model_validate(term)
 
 
-def _all(groups: list[TermGroup]) -> dict[str, FilingTerm]:
+def all_terms(groups: list[TermGroup]) -> dict[str, FilingTerm]:
     return {term.name: term for group in groups for term in group.terms}
 
 
@@ -172,7 +172,7 @@ def _all(groups: list[TermGroup]) -> dict[str, FilingTerm]:
 
 def example_investor(event: Event, groups: list[TermGroup]) -> Investor:
     """A made-up investor to start from. What depends on the filing is left out if it's missing."""
-    proven = _proven(groups)
+    proven = proven_values(all_terms(groups))
     investor: Investor = {"shares_held": "100"}
     if event.id not in ("BUYBACK", "OPEN_OFFER"):
         return investor
@@ -191,11 +191,11 @@ def example_investor(event: Event, groups: list[TermGroup]) -> Investor:
     return investor
 
 
-def _proven(groups: list[TermGroup]) -> dict[str, str]:
+def proven_values(terms: Mapping[str, FilingTerm | Term]) -> dict[str, str]:
     """Only values with proof in the PDF or set by a person may enter the maths."""
     return {
         name: term.value
-        for name, term in _all(groups).items()
+        for name, term in terms.items()
         if term.value is not None and term.status in ("VERIFIED", "CORRECTED")
     }
 
@@ -203,7 +203,8 @@ def _proven(groups: list[TermGroup]) -> dict[str, str]:
 def work_out(
     event: Event, groups: list[TermGroup], investor: Investor, today: date
 ) -> ReviewOutcome:
-    terms, proven = _all(groups), _proven(groups)
+    terms = all_terms(groups)
+    proven = proven_values(terms)
     needs, calculate = CALCULATIONS[event.id]
     given: dict[str, str] = dict(proven)
     for name, value in proven.items():
@@ -222,7 +223,7 @@ def work_out(
         investor=investor,
         result=result,
         problems=problems,
-        checks=result.checks if result else rules.check(event.id, _offer(proven)),
+        checks=result.checks if result else run_checks(event, terms),
     )
 
 
@@ -245,13 +246,14 @@ def _problems(error: ValidationError, terms: dict[str, FilingTerm]) -> list[Prob
     return list(problems.values())
 
 
-def _offer(proven: dict[str, str]) -> rules.Offer:
+def run_checks(event: Event, terms: Mapping[str, FilingTerm | Term]) -> list[rules.Check]:
+    proven = proven_values(terms)
     facts: dict[str, Any] = {}
     for field in fields(rules.Offer):
         if value := proven.get(field.name):
             is_day = field.name.endswith("_date")
             facts[field.name] = date.fromisoformat(value) if is_day else Decimal(value)
-    return rules.Offer(**facts)
+    return rules.check(event.id, rules.Offer(**facts))
 
 
 # ---- Changes ----
@@ -334,7 +336,7 @@ async def correct(
         raise Invalid("Give a reason. It goes into the history.")
 
     await lock(connection, filing_id, version)
-    now = _all(await load_groups(connection, filing_id))[name]
+    now = all_terms(await load_groups(connection, filing_id))[name]
     if now.value == value and now.status != "NEEDS_CHECK":
         raise Invalid("That is already the value.")
     await remember(
@@ -373,7 +375,7 @@ async def approve(
     """Fix the report's content. The caller queues the workflow, which adds the summary."""
     filing = await lock(connection, filing_id, version)
     groups = await load_groups(connection, filing_id)
-    terms = _all(groups)
+    terms = all_terms(groups)
     unproven = [term.label for term in terms.values() if term.status == "NEEDS_CHECK"]
     if unproven:
         raise Refused(f"These terms still need a check: {', '.join(unproven)}.")

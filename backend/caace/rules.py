@@ -29,6 +29,8 @@ class Check(BaseModel):
     url: str
     start: date
     end: date | None
+    # Whether the filing itself may say more about this result, so that the auditor can look for it.
+    explainable: bool = False
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,11 @@ class Offer:
 
 
 class _NotGiven(Exception):
-    """The offer's own facts are missing, contradict each other or don't settle the question."""
+    """The offer's own facts are missing or contradict each other."""
+
+
+class _Unsettled(Exception):
+    """The facts are known, but the rule has exceptions or cases that they don't settle."""
 
 
 def _need[T](value: T | None, name: str) -> T:
@@ -106,7 +112,7 @@ def _open_size(offer: Offer) -> tuple[bool, str]:
     size = _need(offer.size_percent, "The size of the open offer")
     if size < 26:
         # Smaller offers can be right, and the letter's own terms don't settle that.
-        raise _NotGiven(
+        raise _Unsettled(
             f"{size:f}% is below 26%. That is allowed in some cases, such as a voluntary offer or "
             "when the public holds fewer shares. See what the letter says about it."
         )
@@ -145,7 +151,7 @@ def _floor(offer: Offer) -> tuple[bool, str]:
         if floor is not None
     ]
     if not floors:
-        raise _NotGiven("The letter gives neither an agreed price nor a 60-day average price.")
+        raise _Unsettled("The letter gives neither an agreed price nor a 60-day average price.")
     text = " and ".join(f"{name} (₹{floor:f})" for floor, name in floors)
     if price < max(floors)[0]:
         return False, f"The offer price of ₹{price:f} is below {text}."
@@ -187,6 +193,8 @@ class Rule:
     start: date
     end: date | None
     test: Callable[[Offer], tuple[bool, str]]
+    facts: tuple[str, ...]  # the terms that the test uses
+    question: str  # what the auditor asks the filing if this isn't a pass
     url: str = REGULATIONS
 
 
@@ -201,6 +209,8 @@ _BUYBACK = [
         _2023,
         None,
         _letter,
+        ("record_date", "letter_date"),
+        "When is the letter of offer sent after the record date, and why then?",
     ),
     Rule(
         "BUYBACK-OPENING",
@@ -209,6 +219,8 @@ _BUYBACK = [
         _2023,
         None,
         _opening,
+        ("record_date", "open_date"),
+        "When does the buyback open after the record date, and why then?",
     ),
     Rule(
         "BUYBACK-WINDOW",
@@ -217,6 +229,8 @@ _BUYBACK = [
         _2023,
         None,
         _window,
+        ("open_date", "close_date"),
+        "How long is the buyback open, and why?",
     ),
     Rule(
         "BUYBACK-SIZE",
@@ -225,6 +239,9 @@ _BUYBACK = [
         _2023,
         None,
         _size,
+        ("size_percent",),
+        "How large is the buyback compared with paid-up capital and free reserves, and "
+        "which limit applies?",
     ),
 ]
 
@@ -238,6 +255,8 @@ _OPEN_OFFER = [
         _2011,
         None,
         _open_size,
+        ("size_percent",),
+        "Why is the open offer for less than 26% of the shares?",
         TAKEOVERS,
     ),
     Rule(
@@ -247,6 +266,8 @@ _OPEN_OFFER = [
         _2011,
         None,
         _identified,
+        ("identified_date", "open_date"),
+        "How is the identified date set, and was the schedule changed?",
         TAKEOVERS,
     ),
     Rule(
@@ -256,6 +277,8 @@ _OPEN_OFFER = [
         _2011,
         None,
         _open_window,
+        ("open_date", "close_date"),
+        "How long is the open offer open, and was the schedule changed?",
         TAKEOVERS,
     ),
     Rule(
@@ -265,6 +288,8 @@ _OPEN_OFFER = [
         _2011,
         None,
         _open_payment,
+        ("close_date", "payment_date"),
+        "When are shareholders paid after the offer closes, and why then?",
         TAKEOVERS,
     ),
     Rule(
@@ -274,6 +299,8 @@ _OPEN_OFFER = [
         _2011,
         None,
         _floor,
+        ("offer_price", "negotiated_price", "average_price"),
+        "How is the offer price justified, and which minimum prices apply?",
         TAKEOVERS,
     ),
 ]
@@ -287,6 +314,8 @@ _RIGHTS_ISSUE = [
         date(2025, 4, 7),
         None,
         _issue_period,
+        ("open_date", "close_date"),
+        "How long is the rights issue open, and why?",
         RIGHTS,
     ),
     Rule(
@@ -296,6 +325,8 @@ _RIGHTS_ISSUE = [
         date(2022, 5, 19),
         None,
         _rights_trading,
+        ("renounce_date", "close_date"),
+        "When does trading in the rights end before the issue closes, and why then?",
         RIGHTS,
     ),
 ]
@@ -304,24 +335,31 @@ _RIGHTS_ISSUE = [
 RULES = {"BUYBACK": _BUYBACK, "OPEN_OFFER": _OPEN_OFFER, "RIGHTS_ISSUE": _RIGHTS_ISSUE}
 
 
-def _run(rule: Rule, offer: Offer) -> tuple[Literal["pass", "fail", "not_checked"], str]:
+def rule_of(rule_id: str) -> Rule | None:
+    return next((rule for rules in RULES.values() for rule in rules if rule.id == rule_id), None)
+
+
+def _run(rule: Rule, offer: Offer) -> tuple[Literal["pass", "fail", "not_checked"], str, bool]:
+    """The result, the reason, and whether the filing may explain it."""
     day = offer.record_date or offer.open_date or offer.close_date or offer.payment_date
     if day is None:
-        return "not_checked", "The dates of the offer are missing."
+        return "not_checked", "The dates of the offer are missing.", False
     if day < rule.start or (rule.end and day > rule.end):
-        return "not_checked", f"This rule wasn't in force on {day:%d %b %Y}."
+        return "not_checked", f"This rule wasn't in force on {day:%d %b %Y}.", False
     try:
         passed, reason = rule.test(offer)
+    except _Unsettled as why:
+        return "not_checked", str(why), True
     except (_NotGiven, NoCalendar) as why:
-        return "not_checked", str(why)
-    return ("pass" if passed else "fail"), reason
+        return "not_checked", str(why), False
+    return ("pass" if passed else "fail"), reason, not passed
 
 
 def check(event: str, offer: Offer) -> list[Check]:
     """`event` is the type of filing, as in `fields.EVENTS`."""
     checks = []
     for rule in RULES.get(event, []):
-        result, reason = _run(rule, offer)
+        result, reason, explainable = _run(rule, offer)
         checks.append(
             Check(
                 id=rule.id,
@@ -332,6 +370,7 @@ def check(event: str, offer: Offer) -> list[Check]:
                 url=rule.url,
                 start=rule.start,
                 end=rule.end,
+                explainable=explainable,
             )
         )
     return checks

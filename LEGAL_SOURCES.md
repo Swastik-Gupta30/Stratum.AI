@@ -52,14 +52,14 @@ All from the [SEBI (Substantial Acquisition of Shares and Takeovers) Regulations
 
 | Check | Regulation |
 |---|---|
-| Offer for at least 26% of all shares. Below that the check says "Not checked", because voluntary offers and companies with few public shares may have less, and one letter doesn't settle which case applies | 7(1) |
+| Offer for at least 26% of all shares. Below that the check says "Not checked", because voluntary offers and companies with few public shares may have less, and the letter's terms alone don't settle which case applies. The auditor then looks for the letter's own reason | 7(1), and 7(2) for voluntary offers |
 | Identified date is the 10th working day before the offer opens | 2(1)(k) |
 | Offer stays open for 10 working days | 18(8) |
 | Shareholders are paid within 10 working days after it closes | 18(10) |
 | Price isn't below the price agreed with the sellers or the 60-day average market price. The rule has more minimum prices, which aren't checked, and the site says so | 8(2)(a) and (d) |
 | "Working day" means a working day of SEBI | 2(1)(zf) |
 
-SHA-256 of that PDF: `f34866984eed83113ed920a7d5194d72972a7c199fdbae7c958aff197f4fc29a`.
+SHA-256 of that PDF: `f34866984eed83113ed920a7d5194d72972a7c199fdbae7c958aff197f4fc29a`. The text of 7(2) shown on the site was compared with it letter by letter on 30 December 2026, without the mark of an earlier amendment.
 
 ## SEBI checks for rights issues
 

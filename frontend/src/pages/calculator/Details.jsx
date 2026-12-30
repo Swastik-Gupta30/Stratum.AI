@@ -188,7 +188,8 @@ const outcomes = {
   not_checked: { ok: null, label: 'Not checked' },
 }
 
-export function Checks({ checks }) {
+/** `children` can add something to a check: it gets the check. */
+export function Checks({ checks, children }) {
   if (checks.length === 0) {
     return (
       <Section title="SEBI checks">
@@ -215,6 +216,7 @@ export function Checks({ checks }) {
                 <p className="mt-0.5 text-sm text-muted">
                   <Source href={check.url}>{check.reference}</Source>
                 </p>
+                {children?.(check)}
                 <RuleText id={check.id} title={check.title} />
               </div>
             </li>

@@ -94,7 +94,7 @@ function Form({ filing }) {
   )
 }
 
-const isOpen = ({ points, error }) => points === null && error === null
+export const isOpen = ({ points, error }) => points === null && error === null
 
 function Answer({ question, selected, onSelect }) {
   const { points, left_out: leftOut, error, steps } = question
@@ -118,29 +118,7 @@ function Answer({ question, selected, onSelect }) {
   }
   return (
     <>
-      {points.length > 0 && (
-        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
-          {points.map((point) => (
-            <li key={point.text}>
-              <button
-                type="button"
-                aria-pressed={point === selected}
-                onClick={() => onSelect(point)}
-                className="block w-full cursor-pointer px-4 py-3 text-left -outline-offset-2 wrap-anywhere hover:bg-panel aria-pressed:bg-panel aria-pressed:shadow-[inset_4px_0_0_var(--color-ink)]"
-              >
-                <span className="block">{point.text}</span>
-                {point.doubt && <Doubt>{point.doubt}</Doubt>}
-                <span className="mt-2 block border-l-2 border-line pl-3 text-sm text-muted">
-                  “{point.quote}”
-                </span>
-                <span className="mt-1 block text-sm underline underline-offset-4">
-                  Page {point.page}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {points.length > 0 && <Points points={points} selected={selected} onSelect={onSelect} />}
       {points.length === 0 && (
         <p>
           {leftOut
@@ -164,6 +142,33 @@ function Answer({ question, selected, onSelect }) {
   )
 }
 
+/** Proven statements. Each opens its place in the PDF. */
+export function Points({ points, selected, onSelect }) {
+  return (
+    <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
+      {points.map((point) => (
+        <li key={point.text}>
+          <button
+            type="button"
+            aria-pressed={point === selected}
+            onClick={() => onSelect(point)}
+            className="block w-full cursor-pointer px-4 py-3 text-left -outline-offset-2 wrap-anywhere hover:bg-panel aria-pressed:bg-panel aria-pressed:shadow-[inset_4px_0_0_var(--color-ink)]"
+          >
+            <span className="block">{point.text}</span>
+            {point.doubt && <Doubt>{point.doubt}</Doubt>}
+            <span className="mt-2 block border-l-2 border-line pl-3 text-sm text-muted">
+              “{point.quote}”
+            </span>
+            <span className="mt-1 block text-sm underline underline-offset-4">
+              Page {point.page}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function Doubt({ children }) {
   return (
     <span className="mt-1 flex gap-1.5 text-sm">
@@ -175,7 +180,7 @@ export function Doubt({ children }) {
   )
 }
 
-const Steps = ({ steps }) => (
+export const Steps = ({ steps }) => (
   <ol className="mt-1 space-y-1 text-sm wrap-anywhere">
     {steps.map((step, index) => (
       <li key={index}>{step}</li>

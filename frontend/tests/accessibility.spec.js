@@ -74,6 +74,10 @@ test('a filing from the review to the report', async ({ page, browser }, info) =
     timeout: 60_000,
   })
   await check(page, 'ask')
+  await correct(page, id, 'close_date', '2027-03-24') // a check fails now, so the auditor can go
+  await page.goto(`${url}?view=checks`)
+  await page.getByRole('button', { name: /^Ask the auditor/ }).click()
+  await expect(page.getByText("From SEBI's text")).toBeVisible({ timeout: 60_000 })
   for (const view of ['Outcome', 'Checks', 'Agents', 'History']) {
     await tab(page, view).click()
     await expect(page.getByText('Calculating…')).toHaveCount(0)

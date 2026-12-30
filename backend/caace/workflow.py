@@ -1,11 +1,14 @@
 """The workflow of a filing, as a LangGraph graph.
 
-    parse ─┬─ price_agent ───────┬─ check ── critic ─┬─ save ── review ─┬─ learn ── write_report
-           ├─ dates_agent ───────┤                   │         (pauses) ├─ end, if rejected
-           └─ entitlement_agent ─┘                   │            ▲     └─ search_again, with a
-                                                     │            └──────────┘   person's hint
-                   ▲                                 │ problems, once
+    parse ─┬─ price_agent ───────┬─ check ── critic ─┬─ auditor ── save ── review
+           ├─ dates_agent ───────┤                   │                    (pauses)
+           └─ entitlement_agent ─┘                   │ problems, once
+                   ▲                                 │
                    └────────── supervisor ◄──────────┘
+
+    review ─┬─ learn ── write_report
+            ├─ end, if rejected
+            └─ search_again, with a person's hint ── back to review
 
 LangGraph saves its progress after every step, under the id of the filing. So a workflow that was
 stopped carries on where it was: after a crash, after a failure, or weeks later when a person has
@@ -13,7 +16,7 @@ decided. The saved progress holds which step comes next and what the agents clai
 filing says, what people changed and what they decided is in CAACE's own tables.
 
 The supervisor chooses which specialists look again and for what. Code sets the limits: one round,
-and a few moves each. See `agents`.
+and a few moves each. See `agents`. The auditor only explains: see `audit`.
 
 A paused filing waits at the step named "review". Never rename that one.
 """
@@ -25,7 +28,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from caace import agents, extract, filings, hints, memory, report, search
+from caace import agents, audit, extract, filings, hints, memory, report, search
 from caace.ai import AIError
 from caace.db import connect
 from caace.fields import BUYBACK, Event, Group
@@ -235,13 +238,13 @@ async def _critic(state: State) -> dict[str, Any]:
     }
 
 
-async def _after_critic(state: State) -> Literal["supervisor", "save"]:
+async def _after_critic(state: State) -> Literal["supervisor", "auditor"]:
     if state["round"]:
-        return "save"
+        return "auditor"
     async with await connect() as connection:
         event = await event_of(connection, state["filing_id"])
         terms = _terms(event, state, await filings.load_pages(connection, state["filing_id"]))
-    return "supervisor" if any(_can_improve(term) for term in terms) else "save"
+    return "supervisor" if any(_can_improve(term) for term in terms) else "auditor"
 
 
 def _can_improve(term: Term) -> bool:
@@ -251,7 +254,7 @@ def _can_improve(term: Term) -> bool:
 
 async def _supervisor(
     state: State,
-) -> Command[Literal["price_agent", "dates_agent", "entitlement_agent", "save"]]:
+) -> Command[Literal["price_agent", "dates_agent", "entitlement_agent", "auditor"]]:
     filing_id = state["filing_id"]
     async with await connect() as connection:
         event = await event_of(connection, filing_id)
@@ -268,16 +271,28 @@ async def _supervisor(
         except AIError as error:
             text = f"Couldn't plan a second look. {error}"
             await agents.note(connection, filing_id, 1, "supervisor", 0, text)
-            return Command(goto="save")
+            return Command(goto="auditor")
         for number, (name, order) in enumerate(orders.items()):
             what = "Look again" if order.look_again else "Left to a person"
             text = f"{event.fields[name].label}. {what}: {order.instruction}"
             await agents.note(connection, filing_id, 1, "supervisor", number, text)
     again = {name: order.instruction for name, order in orders.items() if order.look_again}
     if not again:
-        return Command(goto="save")
+        return Command(goto="auditor")
     chosen: Any = sorted({f"{agents.agent_of(event, name)}_agent" for name in again})
     return Command(goto=chosen, update={"round": 1, "orders": again})
+
+
+async def _auditor(state: State) -> dict[str, Any]:
+    """Look for what explains the SEBI checks that aren't a pass. It can't change a result."""
+    filing_id = state["filing_id"]
+    async with await connect() as connection:
+        event = await event_of(connection, filing_id)
+        pages = await filings.load_pages(connection, filing_id)
+        terms = {term.name: term for term in _terms(event, state, pages)}
+        await agents.start(connection, filing_id, "auditor")
+        await audit.look(connection, filing_id, event, terms, pages, state["round"])
+    return {}
 
 
 async def _save(state: State) -> dict[str, Any]:
@@ -340,6 +355,7 @@ def _build() -> StateGraph[State, None, State, State]:
     graph.add_node("check", _check)
     graph.add_node("critic", _critic)
     graph.add_node("supervisor", _supervisor)
+    graph.add_node("auditor", _auditor)
     graph.add_node("save", _save)
     graph.add_node("review", _review)
     graph.add_node("search_again", _search_again)
@@ -356,6 +372,7 @@ def _build() -> StateGraph[State, None, State, State]:
         graph.add_edge(name, "check")
     graph.add_edge("check", "critic")
     graph.add_conditional_edges("critic", _after_critic)
+    graph.add_edge("auditor", "save")
     graph.add_edge("save", "review")
     graph.add_edge("search_again", "review")
     graph.add_edge("learn", "write_report")

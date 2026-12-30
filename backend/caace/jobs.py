@@ -9,7 +9,7 @@ import logging
 import procrastinate
 from procrastinate.jobs import Status
 
-from caace import ask, filings, workflow
+from caace import ask, audit, filings, workflow
 from caace.config import get_settings
 from caace.db import connect
 
@@ -52,6 +52,18 @@ async def queue_question(connection: filings.Connection, question_id: int) -> No
     ).defer_async(question_id=question_id)
 
 
+@app.task(name="audit_check")
+async def audit_check(audit_id: int) -> None:
+    async with await connect() as connection:
+        await audit.carry_out(connection, audit_id)
+
+
+async def queue_audit(connection: filings.Connection, audit_id: int) -> None:
+    await audit_check.configure(
+        connection=connection, lock=f"audit {audit_id}", priority=5
+    ).defer_async(audit_id=audit_id)
+
+
 @app.periodic(cron="* * * * *", priority=10)
 @app.task(name="recover_lost_jobs", queueing_lock="recover_lost_jobs")
 async def recover_lost_jobs(timestamp: int) -> None:
@@ -70,4 +82,6 @@ async def recover_lost_jobs(timestamp: int) -> None:
                 await filings.fail(connection, str(filing_id), reason)
             if question_id := job.task_kwargs.get("question_id"):
                 await ask.fail(connection, int(str(question_id)), reason)
+            if audit_id := job.task_kwargs.get("audit_id"):
+                await audit.fail(connection, int(str(audit_id)), reason)
         await app.job_manager.finish_job(job, Status.FAILED, delete_job=False)

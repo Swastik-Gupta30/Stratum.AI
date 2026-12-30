@@ -12,6 +12,7 @@ import { toRequest } from './calculator/fields'
 import { Checks } from './calculator/Details'
 import { Agents } from './filing/Agents'
 import { Ask } from './filing/Ask'
+import { Audit } from './filing/Audit'
 import { Decision } from './filing/Decision'
 import { History } from './filing/History'
 import { Outcome } from './filing/Outcome'
@@ -71,10 +72,10 @@ function FilingPage({ id }) {
   if (!filing) return <Loading>Loading filing…</Loading>
 
   const terms = filing.groups.flatMap((group) => group.terms)
-  // Other places than a term's own quote: statements in answers, and where the filing gives
+  // Other places than a term's own quote: statements of the agents, and where the filing gives
   // another value for a term.
   const points = [
-    ...filing.questions.flatMap((question) => question.points ?? []),
+    ...[...filing.questions, ...filing.audits].flatMap(({ points }) => points ?? []),
     ...terms.flatMap((term) => term.conflict ?? []),
   ]
   const selected = terms.find((term) => term.name === shown.term)
@@ -131,7 +132,11 @@ function FilingPage({ id }) {
               onChange={(name, value) => setTyped((old) => ({ ...old, [name]: value }))}
             />
           )}
-          {view === 'checks' && outcome.data && <Checks checks={outcome.data.checks} />}
+          {view === 'checks' && outcome.data && (
+            <Checks checks={outcome.data.checks}>
+              {(check) => <Audit filing={filing} check={check} selected={point} onSelect={select} />}
+            </Checks>
+          )}
           {view === 'ask' && <Ask filing={filing} selected={point} onSelect={select} />}
           {view === 'agents' && <Agents filing={filing} />}
           {view === 'history' && <History events={filing.history} />}

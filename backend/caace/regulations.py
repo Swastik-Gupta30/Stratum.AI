@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from caace import ai, ask
 from caace.pdf import Page
 from caace.review import Connection
-from caace.rules import CAPITAL_ISSUES, RULES, Rule
+from caace.rules import CAPITAL_ISSUES, Rule, rule_of
 
 
 @dataclass(frozen=True)
@@ -91,6 +91,16 @@ PROVISIONS = {
             "acting in concert with him under regulation 3 and regulation 4 shall be for at least "
             "twenty six per cent of total shares of the target company, as of tenth working day "
             "from the closure of the tendering period:",
+        ),
+        Provision(
+            "7(2)",
+            17,  # and the top of page 18
+            "(2) The open offer made under regulation 6 shall be for acquisition of at least such "
+            "number of shares as would entitle the holder thereof to exercise an additional ten "
+            "per cent of the voting rights in the target company, and shall not exceed such number "
+            "of shares as would result in the post-acquisition holding of the acquirer and persons "
+            "acting in concert with him exceeding the maximum permissible non-public shareholding "
+            "applicable to such target company:",
         ),
         _TAKEOVER_WORKING_DAY,
     ],
@@ -172,8 +182,10 @@ PROVISIONS = {
 
 ATTEMPTS = 2
 
+THE_BOARD = "“The Board” is SEBI.\n\n"  # for the critic
+
 # Only beside a text that says it: elsewhere the AI took it for the company's own board.
-_THE_BOARD = (
+_THE_BOARD_NOTE = (
     "\n(“The Board” in this text is SEBI. Say SEBI in your sentence, but copy the quote unchanged.)"
 )
 
@@ -213,7 +225,7 @@ class Explanation(BaseModel):
 
 async def explain(connection: Connection, rule_id: str) -> Explanation | None:
     """None if there is no such rule. The official text is there even if the AI fails."""
-    rule = next((rule for rules in RULES.values() for rule in rules if rule.id == rule_id), None)
+    rule = rule_of(rule_id)
     if rule is None:
         return None
     provisions = PROVISIONS[rule_id]
@@ -230,7 +242,7 @@ async def explain(connection: Connection, rule_id: str) -> Explanation | None:
                     text=point.text,
                     quote=point.quote,
                     reference=source.reference,
-                    url=_url(rule, source),
+                    url=url_of(rule, source),
                     doubt=point.doubt,
                 )
             )
@@ -240,7 +252,7 @@ async def explain(connection: Connection, rule_id: str) -> Explanation | None:
         points=points,
         problem=problem,
         sources=[
-            SourceText(reference=source.reference, text=source.text, url=_url(rule, source))
+            SourceText(reference=source.reference, text=source.text, url=url_of(rule, source))
             for source in provisions
         ],
     )
@@ -249,10 +261,7 @@ async def explain(connection: Connection, rule_id: str) -> Explanation | None:
 async def _explain(
     connection: Connection, title: str, pages: list[Page]
 ) -> tuple[list[ask.Point], str | None]:
-    question = f"The rule: {title}\n\n" + "\n\n".join(
-        f"<text>\n{page.text}\n</text>" + (_THE_BOARD if "the Board" in page.text else "")
-        for page in pages
-    )
+    question = f"The rule: {title}\n\n{as_texts(pages)}"
     proven: list[ask.Point] = []
     problems: list[str] = []
     for _ in range(ATTEMPTS):
@@ -265,7 +274,7 @@ async def _explain(
         if proven and not problems:
             break
         question += "\n\nYour last points can't all be used. " + " ".join(problems_now)
-    proven = await ask.criticise(connection, proven, pages, "“The Board” is SEBI.\n\n")
+    proven = await ask.criticise(connection, proven, pages, THE_BOARD)
     if not proven:
         return [], "The AI's explanation couldn't be proven, so it isn't shown."
     return proven, "Part of the AI's explanation couldn't be proven, so it was left out." if (
@@ -273,5 +282,13 @@ async def _explain(
     ) else None
 
 
-def _url(rule: Rule, provision: Provision) -> str:
+def as_texts(pages: list[Page]) -> str:
+    """The provisions, each as a page, for a question to the AI."""
+    return "\n\n".join(
+        f"<text>\n{page.text}\n</text>" + (_THE_BOARD_NOTE if "the Board" in page.text else "")
+        for page in pages
+    )
+
+
+def url_of(rule: Rule, provision: Provision) -> str:
     return f"{provision.url or rule.url}#page={provision.page}"

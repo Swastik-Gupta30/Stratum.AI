@@ -28,6 +28,7 @@ ANALYSTS = {
     ("PUT", "/api/filings/{filing_id}/notes"),
     ("POST", "/api/filings/{filing_id}/terms/{name}/search"),
     ("POST", "/api/filings/{filing_id}/questions"),
+    ("POST", "/api/filings/{filing_id}/checks/{rule_id}/audit"),
 }
 APPROVERS = {
     ("POST", "/api/filings/{filing_id}/approve"),

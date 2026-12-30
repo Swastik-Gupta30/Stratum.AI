@@ -58,6 +58,10 @@ export function Flow({ filing }) {
         <Lines>
           <path d="M150 0V24M250 0V12H150" />
         </Lines>
+        {agent('auditor', 'col-span-3')}
+        <Lines>
+          <path d="M150 0V24" />
+        </Lines>
         <Node name="Person" look={look} text={text} className="col-span-3" />
         <Lines>
           <path d="M150 0V12M75 24V12H225V24" />

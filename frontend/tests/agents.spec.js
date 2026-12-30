@@ -118,7 +118,7 @@ test('the agents can be watched while they read a filing', async ({ page, browse
     timeout: 60_000,
   })
   await tab(page, 'Agents').click()
-  for (const name of ['PDF reader', 'Dates agent', 'Critic', 'Supervisor']) {
+  for (const name of ['PDF reader', 'Dates agent', 'Critic', 'Supervisor', 'Auditor']) {
     await expect(agent(page, name)).toContainText('Done')
   }
   await expect(agent(page, 'Person')).toContainText('Your team decides')
@@ -256,4 +256,73 @@ test("a rule is explained with SEBI's own words", async ({ page, browser }, info
   )
   await page.getByRole('button', { name: `: ${name}` }).click()
   await expect(explanation).toHaveCount(0)
+})
+
+/** The letter of a buyback that is open for longer than the rule says, and gives a reason. */
+const longer = (html) =>
+  html
+    .replace('<td>March 19, 2027</td><td>Friday</td>', '<td>March 24, 2027</td><td>Wednesday</td>')
+    .replace(
+      '</table>',
+      '</table><p>The Buyback Window stays open until March 24, 2027 because the depositories upgrade their systems.</p>',
+    )
+
+test('the auditor explains a failed check, and the result stays', async ({ page, browser }, info) => {
+  const { url } = await addFiling(page, browser, info, '-Long', 'letter', longer)
+  await signIn(page, 'viewer')
+  await page.goto(`${url}?view=checks`)
+  const name = 'Offer open for 5 working days'
+  const check = page.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) })
+  await expect(check.first()).toContainText(/Fail\. Open for \d working days\. It must be exactly 5\./)
+  const found = page.getByRole('region', { name: `Auditor: ${name}` })
+  const statement = found.getByRole('button', { name: /^The window stays open until March 24/ })
+  await expect(statement).toContainText('“The Buyback Window stays open until March 24, 2027')
+  await expect(found).toContainText("From SEBI's text")
+  await expect(found.getByRole('link', { name: /^Regulation 9\(vi\)/ })).toHaveAttribute(
+    'href',
+    /^https:\/\/www\.sebi\.gov\.in\/.*\.pdf#page=16$/,
+  )
+  await found.getByText('How the auditor got there').click()
+  await expect(found).toContainText('Asked the filing: “How long is the buyback open, and why?”')
+  await expect(found).toContainText('The critic agreed with 2 of 2.')
+  await expect(page.getByRole('button', { name: /^Ask the auditor/ })).toHaveCount(0)
+
+  await statement.click()
+  await expect(page.getByRole('img', { name: /^Marked: The Buyback Window stays/ })).toBeInViewport()
+  await backToDetails(page)
+  await expect(statement).toHaveAttribute('aria-pressed', 'true')
+
+  await tab(page, 'Agents').click()
+  await expect(agent(page, 'Auditor')).toContainText('Done')
+  await expect(page.getByRole('region', { name: 'First reading' })).toContainText(
+    `${name}: found 1 statement in the filing about this.`,
+  )
+})
+
+test('a person sends the auditor after a correction', async ({ page, browser }, info) => {
+  const { id, url } = await addFiling(page, browser, info)
+  await page.goto(`${url}?view=checks`)
+  await expect(page.getByText(/It must be exactly 5/)).toBeVisible()
+  const send = page.getByRole('button', { name: /^Ask the auditor ?: Offer open for 5/ })
+  await expect(send).toHaveCount(0) // it passes
+
+  await correct(page, id, 'close_date', '2027-03-24')
+  await page.reload()
+  await send.click()
+  const found = page.getByRole('region', { name: 'Auditor: Offer open for 5 working days' })
+  await expect(found).toContainText('It found nothing in the filing that explains this.', {
+    timeout: 60_000,
+  })
+  await expect(found).toContainText('The rule asks for a period of 5 working days.')
+  await expect(found).toContainText('1 statement was left out, because no quote proves it.')
+  await expect(found).not.toContainText('depositories')
+
+  await correct(page, id, 'close_date', '2027-03-25') // what it found was about another date
+  await page.reload()
+  await expect(send).toBeVisible()
+  await expect(found).toHaveCount(0)
+  await signIn(page, 'viewer')
+  await page.reload()
+  await expect(page.getByText(/It must be exactly 5/)).toBeVisible()
+  await expect(send).toHaveCount(0)
 })

@@ -18,7 +18,7 @@ CAACE helps an analyst check Indian corporate-action filings: buybacks, open off
 | 2 | Buyback maths, tax by date, SEBI rules, calculator page | Built |
 | 3 | PDF upload and extraction with verified sources | Built |
 | 4 | Review, correct, approve, history, logins | Built |
-| Agents | LangGraph workflow, agents that check and repair each other's work, memory of corrections, a live view of the agents, searching again with a hint, questions about a filing, and SEBI rules explained | Built |
+| Agents | LangGraph workflow, agents that check and repair each other's work, memory of corrections, a live view of the agents, searching again with a hint, questions about a filing, SEBI rules explained, and an auditor that looks for the reason when a check isn't a pass | Built |
 | 5 | Finished interface: home page with a sample letter, search and filters, open terms first, keyboard shortcuts, phone layout, and the report as PDF and JSON | Built |
 | 6 | Open offers, rights issues, mergers and demergers, and an Accuracy page with results on real filings | Built |
 | 7 | Public demo | Planned |
@@ -47,7 +47,7 @@ Each term has one of three states:
 
 The list of filings can be searched and filtered, and starts with those that need a person.
 
-A filing takes four AI calls if everything is found at once, and around ten if agents have to look again. The report takes one or two more. Replies are saved, so trying again after a failure repeats no finished call. Scanned PDFs aren't supported yet.
+A filing takes four AI calls if everything is found at once, and around ten if agents have to look again. Each check that the auditor explains takes three to six more, and most filings need none. The report takes one or two more. Replies are saved, so trying again after a failure repeats no finished call. Scanned PDFs aren't supported yet.
 
 ### How well it works
 
@@ -113,7 +113,7 @@ A filing that was read has six tabs next to its PDF:
 
 - **Terms:** all terms, starting with those a person has to check. **Edit** corrects one and shows at once what that changes. Every correction needs a reason.
 - **Outcome:** what the filing means for an investor you can change. Only values with proof in the PDF, or set by a person, enter the maths.
-- **Checks:** the SEBI rules, each with its result, reason and source.
+- **Checks:** the SEBI rules, each with its result, reason and source. If one isn't a pass, the auditor's explanation is there too.
 - **Ask:** questions about the filing, answered with quotes and pages. See below.
 - **Agents:** who does what, and what each agent did: its searches, the doubts, and the supervisor's instructions. While a filing is being read, the page shows this live.
 - **History:** who did what, when and why. The database refuses to change or delete these lines.
@@ -132,6 +132,7 @@ If two people work on the same filing, nobody can overwrite or approve something
 
 - **Ask:** an analyst can ask about a filing in their own words. An agent searches the filing, opens pages, and answers in short statements, each with its own quote and page. Code shows a statement only if its quote is in the PDF word for word and contains every number and date of the statement. Then the critic says whether the quote really means that, and a doubt is shown beside the statement. If nothing can be proven, the page says so.
 - **Explain this rule:** each SEBI check shows the exact words of the regulation, and an explanation in plain words that passes the same checks. The official text is there even if the AI fails.
+- **The auditor:** code decides every check, and most pass. If one fails, or its facts don't settle it, the auditor searches the filing for the reason, and may quote SEBI's text too. Its statements pass the same checks as an answer. It can't change a result, and it says so if the filing explains nothing. It runs before the review opens, for up to three checks. After a correction an analyst can send it again, because what it found was about the old values. Its statements aren't part of the report.
 
 **How the search works.** People ask “When will I get the money?”, and the filing says “Last date of payment of consideration”. So the search has four parts:
 
@@ -163,9 +164,10 @@ flowchart LR
 | Price, Dates and Entitlement agents | Their names fit buybacks; in an open offer, for example, the third is the Acquirer agent. Each finds its own terms, with quotes. When sent back, it searches in its own words and opens pages, at most four moves |
 | Critic | A second AI model. It looks for quotes that are real but say something else, such as the wrong date of a table. It can only raise a doubt, never mark anything Verified |
 | Supervisor | Sees every open problem together, and decides who looks again, for what and where |
+| Auditor | Looks for what explains a SEBI check that isn't a pass, in the filing and in SEBI's text. It works like the agent behind Ask, at most four moves a check |
 | Report writer | Words the summary, without numbers |
 
-Between them stands code that no agent can overrule. It checks every quote against the PDF, looks for places where the filing gives another value, checks that price times shares gives the total and that the dates are in a possible order, allows one second look, and never swaps a proven answer for a worse one. A broken SEBI rule isn't a reading problem, so agents are never asked to fix it.
+Between them stands code that no agent can overrule. It checks every quote against the PDF, looks for places where the filing gives another value, checks that price times shares gives the total and that the dates are in a possible order, allows one second look, and never swaps a proven answer for a worse one. A broken SEBI rule isn't a reading problem, so no agent is asked to fix it. The auditor only looks for the reason.
 
 **Memory of corrections:** when a filing is approved, every correction in it becomes a lesson: what went wrong, the person's reason, and how the filing worded it. Before a lesson is saved, numbers, months and company names are taken out, so it says where to look and never what to find. The agents get the lessons that fit best with their next question. The **Lessons** page lists them, and an approver can remove one.
 
@@ -182,8 +184,9 @@ flowchart LR
     check --> critic[Critic]
     critic -- problems, once --> supervisor[Supervisor]
     supervisor -. chosen agents look again .-> price & dates & entitlement
-    critic --> review{{Pause: a person reviews}}
-    supervisor -- nothing worth a second look --> review
+    critic --> auditor[Auditor explains checks that aren't a pass]
+    supervisor -- nothing worth a second look --> auditor
+    auditor --> review{{Pause: a person reviews}}
     review -. a person's hint .-> again[One agent searches again, the critic checks]
     again --> review
     review -- approved --> learn[Remember corrections]

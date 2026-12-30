@@ -91,8 +91,8 @@ export const useFilings = () =>
     refetchInterval: ({ state }) => state.data?.some(isWorking) && 2000,
   })
 
-const isAnswering = ({ questions }) =>
-  questions.some(({ points, error }) => points === null && error === null)
+const isAnswering = ({ questions, audits }) =>
+  [...questions, ...audits].some(({ points, error }) => points === null && error === null)
 
 /** The fields of `FilingDetails` in backend/caace/api.py. */
 export const useFiling = (id) =>
