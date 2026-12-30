@@ -410,7 +410,9 @@ async def test_an_approval_teaches_and_the_next_filing_learns(
     assert lessons["Share of capital and reserves"]["problem"].startswith("The AI couldn't prove")
     assert lessons["Letter of offer sent"]["problem"].endswith("the filing doesn't state one.")
     assert lessons["Letter of offer sent"]["wording"] is None
-    assert "512" not in json.dumps(lessons) and "9.72" not in json.dumps(lessons)
+    # Without the times: now and then one of them has these digits.
+    said = json.dumps([lesson | {"created_at": None} for lesson in lessons.values()])
+    assert "512" not in said and "9.72" not in said
 
     # The next filing: the same letter again, as if it were another one.
     db.execute("UPDATE filings SET sha256 = repeat('0', 64)")
