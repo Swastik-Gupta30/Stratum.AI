@@ -68,9 +68,13 @@ def test_a_filing_that_failed_has_nothing_right():
 
 
 def test_the_same_reading_without_the_agents():
-    page = reading().lines[4] + "\nThe price is ₹ 90"
+    page = "at a price of ₹ 80 per share\nThe price is ₹ 90"
     # The second look replaced a wrong price. Nothing is saved about other first answers.
-    repaired = reading(replaced={"offer_price": ("₹ 90", "price is ₹ 90")}, lines={4: page})
+    repaired = reading(
+        claims=reading().claims | {"offer_price": ("₹ 80", "price of ₹ 80 per share")},
+        replaced={"offer_price": ("₹ 90", "price is ₹ 90")},
+        lines={4: page},
+    )
     result = compare(given(), repaired)
     assert (result.counts["right"], result.without_agents) == (
         1,
@@ -114,22 +118,7 @@ def test_the_score_of_the_search():
 
 
 # Real mistakes, also shown on the Accuracy page: label, what CAACE says, the right value.
-KNOWN_MISTAKES = {
-    # The letter's definitions and its schedule give different dates.
-    "bb-zee": [("Payment date", "2026-12-11", "2026-12-14")],
-    # The letter's definitions and its table of prices give different prices.
-    "oo-hittco": [("Price agreed with the sellers", "15.3", "14.5")],
-    # One appointed date is for a merger, which CAACE took, and one for the demerger.
-    "de-veranda": [("Appointed date", "2026-08-31", "2026-09-01")],
-    # The company's former name was taken as a part of its name.
-    "ri-jtl": [
-        (
-            "Company",
-            "JTL DEFENCE LIMITED (Formerly known as RCI Industries & Technologies Limited’)",
-            "JTL Defence Limited",
-        )
-    ],
-}
+KNOWN_MISTAKES: dict[str, list[tuple[str, str, str]]] = {}
 
 
 @pytest.mark.parametrize("name", load_readings()[2])
@@ -148,6 +137,8 @@ async def test_the_page_gets_the_results(visitor):
         group = {name for name, given in answers.items() if given.held_back == held_back}
         assert total.filings == len(group & set(readings))
         assert set(total.not_read) == {answers[name].company for name in group - set(readings)}
+    fair = found.last_fair_test
+    assert sum(fair.counts.values()) == fair.terms
     compared = [result for result in found.results if result.without_agents is not None]
     assert found.agents and found.agents.filings == len(compared)
     for verdict in ("right", "unsure", "missed", "wrong"):

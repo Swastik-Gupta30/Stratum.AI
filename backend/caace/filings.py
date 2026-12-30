@@ -176,20 +176,23 @@ async def write_terms(connection: Connection, filing_id: str, terms: list[Term])
     async with connection.cursor() as rows:
         await rows.executemany(
             """INSERT INTO terms (filing_id, name, status, value, written, quote, page,
-                                  quote_boxes, value_boxes, note, proven, doubt)
+                                  quote_boxes, value_boxes, note, proven, doubt, conflict)
                VALUES (%(filing_id)s, %(name)s, %(status)s, %(value)s, %(written)s, %(quote)s,
-                       %(page)s, %(quote_boxes)s, %(value_boxes)s, %(note)s, %(proven)s, %(doubt)s)
+                       %(page)s, %(quote_boxes)s, %(value_boxes)s, %(note)s, %(proven)s, %(doubt)s,
+                       %(conflict)s)
                ON CONFLICT (filing_id, name) DO UPDATE SET
                    status = excluded.status, value = excluded.value, written = excluded.written,
                    quote = excluded.quote, page = excluded.page, note = excluded.note,
                    quote_boxes = excluded.quote_boxes, value_boxes = excluded.value_boxes,
-                   proven = excluded.proven, doubt = excluded.doubt""",
+                   proven = excluded.proven, doubt = excluded.doubt,
+                   conflict = excluded.conflict""",
             [
                 asdict(term)
                 | {
                     "filing_id": filing_id,
                     "quote_boxes": Jsonb(term.quote_boxes),
                     "value_boxes": Jsonb(term.value_boxes),
+                    "conflict": Jsonb(term.conflict) if term.conflict else None,
                 }
                 for term in terms
             ],

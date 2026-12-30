@@ -44,27 +44,38 @@ const groups = [
 ]
 
 function Results({ accuracy }) {
-  const { results, model, critic, agents, search } = accuracy
+  const { results, model, critic, agents, search, last_fair_test: last } = accuracy
   return (
     <>
       <div className="grid gap-6 md:grid-cols-2">
-        {groups.map(([key, title, note]) => (
-          <Total key={key} title={title} note={note} total={accuracy[key]} />
-        ))}
+        {groups.map(([key, title, note]) =>
+          key === 'held_back' && accuracy[key].filings === 0 ? (
+            <Total
+              key={key}
+              title="The last fair test"
+              note={`Filings that were new to CAACE on ${date(last.read_on)}. They have helped to improve it since then, so this result stays as it was.`}
+              total={{ ...last, not_read: [] }}
+            />
+          ) : (
+            <Total key={key} title={title} note={note} total={accuracy[key]} />
+          ),
+        )}
       </div>
       {agents && <Agents agents={agents} />}
       <Search search={search} />
       {groups.map(([key, title, , unread]) => {
         const listed = results.filter((result) => result.held_back === (key === 'held_back'))
         return (
-          listed.length > 0 && (
+          (listed.length > 0 || accuracy[key].not_read.length > 0) && (
             <section key={key} aria-label={title} className="mt-12">
               <h2 className="mb-3 text-xl font-bold">{title}</h2>
-              <ul className="divide-y divide-line rounded-lg border border-line">
-                {listed.map((result) => (
-                  <Filing key={result.url} result={result} />
-                ))}
-              </ul>
+              {listed.length > 0 && (
+                <ul className="divide-y divide-line rounded-lg border border-line">
+                  {listed.map((result) => (
+                    <Filing key={result.url} result={result} />
+                  ))}
+                </ul>
+              )}
               {accuracy[key].not_read.length > 0 && (
                 <p className="mt-3 text-sm text-muted">
                   Not read yet: {accuracy[key].not_read.join(', ')}. {unread}

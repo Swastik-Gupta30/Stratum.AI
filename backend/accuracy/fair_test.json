@@ -1,0 +1,12 @@
+{
+ "read_on": "2026-12-29",
+ "filings": 15,
+ "terms": 175,
+ "counts": {
+  "right": 161,
+  "unsure": 10,
+  "missed": 1,
+  "wrong": 3
+ },
+ "unsure_but_right": 6
+}

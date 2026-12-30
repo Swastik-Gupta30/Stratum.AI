@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { signIn } from './accounts.js'
 import { backToDetails } from './filing.js'
-import { letterPdf, printPdf } from './letter.js'
+import { filingPdf, letterPdf, printPdf } from './letter.js'
 
 test.setTimeout(120_000)
 const reading = { timeout: 90_000 } // the worker reads one filing at a time
@@ -102,6 +102,25 @@ test('a made-up quote needs a check and is never shown as verified', async ({ pa
   const missing = term(page, 'Price on the record date')
   await expect(missing).toContainText('Not found')
   await expect(missing).not.toContainText('₹')
+})
+
+test('a filing that contradicts itself needs a check, and both places can be seen', async ({ page, browser }, info) => {
+  const row = 'settlement of bids on the Stock Exchange</td><td>March '
+  const pdf = await filingPdf(browser, 'letter', unique('Looms', info), (html) => {
+    expect(html).toContain(`${row}30`)
+    return html.replace(`${row}30`, `${row}26`)
+  })
+  await upload(page, pdf)
+  const paid = term(page, 'Payment date')
+  await expect(paid).toContainText('Needs check', reading)
+  await expect(paid).toContainText('30 Mar 2027')
+  await expect(paid).toContainText(/The filing gives another value on page \d: “.*March 26, 2027”/)
+
+  await paid.getByRole('button', { name: 'another value of Payment date' }).click()
+  await expect(page.getByRole('img', { name: /^Marked: Last date of settlement.* March 26, 2027$/ })).toBeInViewport()
+  await backToDetails(page)
+  await openTerm(page, 'Payment date')
+  await expect(page.getByRole('img', { name: 'Marked: March 30, 2027' })).toBeInViewport()
 })
 
 test('an AI failure shows its reason, and trying again works', async ({ page, browser }, info) => {

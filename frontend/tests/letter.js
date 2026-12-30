@@ -9,11 +9,11 @@ export const kinds = {
   demerger: 'Banyan Paper Limited',
 }
 
-/** A made-up filing as a PDF. Every company name gives a different file. */
-export async function filingPdf(browser, kind, company = kinds[kind]) {
+/** A made-up filing as a PDF. Every company name gives a different file, and `change` can edit it. */
+export async function filingPdf(browser, kind, company = kinds[kind], change = (html) => html) {
   const file = new URL(`../../backend/tests/files/${kind}.html`, import.meta.url)
   const html = await readFile(file, 'utf8')
-  return printPdf(browser, html.replaceAll(kinds[kind], company))
+  return printPdf(browser, change(html.replaceAll(kinds[kind], company)))
 }
 
 export const letterPdf = (browser, company) => filingPdf(browser, 'letter', company)

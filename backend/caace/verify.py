@@ -9,13 +9,21 @@ import re
 import unicodedata
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from itertools import pairwise
-from typing import Literal
+from typing import Literal, TypedDict
 
 from caace.fields import Event, Field, Kind
 from caace.pdf import Box, Page
+
+
+class Conflict(TypedDict):
+    """Where the filing gives another value for a term."""
+
+    page: int
+    quote: str
+    quote_boxes: list[Box]
 
 
 @dataclass(frozen=True)
@@ -31,6 +39,7 @@ class Term:
     note: str | None = None
     proven: bool = False  # the quote proves the value, whatever else speaks against it
     doubt: str | None = None  # what the critic holds against it
+    conflict: Conflict | None = None
 
 
 def verify(asked: Field, value: str | None, quote: str | None, pages: list[Page]) -> Term:
@@ -57,8 +66,14 @@ def assess(
     """Every term as people will see it. `claims` has the AI's value and quote for each term, and
     `doubts` what the critic holds against some of them. A doubt can only lower a term.
     """
-    terms = [verify(asked, *claims[name], pages) for name, asked in event.fields.items()]
-    return settle(event, [replace(term, doubt=doubts.get(term.name)) for term in terms], {})
+    terms = [
+        replace(
+            with_conflict(asked, verify(asked, *claims[name], pages), pages),
+            doubt=doubts.get(name),
+        )
+        for name, asked in event.fields.items()
+    ]
+    return settle(event, terms, {})
 
 
 def settle(event: Event, terms: list[Term], set_by_people: dict[str, str | None]) -> list[Term]:
@@ -71,7 +86,7 @@ def settle(event: Event, terms: list[Term], set_by_people: dict[str, str | None]
     for term in terms:
         if term.proven and term.name not in set_by_people:
             doubted = f"The critic doubts this: {term.doubt}" if term.doubt else None
-            note = doubted or notes.get(term.name)
+            note = doubted or _contradicted(term.conflict) or notes.get(term.name)
             term = replace(term, status="NEEDS_CHECK" if note else "VERIFIED", note=note)
         settled.append(term)
     return settled
@@ -97,6 +112,105 @@ def disagreements(event: Event, values: dict[str, str]) -> dict[str, str]:
             text = f"{first.label} is after {_title(then)}, so one may be wrong."
             found |= {earlier: text, later: text}
     return found
+
+
+# Only words like these may stand between what a value is called and the value.
+_LINK = re.compile(
+    r"""(?:["”’')*#\s|:,(–-]|₹|`
+    |\bas\s+per\s+the\s+[a-z\s]{3,50}?(?=\s+is\b)
+    |\b(?:is|as|on|of|at|being|namely|fixed|the\s+date|up\s*to|shall\s+be|will\s+be|inr)\b
+    |\b(?:i\.?\s?e|viz|rs)\b\.?
+    |\bfor\s+(?:the|this)\s+(?:buy-?\s?back|open\s+offer|offer|issue|scheme)\b
+    |\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b)*""",
+    re.IGNORECASE | re.VERBOSE,
+)
+# "September 1, 2026, shall be the Second Appointed Date"
+_LINK_BACK = re.compile(
+    r"\W*(?:(?:is|being|as|shall\s+be|will\s+be)\s+(?:also\s+)?the\s+(?:\w+\s+)?"
+    r"|\(\W*(?:the\s+)?)",
+    re.IGNORECASE,
+)
+# A cell that starts with what the value is called, and the value in the next one.
+_CELL_START = re.compile(r"(?:^|[|\n])[^|\n]{0,15}$")
+_CELL_END = re.compile(r"[^|.\d\n]{0,160}\|")
+# "Prior to the Record Date, i.e. …" gives another date, and "… multiplied by the Offer Price,
+# i.e. …" another amount.
+_ONLY_NAMED = re.compile(
+    r"\b(?:prior\s+to|before|preceding|from|after|until|till|than|post|including|multiplied\s+by"
+    r"|participate\s+in|determination\s+of)\s+(?:the\s+)?$|%\s+of\s+the\s+$",
+    re.IGNORECASE,
+)
+_RANGE = re.compile(r"\s*(?:\([^)]*\)\s*)?(?:to|till|until|and|-|–)\s", re.IGNORECASE)
+_PARTLY_PAID = re.compile(r"(?:(?!fully)[^|]){0,120}\bpartly", re.IGNORECASE)
+_SAME_EVENT = timedelta(days=183)
+
+
+def contradictions(asked: Field, term: Term, pages: list[Page]) -> Iterator[tuple[Page, int, int]]:
+    """Every place where the filing gives another value for a proven term."""
+    if not term.proven or not term.value or not asked.stated:
+        return
+    for page in pages:
+        for called in asked.stated.finditer(page.text):
+            found = _stated_at(asked, page.text, called)
+            if not found or found.value == term.value:
+                continue
+            if asked.kind == "date":
+                apart = date.fromisoformat(found.value) - date.fromisoformat(term.value)
+                if abs(apart) > _SAME_EVENT:  # such as the record date of an earlier dividend
+                    continue
+            yield page, min(called.start(), found.start), max(called.end(), found.end)
+
+
+def with_conflict(asked: Field, term: Term, pages: list[Page]) -> Term:
+    """The term, with the first place where the filing gives another value for it.
+
+    A quote only shows that its value is in the filing. Code can't tell which of two values is the
+    right one, so a person has to.
+    """
+    for page, start, end in contradictions(asked, term, pages):
+        quote = " ".join(page.text[start:end].split())
+        boxes = _boxes(page, start, end)
+        return replace(term, conflict=Conflict(page=page.number, quote=quote, quote_boxes=boxes))
+    return term
+
+
+def _contradicted(conflict: Conflict | None) -> str | None:
+    if not conflict:
+        return None
+    return f"The filing gives another value on page {conflict['page']}: “{conflict['quote']}”."
+
+
+def _stated_at(asked: Field, text: str, called: re.Match[str]) -> "Value | None":
+    """The value that `text` gives right next to what it is called."""
+    before, after = text[max(0, called.start() - 80) : called.start()], text[called.end() :][:300]
+    if _ONLY_NAMED.search(before):
+        return None
+    if asked.kind == "date":
+        for found in read_values("date", before):
+            if _LINK_BACK.fullmatch(before, found.end):
+                shift = called.start() - len(before)
+                return Value(shift + found.start, shift + found.end, found.value)
+    starts_cell = _CELL_START.search(before)
+    cell = _CELL_END.match(after) if starts_cell else None
+    values = list(read_values(asked.kind, after, in_cell=asked.in_cell))
+    for start in (0, cell.end() if cell else 0):
+        link = _LINK.match(after, start)
+        reached = link.end() if link else start
+        # The sign of an amount is part of the value, and also a word that may stand before it.
+        first = next((value for value in values if value.end > reached), None)
+        if first and start <= first.start <= reached:
+            break
+    else:
+        return None
+    if "|" in after[: first.start] and not starts_cell:  # the row is about something else
+        return None
+    if asked.kind == "date" and _RANGE.match(after, first.end):
+        return None
+    if asked.kind == "money" and _PARTLY_PAID.match(after, first.end):
+        return None
+    if asked.revised:
+        first = _last_date(first, values, after)
+    return Value(called.end() + first.start, called.end() + first.end, first.value)
 
 
 def surroundings(term: Term, pages: list[Page], around: int = 250) -> str:
@@ -131,9 +245,13 @@ def _check(asked: Field, claimed: str, page: Page, start: int, end: int) -> Term
 
     if asked.kind == "name":
         for at, until in _spans(claimed, quote):
-            if asked.cue.match(quote, until) or (asked.before and asked.before.search(quote[:at])):
-                until = at + len(quote[at:until].rstrip(",;:"))  # the sentence goes on after it
-                return result(Value(at, until, " ".join(quote[at:until].split())), None)
+            name = _name(quote, at, until)
+            if (
+                asked.cue.match(quote, until)
+                or asked.cue.match(quote, name.end)
+                or (asked.before and asked.before.search(quote[:at]))
+            ):
+                return result(name, None)
         return result(None, f"The quote doesn't show that this is the {_title(asked)}.")
 
     in_quote = list(read_values(asked.kind, quote, in_cell=asked.in_cell))
@@ -153,6 +271,20 @@ def _check(asked: Field, claimed: str, page: Page, start: int, end: int) -> Term
         if after in matching:
             return result(after, None)
     return result(matching[0], "The quote has several values, and it isn't clear this is the one.")
+
+
+# What can follow a name without being part of it: (formerly known as …), (“the Company”)
+_AFTER_NAME = re.compile(r"""[\s,]*\(?\s*formerly\b|\s*\(\s*(?:the\s+)?["“‘']""", re.IGNORECASE)
+
+
+def _name(quote: str, start: int, end: int) -> "Value":
+    """The name in quote[start:end], without what stands around it."""
+    if extra := _AFTER_NAME.search(quote, start + 1, end):
+        end = extra.start()
+    while start < end and quote[start] in "\"“”‘’'":
+        start += 1
+    end = start + len(quote[start:end].rstrip(",;:\"“”‘’'"))  # the sentence may go on after it
+    return Value(start, end, " ".join(quote[start:end].split()))
 
 
 def _title(asked: Field) -> str:

@@ -30,7 +30,7 @@ class Answers(BaseModel):
 
     company: str
     event_type: str
-    held_back: bool  # never used while the search, the prompts or the checks were changed
+    held_back: bool  # never used to change the search, the prompts or the checks
     url: str
     sha256: str
     # None: the filing doesn't say it. A list: the filing gives it in more than one way.
@@ -134,9 +134,22 @@ class Total(BaseModel):
     not_read: list[str]  # companies whose filings have answers, but weren't read by the AI yet
 
 
+class FairTest(BaseModel):
+    """See accuracy/fair_test.json: what the code of that day made of filings that were new to it.
+    Kept as it was, because the filings have been used to improve the code since then.
+    """
+
+    read_on: date
+    filings: int
+    terms: int
+    counts: dict[Verdict, int]
+    unsure_but_right: int
+
+
 class Accuracy(BaseModel):
     model: str
     critic: str
+    last_fair_test: FairTest
     held_back: Total
     tuned: Total
     agents: Agents | None
@@ -298,6 +311,9 @@ def measured(file: str = "readings.json") -> Accuracy:
     return Accuracy(
         model=model,
         critic=critic,
+        last_fair_test=FairTest.model_validate_json(
+            (FILES / "fair_test.json").read_text(encoding="utf-8")
+        ),
         held_back=_total(True, results, not_read),
         tuned=_total(False, results, not_read),
         agents=_agents(results),

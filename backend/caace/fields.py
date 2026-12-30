@@ -30,6 +30,9 @@ class Field:
     in_cell: bool = False
     # A ratio of any size, such as 3 for every 2. In a buyback it can't be more than one.
     swap: bool = False
+    # What a filing calls this value wherever it states it. The same words with another value right
+    # after them, on any page, are a contradiction.
+    stated: re.Pattern[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -42,7 +45,13 @@ class Group:
 
 
 def _cue(pattern: str) -> re.Pattern[str]:
-    return re.compile(pattern.replace(" ", r"\s+"), re.IGNORECASE | re.DOTALL)
+    """Any white space fits a space, and "up ?to" also fits "upto"."""
+    spaces = pattern.replace(" ?", r"\s*").replace(" ", r"\s+")
+    return re.compile(spaces, re.IGNORECASE | re.DOTALL)
+
+
+# A company may have a short name before its role: A Limited (“A”) (“Demerged Company”).
+_SHORT_NAME = r"(\s*\([^|()]{0,60}\)){0,2}"
 
 
 @dataclass(frozen=True)
@@ -94,6 +103,7 @@ _BUYBACK = (
                 "at a price per equity share payable in cash",
                 "price & (payable <2> cash) & tender & offer",
                 _cue(r"price"),
+                stated=_cue(r"\b(buy-?\s?back|offer) price"),
             ),
             Field(
                 "max_shares",
@@ -106,6 +116,7 @@ _BUYBACK = (
                 "offer & (buyback | (buy <-> back)) & (fully <-> paid) & (face <-> value) & "
                 "representing",
                 _cue(r"(up ?to|not exceeding|maximum)(?=.*shares)"),
+                stated=_cue(r"\bbuy-?\s?back (of )?up ?to"),
             ),
             Field(
                 "offer_size",
@@ -117,6 +128,9 @@ _BUYBACK = (
                 "up to rupees crore",
                 "(aggregate <-> (consideration | maximum)) & (payable <2> cash) & price",
                 _cue(r"aggregate|consideration|maximum amount|(buy-?\s?back|offer) size"),
+                stated=_cue(
+                    r"\baggregate (maximum )?(amount|consideration)|\bbuy-?\s?back (offer )?size"
+                ),
             ),
             Field(
                 "size_percent",
@@ -146,6 +160,7 @@ _BUYBACK = (
                 "and the names of Eligible Shareholders",
                 "record & date & determining & names & (schedule | activity)",
                 _cue(r"record date"),
+                stated=_cue(r"\brecord date"),
             ),
             Field(
                 "letter_date",
@@ -165,6 +180,10 @@ _BUYBACK = (
                 "Schedule of activities: Buyback Window Opening Date",
                 "(opening <-> date) & (closing <-> date)",
                 _cue(r"opening|opens"),
+                stated=_cue(
+                    r"\bbuy-?\s?back (offer )?(window )?(opening date|opens on)"
+                    r"|\bdate of opening of (the )?(buy-?\s?back|offer)"
+                ),
             ),
             Field(
                 "close_date",
@@ -174,6 +193,10 @@ _BUYBACK = (
                 "Schedule of activities: Buyback Window Closing Date",
                 "(opening <-> date) & (closing <-> date)",
                 _cue(r"closing|closes"),
+                stated=_cue(
+                    r"\bbuy-?\s?back (offer )?(window )?(closing date|closes on)"
+                    r"|\bdate of closing of (the )?(buy-?\s?back|offer)"
+                ),
             ),
             Field(
                 "payment_date",
@@ -185,6 +208,9 @@ _BUYBACK = (
                 "Shareholders, last date of settlement of bids",
                 "settlement & bids & last & date & extinguishment",
                 _cue(r"payment|settlement"),
+                stated=_cue(
+                    r"\bsettlement date|\blast date (of|for) [^|.]{0,60}(settlement|payment)"
+                ),
             ),
         ),
     ),
@@ -274,6 +300,7 @@ _OPEN_OFFER = (
                 "Open offer at an offer price per equity share payable in cash",
                 "offer & price & per & share & (payable <2> cash)",
                 _cue(r"price"),
+                stated=_cue(r"\boffer price"),
             ),
             Field(
                 "max_shares",
@@ -285,6 +312,7 @@ _OPEN_OFFER = (
                 "a percentage of the voting share capital",
                 "acquire & (up <-> to | upto) & shares & representing & capital",
                 _cue(r"(up ?to|not exceeding|maximum|acquisition of)(?=.*shares)"),
+                stated=_cue(r"\bacqui(re|sition of) up ?to"),
             ),
             Field(
                 "size_percent",
@@ -309,6 +337,7 @@ _OPEN_OFFER = (
                 "the open offer, maximum consideration",
                 "(maximum | total) & consideration & assuming & full & acceptance",
                 _cue(r"aggregat\w*|consideration|maximum|fund\w*"),
+                stated=_cue(r"\bmaximum consideration"),
             ),
         ),
     ),
@@ -327,6 +356,7 @@ _OPEN_OFFER = (
                 "identified & date & (schedule | activity | tentative)",
                 _cue(r"identified date"),
                 revised=True,
+                stated=_cue(r"\bidentified date"),
             ),
             Field(
                 "letter_date",
@@ -352,6 +382,10 @@ _OPEN_OFFER = (
                 "(commencement | opening) & tendering & period & (closing | closure | expiry)",
                 _cue(r"commencement|opening|opens"),
                 revised=True,
+                stated=_cue(
+                    r"\b(commencement|opening) of (the )?tendering period"
+                    r"|\boffer (opening date|opens on)"
+                ),
             ),
             Field(
                 "close_date",
@@ -364,6 +398,10 @@ _OPEN_OFFER = (
                 "(commencement | opening) & tendering & period & (closing | closure | expiry)",
                 _cue(r"closing|closure|closes|expiry"),
                 revised=True,
+                stated=_cue(
+                    r"\b(closure|closing|expiry) of (the )?tendering period"
+                    r"|\boffer (closing date|closes on)"
+                ),
             ),
             Field(
                 "payment_date",
@@ -376,6 +414,7 @@ _OPEN_OFFER = (
                 "payment & consideration & (acceptance | rejection | completion) & date & last",
                 _cue(r"payment"),
                 revised=True,
+                stated=_cue(r"\blast date (of|for) [^|.]{0,60}payment of consideration"),
             ),
         ),
     ),
@@ -410,6 +449,7 @@ _OPEN_OFFER = (
                 "highest & negotiated & price & agreement & obligation",
                 _cue(r"negotiated price"),
                 in_cell=True,
+                stated=_cue(r"\bnegotiated price"),
             ),
             Field(
                 "average_price",
@@ -447,6 +487,9 @@ _RIGHTS_ISSUE = (
                 _cue(
                     r"""[^|"“'‘]{0,80}?["“'‘]\s*(the\s+|our\s+)?(company|issuer)"""
                     r"""|\W{0,4}(a|is a)\s+(public|company)"""
+                    # A definition with every name in quotes: “A Limited”, “A”, “the Company”
+                    r"""|(\W{0,4}["“‘'][^|"”’'“‘]{1,40}["”’']){0,5}"""
+                    r"""\W{0,4}["“‘'](the |our )?company"""
                 ),
                 before=_cue(
                     r"(shareholders of|our company|the issuer|the company)"
@@ -463,6 +506,7 @@ _RIGHTS_ISSUE = (
                 "including a premium",
                 "issue & price & per & rights & equity & share & premium",
                 _cue(r"price"),
+                stated=_cue(r"\bissue price"),
             ),
             Field(
                 "max_shares",
@@ -474,6 +518,7 @@ _RIGHTS_ISSUE = (
                 "basis to the eligible equity shareholders",
                 "issue & (up <-> to | upto) & equity & shares & rights & basis",
                 _cue(r"(up ?to|not exceeding|maximum|issue of)(?=.*shares)"),
+                stated=_cue(r"\bissue of up ?to"),
             ),
             Field(
                 "offer_size",
@@ -485,6 +530,7 @@ _RIGHTS_ISSUE = (
                 "crores on a rights basis",
                 "issue & aggregating & (up <-> to | upto) & rights & basis",
                 _cue(r"aggregat\w*|issue size|consideration"),
+                stated=_cue(r"\bequity shares (for an amount )?aggregating( up ?to)?|\bissue size"),
             ),
         ),
     ),
@@ -500,6 +546,7 @@ _RIGHTS_ISSUE = (
                 "Eligible equity shareholders on the record date",
                 "record & date & eligible & shareholders & ratio",
                 _cue(r"record date"),
+                stated=_cue(r"\brecord date"),
             ),
             Field(
                 "open_date",
@@ -509,6 +556,7 @@ _RIGHTS_ISSUE = (
                 "Issue schedule: Issue Opening Date",
                 "issue & opening & date & closing",
                 _cue(r"opening|opens"),
+                stated=_cue(r"\bissue (opening date|opens on)"),
             ),
             Field(
                 "renounce_date",
@@ -519,6 +567,7 @@ _RIGHTS_ISSUE = (
                 "Issue schedule: Last date for on market renunciation of rights entitlements",
                 "market & renunciation & date & last",
                 _cue(r"renunciation"),
+                stated=_cue(r"\b(last date|closing date) (of|for) on.market renunciation"),
             ),
             Field(
                 "close_date",
@@ -528,6 +577,7 @@ _RIGHTS_ISSUE = (
                 "Issue schedule: Issue Closing Date",
                 "issue & opening & date & closing",
                 _cue(r"closing|closes"),
+                stated=_cue(r"\bissue (closing date|closes on)"),
             ),
             Field(
                 "allotment_date",
@@ -538,6 +588,7 @@ _RIGHTS_ISSUE = (
                 "Issue schedule: Date of allotment",
                 "date & allotment & credit & listing & (schedule | programme | closing)",
                 _cue(r"(?<!basis\sof\s)allotment"),
+                stated=_cue(r"\bdate of allotment"),
             ),
         ),
     ),
@@ -575,6 +626,7 @@ def _scheme_dates() -> Group:
                 "The Appointed Date of the scheme means",
                 "appointed & date & scheme",
                 _cue(r"appointed date"),
+                stated=_cue(r"\bappointed date"),
             ),
             Field(
                 "effective_date",
@@ -585,6 +637,7 @@ def _scheme_dates() -> Group:
                 "The scheme has become effective from, Effective Date",
                 "effective & date & scheme",
                 _cue(r"effective"),
+                stated=_cue(r"\beffective date"),
             ),
             Field(
                 "record_date",
@@ -595,6 +648,7 @@ def _scheme_dates() -> Group:
                 "equity shares under the scheme",
                 "record & date & shareholders",
                 _cue(r"record date"),
+                stated=_cue(r"\brecord date"),
             ),
         ),
     )
@@ -616,7 +670,8 @@ _MERGER = (
                 "the Transferee Company",
                 "(transferor | amalgamating) & company & (amalgamation | merger | absorption)",
                 _cue(
-                    r"""\W{0,3}[(“"‘'][^|)]{0,60}?(transferor|amalgamating|merging|merged) compan"""
+                    _SHORT_NAME + r"""\W{0,3}[(“"‘'][^|)]{0,60}?"""
+                    r"(transferor|amalgamating|merging|merged) compan"
                 ),
             ),
             Field(
@@ -630,7 +685,7 @@ _MERGER = (
                 "issues equity shares",
                 "(transferee | amalgamated) & company & (amalgamation | merger | absorption)",
                 _cue(
-                    r"""\W{0,3}[(“"‘'][^|)]{0,60}?"""
+                    _SHORT_NAME + r"""\W{0,3}[(“"‘'][^|)]{0,60}?"""
                     r"(transferee|amalgamated|resulting|merged) compan"
                 ),
             ),
@@ -671,7 +726,7 @@ _DEMERGER = (
                 "in brackets, or comes right after words such as “shareholders of”.",
                 "Scheme of arrangement for the demerger of an undertaking of the Demerged Company",
                 "(demerged | demerger) & company & scheme",
-                _cue(r"""\W{0,3}[(“"‘'][^|)]{0,60}?(demerged|transferor) compan"""),
+                _cue(_SHORT_NAME + r"""\W{0,3}[(“"‘'][^|)]{0,60}?(demerged|transferor) compan"""),
                 before=_cue(r"(shareholders of|held in|undertaking of|demerger of)( the)?\s*$"),
             ),
             Field(
@@ -684,7 +739,7 @@ _DEMERGER = (
                 "Demerger of the undertaking into the Resulting Company, which issues equity "
                 "shares to the shareholders of the demerged company",
                 "(resulting | demerger | demerged) & company & scheme & (into | shares)",
-                _cue(r"""\W{0,3}[(“"‘'][^|)]{0,60}?(resulting|transferee) compan"""),
+                _cue(_SHORT_NAME + r"""\W{0,3}[(“"‘'][^|)]{0,60}?(resulting|transferee) compan"""),
                 before=_cue(r"(shares? of|\binto)( the)?\s*$"),
             ),
         ),

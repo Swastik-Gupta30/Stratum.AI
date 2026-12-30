@@ -1,11 +1,12 @@
 """The critic, the supervisor, the specialists' second look, and learning from corrections."""
 
 import json
+from dataclasses import replace
 
 import httpx
 import pytest
 
-from caace import memory, search, workflow
+from caace import filings, memory, search, workflow
 from caace.agents import MAX_MOVES
 from caace.db import connect
 from caace.fields import BUYBACK, EVENTS
@@ -195,6 +196,30 @@ async def test_no_supervisor_when_nothing_is_wrong(api, db, groq):
     found = await read(api)
     assert {term["status"] for term in terms_of(found).values()} == {"VERIFIED"}
     assert "Orders" not in groq.asked and "Move" not in groq.asked
+
+
+async def test_only_a_person_can_settle_a_contradiction(api, db, groq, monkeypatch):
+    """No agent looks again, because both values are in the filing."""
+    load_pages = filings.load_pages
+
+    async def contradicting(*asked):
+        row = "settlement of bids on the Stock Exchange | March "
+        pages = await load_pages(*asked)
+        return [replace(page, text=page.text.replace(f"{row}30", f"{row}26")) for page in pages]
+
+    monkeypatch.setattr(filings, "load_pages", contradicting)
+    groq.orders = {"payment_date": AGAIN}
+    found = await read(api)
+    term = terms_of(found)["payment_date"]
+    assert (term["status"], term["value"]) == ("NEEDS_CHECK", "2027-03-30")
+    assert "gives another value on page" in term["note"]
+    assert "March 26, 2027" in term["conflict"]["quote"] and term["conflict"]["quote_boxes"]
+    assert "The filing gives more than one value: Payment date." in steps(found, "check")[0]
+    assert "name=payment_date" not in groq.asked["Orders"][0] and "Move" not in groq.asked
+
+    changed = (await correct(api, found, "payment_date", "March 26, 2027")).json()
+    term = terms_of(changed)["payment_date"]
+    assert (term["status"], term["note"], term["conflict"]) == ("CORRECTED", None, None)
 
 
 async def test_the_supervisor_sends_only_the_right_specialist(api, db, groq):

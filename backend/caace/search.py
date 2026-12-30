@@ -29,7 +29,8 @@ async def embed(texts: list[str]) -> list[str]:
 
 
 # Each search ranks the passages its own way, and scores can't be compared between them. So a
-# passage gets 1 / (60 + its place) from each search ("reciprocal rank fusion").
+# passage gets 1 / (60 + its place) from each search ("reciprocal rank fusion"). `cover` says how
+# many passages of the first page, the best ones, come before all others.
 _SEARCH = """
     WITH by_word AS (
         SELECT id, row_number() OVER (ORDER BY ts_rank_cd(words, query, 1) DESC, id) AS place
@@ -38,19 +39,31 @@ _SEARCH = """
     ), by_meaning AS (
         SELECT id, row_number() OVER (ORDER BY meaning <=> %(vector)s::vector, id) AS place
         FROM passages WHERE filing_id = %(filing)s
+    ), scored AS (
+        SELECT id, page, text,
+            1.0 / (60 + by_meaning.place) + coalesce(1.0 / (60 + by_word.place), 0) AS score
+        FROM passages JOIN by_meaning USING (id) LEFT JOIN by_word USING (id)
     )
-    SELECT id, page, text
-    FROM passages JOIN by_meaning USING (id) LEFT JOIN by_word USING (id)
-    ORDER BY 1.0 / (60 + by_meaning.place) + coalesce(1.0 / (60 + by_word.place), 0) DESC, id
+    SELECT id, page, text FROM scored
+    ORDER BY page = 1 AND row_number() OVER (PARTITION BY page ORDER BY score DESC, id) <= %(cover)s
+        DESC, score DESC, id
     LIMIT 10
 """
 
+# Every filing names its companies on the first page, often in capitals and far from words such as
+# "Definitions".
+COVER_FOR_NAMES = 2
+
 
 async def _search(
-    connection: AsyncConnection[DictRow], filing_id: str, vector: str, keywords: str
+    connection: AsyncConnection[DictRow],
+    filing_id: str,
+    vector: str,
+    keywords: str,
+    cover: int = 0,
 ) -> list[DictRow]:
     cursor = await connection.execute(
-        _SEARCH, {"filing": filing_id, "keywords": keywords, "vector": vector}
+        _SEARCH, {"filing": filing_id, "keywords": keywords, "vector": vector, "cover": cover}
     )
     return await cursor.fetchall()
 
@@ -75,7 +88,13 @@ async def find_passages(
     """The best passages for every field of the group, in page order, within the size limit."""
     vectors = await embed([field.wording for field in group.fields])
     results = [
-        await _search(connection, filing_id, vector, field.keywords)
+        await _search(
+            connection,
+            filing_id,
+            vector,
+            field.keywords,
+            cover=COVER_FOR_NAMES if field.kind == "name" else 0,
+        )
         for field, vector in zip(group.fields, vectors, strict=True)
     ]
 

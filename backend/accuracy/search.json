@@ -23,14 +23,14 @@
   "shardul-2026": {
    "keywords and meaning": [],
    "only keywords": [],
-   "only meaning": [
-    "company_name"
-   ]
+   "only meaning": []
   },
   "sis-2025": {
    "keywords and meaning": [],
    "only keywords": [],
-   "only meaning": []
+   "only meaning": [
+    "max_shares"
+   ]
   },
   "oo-tbz": {
    "keywords and meaning": [
@@ -43,6 +43,7 @@
     "payment_date"
    ],
    "only meaning": [
+    "company_name",
     "offer_price",
     "offer_size"
    ]
@@ -52,7 +53,6 @@
    "only keywords": [],
    "only meaning": [
     "company_name",
-    "max_shares",
     "size_percent"
    ]
   },
@@ -62,7 +62,6 @@
     "negotiated_price"
    ],
    "only meaning": [
-    "company_name",
     "offer_size"
    ]
   },
@@ -102,9 +101,7 @@
   "bb-alldigi": {
    "keywords and meaning": [],
    "only keywords": [],
-   "only meaning": [
-    "company_name"
-   ]
+   "only meaning": []
   },
   "bb-zee": {
    "keywords and meaning": [],
@@ -134,7 +131,6 @@
    "keywords and meaning": [],
    "only keywords": [],
    "only meaning": [
-    "company_name",
     "letter_date",
     "small_ratio"
    ]
@@ -142,28 +138,21 @@
   "bb-fdc": {
    "keywords and meaning": [],
    "only keywords": [],
-   "only meaning": [
-    "company_name"
-   ]
+   "only meaning": []
   },
   "bb-genus": {
    "keywords and meaning": [],
    "only keywords": [],
    "only meaning": [
-    "company_name",
     "letter_date",
     "small_ratio"
    ]
   },
   "oo-hittco": {
-   "keywords and meaning": [
-    "acquirer"
-   ],
+   "keywords and meaning": [],
    "only keywords": [],
    "only meaning": [
-    "company_name",
-    "offer_size",
-    "acquirer"
+    "offer_size"
    ]
   },
   "oo-krishnajute": {
@@ -172,21 +161,14 @@
     "negotiated_price"
    ],
    "only meaning": [
-    "company_name",
     "offer_size",
     "acquirer"
    ]
   },
   "oo-technojet": {
-   "keywords and meaning": [
-    "company_name",
-    "acquirer"
-   ],
+   "keywords and meaning": [],
    "only keywords": [],
-   "only meaning": [
-    "company_name",
-    "acquirer"
-   ]
+   "only meaning": []
   },
   "ri-omega": {
    "keywords and meaning": [],
@@ -212,18 +194,12 @@
   },
   "de-veranda": {
    "keywords and meaning": [
-    "company_name",
-    "acquirer",
     "share_ratio"
    ],
    "only keywords": [
-    "company_name",
-    "acquirer",
     "share_ratio"
    ],
    "only meaning": [
-    "company_name",
-    "acquirer",
     "share_ratio"
    ]
   }

@@ -49,16 +49,16 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `backend/caace/filings.py`: stores an upload, its pages and passages, and the terms that were read.
 - `backend/caace/fields.py`: the types of filing and their terms, and how a type is recognised. Search, AI, quote check, API and site all use it. A new type is a new `Event` here, plus its calculation in `review.py`, its texts in `report.py` and `export.py`, and `eventTypes.js` in the frontend.
 - `backend/caace/pdf.py`: upload checks, text with word positions, page images, passages.
-- `backend/caace/search.py`: picks passages by keyword and by meaning.
+- `backend/caace/search.py`: picks passages by keyword and by meaning. Names always bring the best passages of the cover page.
 - `backend/caace/extract.py`: the prompt of the first reading. One AI call per group of fields.
-- `backend/caace/verify.py`: the quote check, and whether the values fit together. Only this module may decide that a term is Verified, or that a statement is proven (`prove`: the quote is there and has every number of the statement).
+- `backend/caace/verify.py`: the quote check, and whether the values fit together. Only this module may decide that a term is Verified, or that a statement is proven (`prove`: the quote is there and has every number of the statement). `with_conflict` looks for another value of the same term anywhere in the filing, by `Field.stated`; only a person can settle that, so no agent looks again. After a change here or to `stated`, run `measure.py --check-again` (needs the PDFs, no AI).
 - `backend/caace/review.py`: corrections, notes, approve, reject and history. A corrected value lives only in `history`; `terms` keeps what was read from the PDF.
 - `backend/caace/report.py`: the report's summary and its number check, with one more try for the AI. The rest of a report is fixed at approval.
 - `backend/caace/export.py`: an approved report as PDF and JSON. It only repeats `reports.content`. Its number and date formats must match `value.js` and `format.js` in the frontend.
 - `backend/caace/auth.py`: passwords, sessions and roles. Every route needs `Viewer`, `Analyst` or `Approver`; `tests/test_auth.py` lists the public ones.
 - `backend/caace/users.py`: the command that manages accounts.
 - `backend/caace/buyback.py`, `openoffer.py`, `rights.py`, `swap.py` (mergers and demergers): one calculation per type of filing. Their input and result models are the API contract. `inputs.py` has the number formats they share.
-- `backend/caace/accuracy.py`: the Accuracy page. Works the results out from `backend/accuracy/readings.json` with the current quote check. In `filings.json`, `held_back` filings are never used while changing prompts, search or checks; after a look at their results they no longer count as new, so fresh ones are needed for the next measurement. Those without a reading are set aside for that: don't read, search or open them before.
+- `backend/caace/accuracy.py`: the Accuracy page. Works the results out from `backend/accuracy/readings.json` with the current quote check. `fair_test.json` keeps the last result on filings that were new then; replace it only with the next fair test. In `filings.json`, `held_back` filings are never used while changing prompts, search or checks; after a look at their results they no longer count as new, so fresh ones are needed for the next measurement. Those without a reading are set aside for that: don't read, search or open them before.
 - `backend/accuracy/outcomes.json`: checks and calculations for every real filing, compared by `tests/test_real_outcomes.py`, which says how to update it.
 - `backend/caace/tax.py`: tax rules by date. A change in the law is a new entry, never an edit to an old one.
 - `backend/caace/rules.py`: SEBI checks: pass, fail or not checked, always with a reason.

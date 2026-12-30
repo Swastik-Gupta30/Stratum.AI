@@ -5,7 +5,6 @@ const titles = { held_back: 'New to CAACE', tuned: 'Used while building' }
 
 test('the accuracy page matches the latest measurement', async ({ page }) => {
   const accuracy = await (await page.request.get('/api/accuracy')).json()
-  expect(accuracy.held_back.filings).toBeGreaterThan(0)
   await page.goto('/')
   const menu = page.getByRole('button', { name: 'Menu' })
   if (await menu.isVisible()) await menu.click()
@@ -13,8 +12,11 @@ test('the accuracy page matches the latest measurement', async ({ page }) => {
   await expect(page).toHaveURL(/\/accuracy$/)
 
   for (const [key, title] of Object.entries(titles)) {
-    const { filings, terms, counts } = accuracy[key]
-    const together = page.getByRole('region', { name: `${title}, together` })
+    // Without a result for new filings, the last one is shown, under its own title.
+    const last = key === 'held_back' && accuracy[key].filings === 0
+    const { filings, terms, counts } = last ? accuracy.last_fair_test : accuracy[key]
+    const name = `${last ? 'The last fair test' : title}, together`
+    const together = page.getByRole('region', { name })
     await expect(together).toContainText(`${counts.right} of ${terms} terms in ${filings} filing`)
     await expect(together).toContainText(`${counts.wrong || 'None'} wrong but Verified`)
     for (const company of accuracy[key].not_read) {

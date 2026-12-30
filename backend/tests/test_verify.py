@@ -1,8 +1,18 @@
+from dataclasses import replace
+
 import pytest
 
 from caace.fields import BUYBACK, EVENTS
 from caace.pdf import Page
-from caace.verify import assess, disagreements, read_values, surroundings, verify
+from caace.verify import (
+    Term,
+    assess,
+    disagreements,
+    read_values,
+    surroundings,
+    verify,
+    with_conflict,
+)
 
 
 def page(text: str, number: int = 1) -> Page:
@@ -247,6 +257,43 @@ def test_a_number_alone_in_a_table_cell_can_be_an_amount():
         ("MERGER", "company_name", "D Limited", "of D Limited (“Transferor Company”)", "D Limited"),
         ("MERGER", "acquirer", "E Limited", "into E Limited (“Amalgamated Company”)", "E Limited"),
         ("DEMERGER", "acquirer", "F Limited", "equity shares of F Limited", "F Limited"),
+        # A short name before the role, and all of it in one pair of brackets
+        (
+            "DEMERGER",
+            "company_name",
+            "G Limited",
+            "of G Limited (“G”) (“Demerged Company”)",
+            "G Limited",
+        ),
+        (
+            "MERGER",
+            "company_name",
+            "H (India) Limited (‘H’/ ‘Transferor Company’)",
+            "of H (India) Limited (‘H’/ ‘Transferor Company’)",
+            "H (India) Limited",
+        ),
+        # A former name isn't part of the name.
+        (
+            "RIGHTS_ISSUE",
+            "company_name",
+            "J LIMITED (Formerly known as K Limited)",
+            "“Our Company” | J LIMITED (Formerly known as K Limited)",
+            "J LIMITED",
+        ),
+        (
+            "RIGHTS_ISSUE",
+            "company_name",
+            "L Limited",
+            "“L Limited”, “L”, “LL”, “The Company”, “Our Company” or “Issuer” | L Limited",
+            "L Limited",
+        ),
+        (
+            "BUYBACK",
+            "max_shares",
+            "65,934,065",
+            "Offer for buy back of upto 65,934,065 fully paid-up Equity Shares",
+            "65934065",
+        ),
     ],
 )
 def test_each_type_has_its_own_proof(event, name, value, quote, expected):
@@ -263,6 +310,7 @@ def test_each_type_has_its_own_proof(event, name, value, quote, expected):
         ("MERGER", "company_name", "E Limited", "with E Limited (“Transferee Company”)"),
         ("MERGER", "acquirer", "D Limited", "of D Limited (“Transferor Company”)"),
         ("DEMERGER", "company_name", "F Limited", "into F Limited (“Resulting Company”)"),
+        ("DEMERGER", "company_name", "F Limited", "F Limited (“F”) (“Resulting Company”)"),
         # The date that was planned at first, and a quote that leaves the revised one out
         ("OPEN_OFFER", "close_date", "June 10, 2027", "Closure | June 10, 2027 | June 28, 2027"),
         # When the basis is finalised, not when the shares are allotted
@@ -273,6 +321,138 @@ def test_the_wrong_one_of_two_needs_a_check(event, name, value, quote):
     shown = quote.removesuffix(" | June 28, 2027") if name == "close_date" else quote
     term = verify(EVENTS[event].fields[name], value, shown, [page(quote)])
     assert term.status == "NEEDS_CHECK"
+
+
+# ---- Does the filing contradict itself? ----
+
+
+@pytest.mark.parametrize(
+    ("event", "name", "value", "elsewhere"),
+    [
+        (
+            "BUYBACK",
+            "payment_date",
+            "2026-12-14",
+            "Settlement date | The date (i.e. Friday, December 11, 2026) on which",
+        ),
+        (
+            "BUYBACK",
+            "payment_date",
+            "2026-12-11",
+            "Last date of settlement of bids by the exchange | December 14, 2026 | Monday",
+        ),
+        ("BUYBACK", "offer_price", "640", "at the Buyback Price of ₹ 650 per share"),
+        ("OPEN_OFFER", "negotiated_price", "14.5", "Negotiated price | Rs. 15.30/- per share"),
+        (
+            "OPEN_OFFER",
+            "identified_date",
+            "2026-12-08",
+            "The Identified Date for this Open Offer as per the schedule of key activities is November 09, 2026",
+        ),
+        (
+            "RIGHTS_ISSUE",
+            "max_shares",
+            "154441240",
+            "The issue of up to 15,44,41,420 Rights Equity Shares",
+        ),
+        (
+            "DEMERGER",
+            "appointed_date",
+            "2026-08-31",
+            "September 01, 2026, shall be the Second Appointed Date",
+        ),
+        ("MERGER", "effective_date", "2026-08-31", "from November 01, 2026 (Effective Date)"),
+    ],
+)
+def test_another_value_elsewhere_is_a_contradiction(event, name, value, elsewhere):
+    asked = EVENTS[event].fields[name]
+    here = Term(name, "VERIFIED", value=value, proven=True)
+    found = with_conflict(asked, here, [page("Nothing here"), page(elsewhere, 7)]).conflict
+    assert found and found["page"] == 7 and found["quote"] in elsewhere and found["quote_boxes"]
+    # Without a proven value there is nothing to contradict.
+    assert not with_conflict(asked, replace(here, proven=False), [page(elsewhere)]).conflict
+
+
+@pytest.mark.parametrize(
+    ("event", "name", "value", "elsewhere"),
+    [
+        ("BUYBACK", "record_date", "2026-11-20", "Record Date | November 20, 2026"),
+        # Another date that is only counted from this one
+        (
+            "BUYBACK",
+            "record_date",
+            "2026-11-20",
+            "five days from the Record Date, i.e., November 27, 2026",
+        ),
+        # An older event
+        (
+            "BUYBACK",
+            "record_date",
+            "2026-11-20",
+            "shares held on the record date, i.e., April 7, 2021",
+        ),
+        (
+            "BUYBACK",
+            "offer_price",
+            "1800",
+            "multiplied by the Buyback Price, i.e., up to ₹ 18,000 Crore",
+        ),
+        ("BUYBACK", "offer_size", "1500000000", "25% of the Buyback Size of up to ₹ 100 crores"),
+        (
+            "BUYBACK",
+            "max_shares",
+            "19200000",
+            "intend to participate in the Buy-back up to 6,54,88,962 shares",
+        ),
+        (
+            "OPEN_OFFER",
+            "offer_price",
+            "15.3",
+            "an offer price of Rs. 10.30/- (Rupees Ten) per partly paid-up share",
+        ),
+        # The planned and the revised date
+        (
+            "OPEN_OFFER",
+            "identified_date",
+            "2026-12-08",
+            "Identified Date | November 09, 2026 | December 08, 2026",
+        ),
+        # Of another row of the table
+        (
+            "OPEN_OFFER",
+            "identified_date",
+            "2026-12-08",
+            "Last date for dispatch to the shareholders as on the Identified Date | December 16, 2026",
+        ),
+        # From one date to another
+        (
+            "RIGHTS_ISSUE",
+            "record_date",
+            "2026-12-01",
+            "Record Date | December 17, 2026 to January 11, 2027",
+        ),
+    ],
+)
+def test_what_is_no_contradiction(event, name, value, elsewhere):
+    here = Term(name, "VERIFIED", value=value, proven=True)
+    assert not with_conflict(EVENTS[event].fields[name], here, [page(elsewhere)]).conflict
+
+
+def test_a_contradiction_needs_a_check():
+    claims = dict.fromkeys(BUYBACK.fields, (None, None)) | {
+        "record_date": ("November 14, 2025", "Record Date | November 14, 2025")
+    }
+    pages = [COVER, page("The Record Date is November 17, 2025", 9)]
+    terms = {term.name: term for term in assess(BUYBACK, claims, {}, pages)}
+    term = terms["record_date"]
+    assert (term.status, term.value) == ("NEEDS_CHECK", "2025-11-14")
+    assert term.note == (
+        "The filing gives another value on page 9: “Record Date is November 17, 2025”."
+    )
+    doubted = assess(BUYBACK, claims, {"record_date": "Not it."}, pages)
+    assert {term.name: term.note for term in doubted}["record_date"] == (
+        "The critic doubts this: Not it."
+    )
 
 
 # ---- Do the values fit together? ----

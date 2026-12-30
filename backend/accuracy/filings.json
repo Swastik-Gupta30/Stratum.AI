@@ -281,7 +281,7 @@
   "bb-alldigi": {
     "company": "Alldigi Tech Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Alldigi%20Tech%20Limited-Letter%20of%20offer_p.pdf",
     "sha256": "5b5927b1aebd4f73e2a78a71c5a3d70044ae4ea5682423205e90417fa6c7459b",
     "terms": {
@@ -304,7 +304,7 @@
   "bb-zee": {
     "company": "Zee Entertainment Enterprises Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Zee%20Entertainment%20Enterprises%20Limited_LO_p.pdf",
     "sha256": "fbf4f650df0e6da2f0d341c2936f069337e0a4b8531b538637972bc6f0ec7c36",
     "terms": {
@@ -327,7 +327,7 @@
   "bb-jullundur": {
     "company": "Jullundur Motor Agency (Delhi) Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Jullundur%20Motor%20Agency%20(Delhi)%20Limited-LOF_p.pdf",
     "sha256": "3aa197f9ed82d440959f045c91c7a59f510a6f3ded8d908fcf099dce5957e549",
     "terms": {
@@ -350,7 +350,7 @@
   "bb-jyothy": {
     "company": "Jyothy Labs Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Jyothy%20Labs%20Limited-LOF_p.pdf",
     "sha256": "70a0e46d0722a157270569266001c5ed42d3d8200b54392cc186703f01484400",
     "terms": {
@@ -373,7 +373,7 @@
   "bb-mediassist": {
     "company": "Medi Assist Healthcare Services Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Medi%20Assist%20Healthcare%20Services%20Limited-LOF_p.pdf",
     "sha256": "700b88c9c104f344db005fc30ad35442db4f46b20d5d405323e0daf6dea96e13",
     "terms": {
@@ -396,7 +396,7 @@
   "bb-fdc": {
     "company": "FDC Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/FDC%20Limited%20LOA_p.pdf",
     "sha256": "f3e374165f6909917140f6f739a4dc0c7e2a747ebaee113d64b54e45fb28db95",
     "terms": {
@@ -419,7 +419,7 @@
   "bb-genus": {
     "company": "Genus Power Infrastructures Limited",
     "event_type": "BUYBACK",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/nov-2026/Genus%20Power%20Infrastructure%20Limited%20%20Letter%20of%20Offer_p.pdf",
     "sha256": "50a1f31c9e4dcf6a09cefe2d8a740839f0fcac73a6115232ed566edc0829a1e9",
     "terms": {
@@ -442,7 +442,7 @@
   "oo-hittco": {
     "company": "Hittco Tools Limited",
     "event_type": "OPEN_OFFER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/LOF%20-%20Hittco%20Tools%20Limited_p.pdf",
     "sha256": "d4f881c262319baa01709289657133d1371a9cca5ba89bb3fd59b3d2b420976a",
     "terms": {
@@ -464,7 +464,7 @@
   "oo-krishnajute": {
     "company": "Shree Krishna Jute Products Limited",
     "event_type": "OPEN_OFFER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/Shree%20Krishna%20Jute%20Products%20Limited%20LOO_p.pdf",
     "sha256": "41e2bf04e2cdb92a3c8d874a3fa8d66a1ab5e97851a77c1cb8a76423099f1cbb",
     "terms": {
@@ -486,7 +486,7 @@
   "oo-technojet": {
     "company": "Technojet Consultants Limited",
     "event_type": "OPEN_OFFER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/commondocs/dec-2026/LOF%20-%20TCL_p.pdf",
     "sha256": "85ea3cc5b60ff2e71174e33dfb5da001b109649d261ecd82ff092d9a957fb199",
     "terms": {
@@ -508,7 +508,7 @@
   "ri-omega": {
     "company": "Omega Ag Seeds Punjab Limited",
     "event_type": "RIGHTS_ISSUE",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1797933163709.pdf",
     "sha256": "420224fa78501c9e555bfe3a581acea1c339447db10ac2af62b9f525f920dfec",
     "terms": {
@@ -527,7 +527,7 @@
   "ri-womancart": {
     "company": "Womancart Limited",
     "event_type": "RIGHTS_ISSUE",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.sebi.gov.in/sebi_data/attachdocs/dec-2026/1796811470510.pdf",
     "sha256": "3fb426197ceac8d77a176cb001fd1be6e9a8a0d044523cfcb8c65f7c5be8149b",
     "terms": {
@@ -546,7 +546,7 @@
   "me-b": {
     "company": "Dr. Agarwal’s Eye Hospital Limited",
     "event_type": "MERGER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/24e2793f-7acc-4584-994c-1b97f992ba00.pdf",
     "sha256": "86522341e4dbc4c37aed15afc282a6a9bb20f4ff782d5abe73a2f843dcc7af6b",
     "terms": {
@@ -561,7 +561,7 @@
   "me-c": {
     "company": "Sapphire Foods India Limited",
     "event_type": "MERGER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/c33d6c62-52d8-443e-ba73-c9c2b859be6d.pdf",
     "sha256": "057f16e5e62431a502f62b7bb1270175df96878491a056697d91cdcc5001d8d5",
     "terms": {
@@ -576,7 +576,7 @@
   "de-veranda": {
     "company": "Veranda Learning Solutions Limited",
     "event_type": "DEMERGER",
-    "held_back": true,
+    "held_back": false,
     "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/cebda71e-e0ed-4689-bcaa-da68f9f02c29.pdf",
     "sha256": "7941287d0a52264aa142128148952001fe4b9f7b7531c07ac32146c2dd2e1cd2",
     "terms": {

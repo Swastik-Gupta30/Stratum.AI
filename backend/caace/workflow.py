@@ -192,8 +192,11 @@ async def _check(state: State) -> dict[str, Any]:
             for status in ("VERIFIED", "NEEDS_CHECK", "NOT_FOUND")
         }
         text = f"{len(by_status['VERIFIED'])} of {len(terms)} terms are proven by their quotes."
-        if names := by_status["NEEDS_CHECK"]:
+        twice = [term.name for term in terms if term.conflict]
+        if names := [name for name in by_status["NEEDS_CHECK"] if name not in twice]:
             text += f" Not proven: {_labels(event, names)}."
+        if twice:
+            text += f" The filing gives more than one value: {_labels(event, twice)}."
         if names := by_status["NOT_FOUND"]:
             text += f" Not found: {_labels(event, names)}."
         await agents.note(connection, state["filing_id"], state["round"], "check", 0, text)
@@ -238,7 +241,12 @@ async def _after_critic(state: State) -> Literal["supervisor", "save"]:
     async with await connect() as connection:
         event = await event_of(connection, state["filing_id"])
         terms = _terms(event, state, await filings.load_pages(connection, state["filing_id"]))
-    return "save" if all(term.status == "VERIFIED" for term in terms) else "supervisor"
+    return "supervisor" if any(_can_improve(term) for term in terms) else "save"
+
+
+def _can_improve(term: Term) -> bool:
+    """Whether a second look could help. If the filing itself gives two values, it can't."""
+    return term.status != "VERIFIED" and (term.doubt is not None or term.conflict is None)
 
 
 async def _supervisor(
@@ -248,7 +256,7 @@ async def _supervisor(
     async with await connect() as connection:
         event = await event_of(connection, filing_id)
         terms = _terms(event, state, await filings.load_pages(connection, filing_id))
-        problems = {term.name: term for term in terms if term.status != "VERIFIED"}
+        problems = {term.name: term for term in terms if _can_improve(term)}
         await agents.start(connection, filing_id, "supervisor")
         try:
             orders = await agents.supervise(

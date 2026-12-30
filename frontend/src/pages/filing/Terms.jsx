@@ -30,9 +30,12 @@ export function TermStatus({ status, count }) {
   )
 }
 
+const action =
+  'min-h-11 cursor-pointer px-4 py-2 text-sm underline underline-offset-4 -outline-offset-2'
+
 const needsPerson = ({ status }) => status === 'NEEDS_CHECK' || status === 'NOT_FOUND'
 
-export function Terms({ filing, selected, onSelect, changed, outcome, onChanged }) {
+export function Terms({ filing, selected, point, onSelect, changed, outcome, onChanged }) {
   const [open, setOpen] = useState(null) // the form under a term: { name, form }
   const [kept, setKept] = useState([]) // terms of the first section that someone worked on
   const mayCorrect = useMay('ANALYST') && filing.status === 'IN_REVIEW'
@@ -101,16 +104,27 @@ export function Terms({ filing, selected, onSelect, changed, outcome, onChanged 
               <li key={term.name}>
                 <div className="flex items-start">
                   <Term term={term} isSelected={term === selected} onSelect={onSelect} />
-                  {mayCorrect && (
+                  {(mayCorrect || term.conflict) && (
                     <div className="flex flex-none flex-col items-end">
-                      {formsFor(term).map(([form, name, label]) => (
+                      {term.conflict && (
+                        <button
+                          type="button"
+                          aria-label={`Show page ${term.conflict.page}, which gives another value of ${term.label}`}
+                          aria-pressed={term.conflict === point}
+                          onClick={() => onSelect(term.conflict)}
+                          className={`${action} aria-pressed:font-semibold`}
+                        >
+                          Show page {term.conflict.page}
+                        </button>
+                      )}
+                      {(mayCorrect ? formsFor(term) : []).map(([form, name, label]) => (
                         <button
                           key={form}
                           type="button"
                           aria-label={label}
                           aria-expanded={isOpen(term, form)}
                           onClick={() => toggle(term, form)}
-                          className="min-h-11 cursor-pointer px-4 py-2 text-sm underline underline-offset-4 -outline-offset-2"
+                          className={action}
                         >
                           {name}
                         </button>

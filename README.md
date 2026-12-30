@@ -42,7 +42,7 @@ If a demerger creates several companies, only the first one is read.
 Each term has one of three states:
 
 - **Verified:** the quote is in the PDF word for word, it says what the value is, and the value was read from the PDF's own text.
-- **Needs check:** the AI gave an answer, but the quote doesn't prove it, the critic doubts it, or it can't be right together with another value. The reason is shown.
+- **Needs check:** the AI gave an answer, but the quote doesn't prove it, the critic doubts it, the filing gives another value somewhere else, or it can't be right together with another term. The reason is shown.
 - **Not found:** the AI found nothing. No value is made up.
 
 The list of filings can be searched and filtered, and starts with those that need a person.
@@ -53,11 +53,10 @@ A filing takes four AI calls if everything is found at once, and around ten if a
 
 The **Accuracy** page of the site compares CAACE with reference answers for 44 real filings. The answers were read from the PDFs without CAACE, and no person has checked them yet. The filings are in three groups:
 
-- **14 were used while building.** The search, the prompts and the checks were adjusted on them.
-- **15 were new.** They weren't opened until the code was final, and their answers were saved before CAACE's AI read them. The results below are from these.
+- **29 were used while building.** The search, the prompts and the checks were adjusted on them.
 - **15 are set aside for the next measurement.** Their answers are saved, and CAACE's AI hasn't read them. The buybacks, open offers and rights issues among them were drawn at random from SEBI's lists; the mergers and demergers were found with a web search.
 
-CAACE read all 15 new filings once, on 29 and 30 December 2026. **161 of their 175 terms are right (92%).** That misses the target, which was at least 95% right and none wrong but Verified.
+**The last fair test.** On 29 December 2026, 15 of the 29 were still new: they weren't opened until the code was final, and their answers were saved before CAACE's AI read them. **161 of their 175 terms were right (92%).** That missed the target, which was at least 95% right and none wrong but Verified.
 
 | New filings | Right | Need a check | Missed | Wrong but Verified |
 |---|---|---|---|---|
@@ -67,13 +66,15 @@ CAACE read all 15 new filings once, on 29 and 30 December 2026. **161 of their 1
 | 2 mergers | 10 of 12 | 2 | 0 | 0 |
 | 1 demerger | 2 of 6 | 3 | 0 | 1 |
 
-The three wrong values that were marked Verified:
+All three wrong values had a real quote, but the filing gave another value somewhere else:
 
-- **Zee, payment date:** the letter gives 11 December in its definitions and 14 December in its schedule. CAACE took the first, the answer is the second.
-- **Hittco, price agreed with the sellers:** the letter defines it as ₹15.30, but its table of prices says ₹14.50. CAACE took the first, the answer is the second.
-- **Veranda, appointed date:** the filing has one for a merger and one for the demerger, and CAACE took the merger's. The AI quota ran out during this reading, so the agents' second look is missing.
+- **Zee, payment date:** 11 December in the definitions, 14 December in the schedule.
+- **Hittco, price agreed with the sellers:** ₹15.30 in the definitions, ₹14.50 in the table of prices.
+- **Veranda, appointed date:** one for a merger and one for the demerger.
 
-So a real quote can still be the wrong one, above all if a filing contradicts itself. The other 14 readings took 43 to 160 seconds, 4 to 9 AI calls and 17,600 tokens on average. Of the 14 filings used while building, 9 have been read with this version: 79 of 84 terms are right, 4 need a check and 1 is wrong but Verified, because the company's former name was taken as a part of its name.
+**What changed since then.** Code now looks through the whole filing for another value of the same term. If there is one, the term needs a check and the page shows both places. Names are read better, and the search always brings up the cover page for them. With the same AI replies, the 29 filings now have **312 of 328 terms right (95.1%), 15 to check, 1 missed and none wrong but Verified**. The fixes were made on these filings, so this isn't a fair test. The next one uses the 15 that are set aside.
+
+The check for other values stopped 5 of the 173 right answers it can look at. In all five, the filing really gives two values. Mahindra Finance's letter, for example, offers 15,44,41,240 shares in one place and 15,44,41,420 in another.
 
 The page lists every term that wasn't right, and the filings that haven't been read yet. The AI's replies are saved in `backend/accuracy/readings.json`, and the results are worked out from them by the current code. The automatic tests do the same, and also repeat the calculations and SEBI checks for all 44 filings.
 
@@ -83,24 +84,24 @@ To read the filings that are still open with your own key, apart from those set 
 docker compose run --rm --no-deps -v ./backend/accuracy:/app/accuracy -v ./samples:/samples api python accuracy/measure.py
 ```
 
-**What the agents add.** Each reading saves the AI's first answers too, so the same reading can be scored twice: with the quote check only, and with the critic, the supervisor and the second look. So far this is known for 7 filings, all of them used while building:
+**What the agents add.** Each reading saves the AI's first answers too, so the same reading can be scored twice: with the quote check only, and with the critic, the supervisor and the second look. So far this is known for 12 filings, all of them used while building:
 
-| 68 terms in 7 filings | Right | Need a check | Missed | Wrong but Verified |
+| 137 terms in 12 filings | Right | Need a check | Missed | Wrong but Verified |
 |---|---|---|---|---|
-| Without the agents | 61 | 4 | 2 | 1 |
-| With the agents | 64 | 3 | 0 | 1 |
+| Without the agents | 126 | 9 | 2 | 0 |
+| With the agents | 132 | 5 | 0 | 0 |
 
-The agents repaired four terms and made one worse: a merger's effective date that was rightly "Not found" became "Needs check". Seven filings are few, so this isn't proof yet.
+The agents repaired eight terms and made two worse: both were rightly "Not found" and became "Needs check". Twelve filings are few, so this isn't proof yet.
 
 **Does the search find the right place?** The AI only reads the passages that the search picks. `backend/accuracy/compare_search.py` counts how often those hold the proof of a value, for the 313 values in the 29 filings that aren't set aside. It needs no AI quota.
 
-| Search by | All 29 filings | The 15 new ones |
-|---|---|---|
-| Keywords and meaning, as CAACE does | 306 of 313 | 164 of 170 |
-| Only keywords | 304 of 313 | 166 of 170 |
-| Only meaning | 275 of 313 | 144 of 170 |
+| Search by | Found |
+|---|---|
+| Keywords and meaning, as CAACE does | 311 of 313 |
+| Only keywords | 306 of 313 |
+| Only meaning | 287 of 313 |
 
-So both together are barely better than keywords alone, and on the new filings slightly worse. Technojet's company name, the one term missed there, is an example: keywords alone bring up its passage, both together don't.
+All three bring up the cover page for names. That and the better reading of names took the first row from 306 to 311. Technojet's name, for example, was missed before.
 
 ## Reviewing a filing
 
@@ -150,7 +151,7 @@ flowchart LR
 | Supervisor | Sees every open problem together, and decides who looks again, for what and where |
 | Report writer | Words the summary, without numbers |
 
-Between them stands code that no agent can overrule. It checks every quote against the PDF, checks that price times shares gives the total and that the dates are in a possible order, allows one second look, and never swaps a proven answer for a worse one. A broken SEBI rule isn't a reading problem, so agents are never asked to fix it.
+Between them stands code that no agent can overrule. It checks every quote against the PDF, looks for places where the filing gives another value, checks that price times shares gives the total and that the dates are in a possible order, allows one second look, and never swaps a proven answer for a worse one. A broken SEBI rule isn't a reading problem, so agents are never asked to fix it.
 
 **Memory of corrections:** when a filing is approved, every correction in it becomes a lesson: what went wrong, the person's reason, and how the filing worded it. Before a lesson is saved, numbers, months and company names are taken out, so it says where to look and never what to find. The agents get the lessons that fit best with their next question. The **Lessons** page lists them, and an approver can remove one.
 

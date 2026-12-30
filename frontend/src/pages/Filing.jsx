@@ -71,13 +71,18 @@ function FilingPage({ id }) {
   if (!filing) return <Loading>Loading filing…</Loading>
 
   const terms = filing.groups.flatMap((group) => group.terms)
-  const points = filing.questions.flatMap((question) => question.points ?? [])
+  // Other places than a term's own quote: statements in answers, and where the filing gives
+  // another value for a term.
+  const points = [
+    ...filing.questions.flatMap((question) => question.points ?? []),
+    ...terms.flatMap((term) => term.conflict ?? []),
+  ]
   const selected = terms.find((term) => term.name === shown.term)
   const point = points.find((point) => keyOf(point) === shown.point)
   const views = viewsOf(filing)
   const view = views.includes(search.get('view')) ? search.get('view') : views[0]
 
-  /** Opens the place in the PDF of a term, or of a statement in an answer. */
+  /** Opens the place in the PDF of a term or of a point. */
   function select(source) {
     setShown((old) => ({
       page: source.page ?? old.page, // a term that wasn't found has no page
@@ -110,6 +115,7 @@ function FilingPage({ id }) {
             <Terms
               filing={filing}
               selected={selected}
+              point={point}
               onSelect={select}
               changed={changed}
               outcome={outdated ? null : outcome.data}

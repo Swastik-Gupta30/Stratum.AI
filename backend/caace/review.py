@@ -21,7 +21,7 @@ from caace.auth import User
 from caace.fields import EVENTS, Event, Field, Kind
 from caace.inputs import today_in_india
 from caace.pdf import Box
-from caace.verify import typed_value
+from caace.verify import Conflict, typed_value
 
 Connection = AsyncConnection[DictRow]
 
@@ -82,6 +82,7 @@ class FilingTerm(BaseModel):
     quote_boxes: list[Box]
     value_boxes: list[Box]
     note: str | None
+    conflict: Conflict | None = None  # reports from before this existed don't have it
     correction: Correction | None
 
 
@@ -157,6 +158,7 @@ def _term(field: Field, row: DictRow) -> FilingTerm:
     term = {**row, "label": field.label, "kind": field.kind, "correction": None}
     if row["by"]:
         term |= {"status": "CORRECTED", "value": row["new_value"], "note": None}
+        term["conflict"] = None  # settled
         term["correction"] = {"by": row["by"], "at": row["at"], "reason": row["reason"]}
     return FilingTerm.model_validate(term)
 

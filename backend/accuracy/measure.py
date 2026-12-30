@@ -11,6 +11,9 @@ tokens. Groq's free plan allows 100 calls and 200,000 tokens a day for each mode
 waits until more quota is there, instead of stopping; meanwhile there is hardly any left for the app
 itself.
 
+After a change to the quote check, `python accuracy/measure.py --check-again` keeps the parts of the
+filings that it looks at now. That needs the PDFs, but no AI.
+
 READINGS=other.json saves to another file, for example to compare another LLM_MODEL.
 """
 
@@ -38,14 +41,15 @@ from caace.accuracy import (  # noqa: E402
     Reading,
     compare,
     load_answers,
-    terms_of,
+    load_readings,
+    page_of,
     without_agents,
 )
 from caace.config import get_settings  # noqa: E402
 from caace.db import connect  # noqa: E402
 from caace.fields import EVENTS  # noqa: E402
-from caace.pdf import Page  # noqa: E402
-from caace.verify import _find, assess  # noqa: E402
+from caace.pdf import Page, extract  # noqa: E402
+from caace.verify import _find, assess, contradictions, verify  # noqa: E402
 
 SAMPLES = Path("/samples")
 WAIT = bool(os.environ.get("WAIT"))
@@ -74,14 +78,24 @@ def get_pdf(name: str, given: Answers) -> bytes:
     return content
 
 
-def lines_around(quotes: list[str], pages: list[Page]) -> dict[int, str]:
-    """The lines of each quote with two more on each side: all that the quote check looks at."""
+def lines_around(
+    given: Answers, reading: Reading, pages: list[Page], around: int
+) -> dict[int, str]:
+    """The lines of each quote, and those where the filing gives another value, with `around` more
+    on each side.
+    """
     kept: dict[int, set[int]] = {}
-    for quote in quotes:
-        for page, start, end in _find(quote, pages):
-            first, last = page.text.count("\n", 0, start), page.text.count("\n", 0, end)
-            wanted = range(max(0, first - 2), last + 3)
-            kept.setdefault(page.number, set()).update(wanted)
+
+    def keep(page: Page, start: int, end: int) -> None:
+        first, last = page.text.count("\n", 0, start), page.text.count("\n", 0, end)
+        kept.setdefault(page.number, set()).update(range(max(0, first - around), last + around + 1))
+
+    fields = EVENTS[given.event_type].fields
+    for name, claim in [*reading.claims.items(), *(reading.replaced or {}).items()]:
+        for found in _find(claim[1] or "", pages):
+            keep(*found)
+        for found in contradictions(fields[name], verify(fields[name], *claim, pages), pages):
+            keep(*found)
     text = {page.number: page.text.split("\n") for page in pages}
     return {
         number: "\n".join(line for at, line in enumerate(text[number]) if at in kept[number])
@@ -168,30 +182,53 @@ async def read(name: str, given: Answers) -> Reading:
             for n, old in state["judged"].items()
             if old["doubt"] and reading.claims[n] == (old["value"], old["quote"])
         }
-        said = [*reading.claims.values(), *reading.replaced.values()]
-        reading.lines = lines_around([quote for _, quote in said if quote], pages)
-        # The saved lines have to lead to the same results as the whole filing.
-        for version in (reading, without_agents(reading)):
-            whole = assess(event, version.claims, version.doubts, pages)
-            for one, other in zip(whole, terms_of(given, version), strict=True):
-                same = (one.status, one.value, one.note) == (other.status, other.value, other.note)
-                assert same, one
+        keep_lines(given, reading, pages)
         return reading
 
 
-def save(name: str, reading: Reading) -> None:
+def keep_lines(given: Answers, reading: Reading, pages: list[Page]) -> None:
+    """As few lines as possible that lead to the same results as the whole filing."""
+
+    def results(version: Reading, pages: list[Page]) -> list[tuple[str, str | None, str | None]]:
+        terms = assess(EVENTS[given.event_type], version.claims, version.doubts, pages)
+        return [(term.status, term.value, term.note) for term in terms]
+
+    for around in (2, 5, 10, 20):
+        reading.lines = lines_around(given, reading, pages, around)
+        kept = [page_of(number, text) for number, text in reading.lines.items()]
+        if all(
+            results(version, kept) == results(version, pages)
+            for version in (reading, without_agents(reading))
+        ):
+            return
+    sys.exit("The saved lines give other results than the whole filing.")
+
+
+def check_again(answers: dict[str, Answers]) -> None:
+    """Without AI: keep other lines of the filings that were read, as the quote check needs now."""
+    readings = load_readings()[2]
+    for name, reading in readings.items():
+        if not reading.failure:
+            keep_lines(answers[name], reading, extract(get_pdf(name, answers[name])))
+    save(readings)
+
+
+def save(readings: dict[str, Reading]) -> None:
     settings = get_settings()
     models = {"model": settings.llm_model, "critic": settings.critic_model}
     saved = json.loads(READINGS.read_text(encoding="utf-8")) if READINGS.exists() else {}
     if {key: saved.get(key) for key in models} != models:
         saved = {**models, "filings": {}}
-    saved["filings"][name] = json.loads(reading.model_dump_json(exclude_defaults=True))
+    for name, reading in readings.items():
+        saved["filings"][name] = json.loads(reading.model_dump_json(exclude_defaults=True))
     text = json.dumps(saved, ensure_ascii=False, indent=1)
     READINGS.write_text(text + "\n", encoding="utf-8", newline="\n")
 
 
 async def main() -> None:
     answers = load_answers()
+    if sys.argv[1:] == ["--check-again"]:
+        return check_again(answers)
     known = json.loads(READINGS.read_text(encoding="utf-8")) if READINGS.exists() else {}
     names = sys.argv[1:] or [
         name
@@ -202,7 +239,7 @@ async def main() -> None:
         reading = await read(name, answers[name])
         if reading.failure and "usage limit" in reading.failure:
             sys.exit(f"{name}: {reading.failure} Not measured.")
-        save(name, reading)
+        save({name: reading})
         result = compare(answers[name], reading)
         print(
             f"\n{name}: {result.counts} {reading.seconds} s, {reading.calls} calls, "
