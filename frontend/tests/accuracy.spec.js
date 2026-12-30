@@ -27,6 +27,13 @@ test('the accuracy page matches the latest measurement', async ({ page }) => {
   const search = page.getByRole('region', { name: 'Does the search find the right place?' })
   const { ways, terms: values, not_found: notFound } = accuracy.search
   for (const { found } of ways) await expect(search).toContainText(`${found} of ${values}`)
+  const forQuestions = search.getByRole('table').first().getByRole('row')
+  await expect(forQuestions).toHaveCount(accuracy.search.questions.length + 1)
+  for (const [index, { step, top_five: topFive }] of accuracy.search.questions.entries()) {
+    await expect(forQuestions.nth(index + 1)).toContainText(step)
+    const share = Math.floor((topFive / values) * 1000) / 10
+    await expect(forQuestions.nth(index + 1)).toContainText(`${share}%`)
+  }
   await search.getByText('What CAACE’s search doesn’t bring up').click()
   for (const { company, labels } of notFound) {
     await expect(search.getByText(`${company}: ${labels.join(', ')}`)).toBeVisible()
@@ -64,7 +71,8 @@ test('a mistake is shown as one', async ({ page }) => {
           measured_on: '2026-12-30',
           filings: 1,
           terms: 19,
-          ways: [{ way: 'keywords and meaning', found: 19 }],
+          ways: [{ way: 'All three', found: 19 }],
+          questions: [{ step: 'Keywords and meaning', first: 10, top_five: 15 }],
           not_found: [],
         },
         results: [

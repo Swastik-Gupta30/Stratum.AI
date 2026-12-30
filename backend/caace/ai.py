@@ -1,4 +1,5 @@
-"""The only place that talks to the AI provider.
+"""The only place that talks to the AI providers: Groq for all that is written, Cohere to sort
+passages.
 
 Every failure raises AIError with a message a user can act on. Nothing here ever
 returns a placeholder value in place of an answer. Good replies are saved, so asking the
@@ -11,6 +12,7 @@ from functools import lru_cache
 from typing import Any, TypeVar
 
 import groq
+import httpx
 from psycopg import AsyncConnection
 from psycopg.rows import DictRow
 from pydantic import BaseModel, ValidationError
@@ -105,10 +107,9 @@ async def ask(
             },
         },
     }
-    key = hashlib.sha256(json.dumps([model, question], sort_keys=True).encode()).hexdigest()
-    cursor = await connection.execute("SELECT reply FROM ai_replies WHERE key = %s", [key])
-    if saved := await cursor.fetchone():
-        return _validate(saved["reply"], answer)
+    key = _key(model, question)
+    if saved := await _saved(connection, key):
+        return _validate(saved, answer)
 
     try:
         reply = await _client().chat.completions.create(
@@ -125,18 +126,29 @@ async def ask(
 
     text = (reply.choices[0].message.content if reply.choices else None) or ""
     valid = _validate(text, answer)
+    used = (reply.usage.prompt_tokens, reply.usage.completion_tokens) if reply.usage else (0, 0)
+    await _save(connection, key, model, text, *used)
+    return valid
+
+
+async def _saved(connection: AsyncConnection[DictRow], key: str) -> str | None:
+    cursor = await connection.execute("SELECT reply FROM ai_replies WHERE key = %s", [key])
+    row = await cursor.fetchone()
+    return row["reply"] if row else None
+
+
+async def _save(
+    connection: AsyncConnection[DictRow], key: str, model: str, reply: str, read: int, wrote: int
+) -> None:
     await connection.execute(
         """INSERT INTO ai_replies (key, model, reply, prompt_tokens, completion_tokens)
            VALUES (%s, %s, %s, %s, %s) ON CONFLICT (key) DO NOTHING""",
-        [
-            key,
-            model,
-            text,
-            reply.usage.prompt_tokens if reply.usage else 0,
-            reply.usage.completion_tokens if reply.usage else 0,
-        ],
+        [key, model, reply, read, wrote],
     )
-    return valid
+
+
+def _key(model: str, question: dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps([model, question], sort_keys=True).encode()).hexdigest()
 
 
 def _validate(text: str, answer: type[Answer]) -> Answer:
@@ -144,3 +156,57 @@ def _validate(text: str, answer: type[Answer]) -> Answer:
         return answer.model_validate(json.loads(text))
     except (ValueError, ValidationError) as error:
         raise UnusableAnswer from error
+
+
+# ---- Cohere ----
+
+
+@lru_cache
+def _cohere() -> httpx.AsyncClient:
+    settings = get_settings()
+    return httpx.AsyncClient(
+        base_url=settings.cohere_base_url,
+        headers={"Authorization": f"Bearer {settings.cohere_api_key.get_secret_value()}"},
+        timeout=20,
+    )
+
+
+def _explain_cohere(status: int, model: str) -> str:
+    match status:
+        case 401 | 403 | 498:
+            return "Cohere rejected the API key. Check COHERE_API_KEY in .env."
+        case 404:
+            return f'Cohere has no model named "{model}". Check RERANK_MODEL in .env.'
+        case 429:
+            return "The Cohere usage limit is reached."
+        case _:
+            return f"Cohere returned an error (HTTP {status})."
+
+
+async def rerank(connection: AsyncConnection[DictRow], query: str, texts: list[str]) -> list[int]:
+    """The places of the texts in the list, the one that answers the query best first."""
+    settings = get_settings()
+    if not settings.cohere_api_key.get_secret_value():
+        raise AIError("There is no COHERE_API_KEY in .env.")
+    model = settings.rerank_model
+    question = {"query": query, "documents": texts}
+    key = _key(model, question)
+    if saved := await _saved(connection, key):
+        return list(json.loads(saved))
+    try:
+        reply = await _cohere().post("/v2/rerank", json={"model": model, **question})
+    except httpx.HTTPError as error:  # includes timeouts
+        raise AIError("Cohere can't be reached.") from error
+    if reply.status_code != 200:
+        raise AIError(_explain_cohere(reply.status_code, model))
+    try:
+        body = reply.json()
+        order = [result["index"] for result in body["results"]]
+        complete = sorted(order) == list(range(len(texts)))
+    except (ValueError, LookupError, TypeError) as error:
+        raise UnusableAnswer from error
+    if not complete:
+        raise UnusableAnswer
+    used = (body.get("meta") or {}).get("billed_units") or {}
+    await _save(connection, key, model, json.dumps(order), int(used.get("input_tokens") or 0), 0)
+    return order

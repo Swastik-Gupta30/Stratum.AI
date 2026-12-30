@@ -1,10 +1,12 @@
 """The published results of real filings, worked out again from the AI's saved replies."""
 
+import json
 from datetime import date
 
 import pytest
 
 from caace.accuracy import (
+    FILES,
     Answers,
     Reading,
     compare,
@@ -103,16 +105,22 @@ def test_the_search_was_scored_on_every_filing_that_is_not_set_aside():
     answers, readings, saved = load_answers(), load_readings()[2], load_search().filings
     known = {name for name, given in answers.items() if not given.held_back or name in readings}
     assert set(saved) == known
-    for name, ways in saved.items():
+    questions = json.loads((FILES / "questions.json").read_text(encoding="utf-8"))
+    for name, searched in saved.items():
         stated = {term for term, value in answers[name].terms.items() if value}
-        assert len(ways) == 3 and all(set(missed) <= stated for missed in ways.values()), name
+        assert len(searched.terms) == 4 and len(searched.questions) == 5, name
+        assert all(set(missed) <= stated for missed in searched.terms.values()), name
+        assert all(set(places) == stated for places in searched.questions.values()), name
+        assert stated <= set(questions[answers[name].event_type])
 
 
 def test_the_score_of_the_search():
     search, saved = measured().search, load_search().filings
-    assert [way.way for way in search.ways][0] == "keywords and meaning"
+    assert search.ways[0].way == "All three"
     for way in search.ways:
-        assert way.found + sum(len(missed[way.way]) for missed in saved.values()) == search.terms
+        assert way.found + sum(len(one.terms[way.way]) for one in saved.values()) == search.terms
+    for step in search.questions:
+        assert 0 < step.first <= step.top_five <= search.terms
     listed = sum(len(filing.labels) for filing in search.not_found)
     assert search.ways[0].found + listed == search.terms
 

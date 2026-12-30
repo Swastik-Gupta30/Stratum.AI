@@ -93,15 +93,19 @@ docker compose run --rm --no-deps -v ./backend/accuracy:/app/accuracy -v ./sampl
 
 The agents repaired eight terms and made two worse: both were rightly "Not found" and became "Needs check". Twelve filings are few, so this isn't proof yet.
 
-**Does the search find the right place?** The AI only reads the passages that the search picks. `backend/accuracy/compare_search.py` counts how often those hold the proof of a value, for the 313 values in the 29 filings that aren't set aside. It needs no AI quota.
+**Does the search find the right place?** The AI only reads the passages that the search picks. `backend/accuracy/compare_search.py` counts how often those hold the proof of a value, for the 313 values in the 29 filings that aren't set aside. For each value there is an everyday question, such as “When will I get the money?”, written before any search was tried on it. Each row adds one thing to the row above:
 
-| Search by | Found |
-|---|---|
-| Keywords and meaning, as CAACE does | 311 of 313 |
-| Only keywords | 306 of 313 |
-| Only meaning | 287 of 313 |
+| Search for a question | Best passage has the proof | One of the best 5 has it |
+|---|---|---|
+| Keywords and meaning, close to the search before | 15.6% | 47.2% |
+| + BM25 for the keywords | 14.3% | 47.6% |
+| + small pieces for the meaning | 20.1% | 55.9% |
+| + other wordings by AI | 38% | 68% |
+| + Cohere sorts the best 30, as CAACE does | 54.9% | 87.8% |
 
-All three bring up the cover page for names. That and the better reading of names took the first row from 306 to 311. Technojet's name, for example, was missed before.
+So Cohere and the other wordings help most, and BM25 alone changes almost nothing. The agent gets the best 5 and can search again or open pages, so a miss isn't yet a wrong answer.
+
+For the first reading, which knows the usual words for each term, there was little left to gain: the passages for the AI hold 312 of the 313 values. Without small pieces it is 309, and without BM25 310. The parts of the search were chosen on these same 29 filings, so expect less on others.
 
 ## Reviewing a filing
 
@@ -129,11 +133,21 @@ If two people work on the same filing, nobody can overwrite or approve something
 - **Ask:** an analyst can ask about a filing in their own words. An agent searches the filing, opens pages, and answers in short statements, each with its own quote and page. Code shows a statement only if its quote is in the PDF word for word and contains every number and date of the statement. Then the critic says whether the quote really means that, and a doubt is shown beside the statement. If nothing can be proven, the page says so.
 - **Explain this rule:** each SEBI check shows the exact words of the regulation, and an explanation in plain words that passes the same checks. The official text is there even if the AI fails.
 
-The checks prove where a statement comes from and that its numbers are right. Whether it says exactly what the quote means is judged by an AI, which can miss something. So the quote is always shown. A question takes two to six AI calls, and a rule is explained once and then saved.
+**How the search works.** People ask “When will I get the money?”, and the filing says “Last date of payment of consideration”. So the search has four parts:
+
+1. **Other wordings:** a small AI model rewrites the question as three short searches in the filing's own language.
+2. **BM25 and meaning:** for each wording, BM25 ranks the passages by their words, and an embedding model that runs in CAACE ranks them by meaning. The rankings are merged by reciprocal rank fusion.
+3. **Small-to-big:** the meaning is compared with small pieces of a passage, such as a few rows of a table, because a small piece is about one thing. The agent still gets the whole passage.
+4. **Reranking:** Cohere's `rerank-v5.0-pro` reads the best 30 passages and sorts them. If it can't be reached or its limit is used up, the search works without it, and “How the agent got there” says so.
+
+The agents use the same search when they look again in their own words. For the first reading, CAACE knows how filings usually word each term. There it searches by key phrases, BM25 and small pieces, without rewording or Cohere.
+
+The checks prove where a statement comes from and that its numbers are right. Whether it says exactly what the quote means is judged by an AI, which can miss something. So the quote is always shown. A question takes three to seven AI calls, and a rule is explained once and then saved.
 
 ```mermaid
 flowchart LR
-    question([Question]) --> search[Search the filing]
+    question([Question]) --> reword[AI rewords the question]
+    reword --> search[Search the filing]
     search --> agent[Agent chooses a move]
     agent -- search or open a page --> tools[Tools]
     tools --> agent
@@ -208,7 +222,7 @@ Every rate and rule is listed with its official source in [LEGAL_SOURCES.md](LEG
 
 You need [Docker](https://docs.docker.com/get-started/get-docker/) and a free [Groq API key](https://console.groq.com/keys).
 
-1. Copy `.env.example` to `.env` and paste your key after `GROQ_API_KEY=`.
+1. Copy `.env.example` to `.env` and paste your key after `GROQ_API_KEY=`. A free [Cohere key](https://dashboard.cohere.com/api-keys) after `COHERE_API_KEY=` is optional: it makes the search for questions better. The free one isn't meant for commercial use, and the searched passages are sent to Cohere.
 2. Start everything:
 
    ```bash
@@ -232,8 +246,8 @@ If it stops with "CAACE can't start", the lines below that message name the sett
 ```
 React app ──► FastAPI ──► Postgres (data, job queue and workflow progress)
                              ▲
-                  Worker ────┘        Groq (AI), used through backend/caace/ai.py
-             (LangGraph workflow)
+                  Worker ────┘        Groq (AI) and Cohere (reranking), used
+             (LangGraph workflow)     through backend/caace/ai.py
 ```
 
 | Folder | Contents |

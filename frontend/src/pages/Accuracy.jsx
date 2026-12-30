@@ -217,53 +217,42 @@ function Agents({ agents }) {
   )
 }
 
-const waysToSearch = {
-  'keywords and meaning': 'Keywords and meaning, as CAACE does',
-  'only keywords': 'Only keywords',
-  'only meaning': 'Only meaning',
-}
-
 function Search({ search }) {
-  const { ways, terms, filings, not_found: notFound, measured_on: measuredOn } = search
+  const { ways, questions, terms, filings, not_found: notFound, measured_on: measuredOn } = search
   return (
     <section aria-label="Does the search find the right place?" className="mt-12 max-w-2xl">
       <h2 className="mb-2 text-xl font-bold">Does the search find the right place?</h2>
       <p className="mb-3 text-muted">
-        The AI only reads the passages that the search picks. This counts how often they hold the
-        proof of a value, without any AI writing text: {terms} values in {filings} filings, on{' '}
-        {date(measuredOn)}.
+        The AI only reads the passages that the search picks. These tables count how often they hold
+        the proof of a value: {terms} values in {filings} filings, on {date(measuredOn)}. CAACE was
+        built with these filings, so expect less on others.
       </p>
-      <table className="w-full text-left tabular-nums">
-        <thead className="text-sm text-muted">
-          <tr>
-            <th scope="col" className="py-2 font-semibold">
-              Search by
-            </th>
-            <th scope="col" className="py-2 pl-3 text-right font-semibold">
-              Found
-            </th>
-            <th scope="col" className="py-2 pl-3 text-right font-semibold">
-              Share
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {ways.map(({ way, found }, index) => (
-            <tr
-              key={way}
-              className={`border-t border-line last:border-b ${index === 0 ? 'font-semibold' : ''}`}
-            >
-              <th scope="row" className="py-2.5 font-[inherit]">
-                {waysToSearch[way] ?? way}
-              </th>
-              <td className="py-2.5 pl-3 text-right whitespace-nowrap">
-                {found} of {terms}
-              </td>
-              <td className="py-2.5 pl-3 text-right">{share(found, terms)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <h3 className="mt-6 mb-1 font-bold">For questions</h3>
+      <p className="mb-2 text-muted">
+        One everyday question for each value, such as “When will I get the money?”. Each row adds one
+        thing to the row above. The last one is what CAACE does.
+      </p>
+      <Table
+        head={['Search', 'Best passage', 'In the best 5']}
+        rows={questions.map(({ step, first, top_five: topFive }, index) => ({
+          name: index === 0 ? step : `+ ${step}`,
+          cells: [share(first, terms), share(topFive, terms)],
+          isUsed: index === questions.length - 1,
+        }))}
+      />
+      <h3 className="mt-8 mb-1 font-bold">For the first reading</h3>
+      <p className="mb-2 text-muted">
+        Here CAACE knows how filings usually word each term, so it searches by key phrases, by BM25
+        and by the meaning of small pieces. The first row is what CAACE does.
+      </p>
+      <Table
+        head={['Search', 'Found', 'Share']}
+        rows={ways.map(({ way, found }, index) => ({
+          name: way,
+          cells: [`${found} of ${terms}`, share(found, terms)],
+          isUsed: index === 0,
+        }))}
+      />
       {notFound.length > 0 && (
         <details className="mt-3">
           <summary className="cursor-pointer text-sm font-semibold">
@@ -333,3 +322,40 @@ function Filing({ result }) {
 }
 
 const single = { unsure: 'needs a check', missed: 'missed', wrong: 'wrong but Verified' }
+
+function Table({ head, rows }) {
+  return (
+    <table className="w-full text-left tabular-nums">
+      <thead className="text-sm text-muted">
+        <tr>
+          {head.map((title, index) => (
+            <th
+              key={title}
+              scope="col"
+              className={`py-2 font-semibold ${index === 0 ? '' : 'pl-3 text-right'}`}
+            >
+              {title}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ name, cells, isUsed }) => (
+          <tr
+            key={name}
+            className={`border-t border-line last:border-b ${isUsed ? 'font-semibold' : ''}`}
+          >
+            <th scope="row" className={`py-2.5 ${isUsed ? 'font-semibold' : 'font-normal'}`}>
+              {name}
+            </th>
+            {cells.map((cell, index) => (
+              <td key={index} className="py-2.5 pl-3 text-right whitespace-nowrap">
+                {cell}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

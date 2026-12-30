@@ -104,6 +104,12 @@ class SearchWay(BaseModel):
     found: int
 
 
+class SearchStep(BaseModel):
+    step: str
+    first: int  # how often the best passage held the proof
+    top_five: int  # and one of the best five, which is what the agent gets for a question
+
+
 class NotFound(BaseModel):
     company: str
     labels: list[str]
@@ -117,13 +123,20 @@ class Search(BaseModel):
     terms: int
     ways: list[SearchWay]  # the first is the one that CAACE uses
     not_found: list[NotFound]  # by that one
+    questions: list[SearchStep]  # each adds one thing, and the last is the one that CAACE uses
+
+
+class Searched(BaseModel):
+    terms: dict[str, list[str]]  # for each way: the terms whose proof the AI wouldn't get
+    # For each way and term: the place of the first passage with the proof, for a question about it.
+    questions: dict[str, dict[str, int | None]]
 
 
 class SavedSearch(BaseModel):
-    """See accuracy/search.json: for each filing and each way, the terms without a proof."""
+    """See accuracy/search.json."""
 
     measured_on: date
-    filings: dict[str, dict[str, list[str]]]
+    filings: dict[str, Searched]
 
 
 class Total(BaseModel):
@@ -283,8 +296,11 @@ def _search(answers: dict[str, Answers]) -> Search:
     saved = load_search()
     asked = sum(1 for name in saved.filings for value in answers[name].terms.values() if value)
     missed: Counter[str] = Counter()
-    for ways in saved.filings.values():
-        missed.update({way: len(names) for way, names in ways.items()})
+    places: dict[str, list[int | None]] = {}
+    for searched in saved.filings.values():
+        missed.update({way: len(names) for way, names in searched.terms.items()})
+        for way, by_term in searched.questions.items():
+            places.setdefault(way, []).extend(by_term.values())
     used = next(iter(missed))
     return Search(
         measured_on=saved.measured_on,
@@ -294,10 +310,21 @@ def _search(answers: dict[str, Answers]) -> Search:
         not_found=[
             NotFound(
                 company=answers[name].company,
-                labels=[EVENTS[answers[name].event_type].fields[term].label for term in ways[used]],
+                labels=[
+                    EVENTS[answers[name].event_type].fields[term].label
+                    for term in searched.terms[used]
+                ],
             )
-            for name, ways in saved.filings.items()
-            if ways[used]
+            for name, searched in saved.filings.items()
+            if searched.terms[used]
+        ],
+        questions=[
+            SearchStep(
+                step=way,
+                first=sum(1 for place in found if place == 1),
+                top_five=sum(1 for place in found if place and place <= 5),
+            )
+            for way, found in places.items()
         ],
     )
 

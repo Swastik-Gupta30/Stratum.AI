@@ -179,6 +179,7 @@ def _lines(words: Iterable[dict[str, Any]]) -> list[list[dict[str, Any]]]:
 
 _HEADING = re.compile(r"\d{1,2}\s?\.?\s+[A-Z][A-Z0-9 ,&/()'’-]{5,90}")
 PASSAGE_LIMIT = 1200
+PIECE_LIMIT = 300
 
 
 @dataclass(frozen=True)
@@ -220,12 +221,25 @@ def split_into_passages(pages: list[Page]) -> list[Passage]:
     return passages
 
 
-def _fit(line: str) -> list[str]:
-    """Cut a line that is longer than a whole passage, between words where possible."""
+def split_into_pieces(text: str) -> list[str]:
+    """Cut a passage into small pieces, such as a few rows of a table. A small piece is about one
+    thing, so its meaning fits a question better than the meaning of the whole passage.
+    """
+    pieces: list[str] = []
+    for line in (part for full in text.splitlines() for part in _fit(full, PIECE_LIMIT)):
+        if pieces and len(pieces[-1]) + len(line) < PIECE_LIMIT:
+            pieces[-1] += "\n" + line
+        else:
+            pieces.append(line)
+    return pieces
+
+
+def _fit(line: str, limit: int = PASSAGE_LIMIT) -> list[str]:
+    """Cut a line that is longer than the limit, between words where possible."""
     parts = []
-    while len(line) > PASSAGE_LIMIT:
-        cut = line.rfind(" ", 1, PASSAGE_LIMIT + 1)
-        cut = cut if cut > 0 else PASSAGE_LIMIT
+    while len(line) > limit:
+        cut = line.rfind(" ", 1, limit + 1)
+        cut = cut if cut > 0 else limit
         parts.append(line[:cut])
         line = line[cut:].lstrip()
     return [*parts, line] if line.strip() else parts

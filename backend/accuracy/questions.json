@@ -1,0 +1,61 @@
+{
+ "BUYBACK": {
+  "company_name": "Which company is buying back its shares?",
+  "offer_price": "How much will I get for each share?",
+  "max_shares": "How many shares will the company buy at most?",
+  "offer_size": "How much money will the company spend in total?",
+  "size_percent": "How big is the buyback compared with the company's capital and reserves?",
+  "record_date": "On which day must I own the shares to take part?",
+  "letter_date": "When will the offer letter be sent to me?",
+  "open_date": "From when can I offer my shares?",
+  "close_date": "What is the last day to offer my shares?",
+  "payment_date": "When will I get the money?",
+  "small_ratio": "How many of my shares will be accepted if I'm a small shareholder?",
+  "general_ratio": "How many shares will be accepted from shareholders who aren't small?",
+  "record_price": "What was the share price on the record date?",
+  "promoters_participate": "Will the promoters sell their own shares too?"
+ },
+ "OPEN_OFFER": {
+  "company_name": "Which company's shares do the buyers want?",
+  "offer_price": "How much will I get for each share?",
+  "max_shares": "How many shares do the buyers want?",
+  "size_percent": "What part of the company do the buyers want to buy with this offer?",
+  "offer_size": "How much will the buyers pay if everyone accepts?",
+  "identified_date": "On which day is it decided who gets the offer letter?",
+  "letter_date": "When will the offer letter be sent to me?",
+  "open_date": "From when can I offer my shares?",
+  "close_date": "What is the last day to offer my shares?",
+  "payment_date": "When will I get the money?",
+  "acquirer": "Who is making the offer?",
+  "negotiated_price": "What price did the buyers agree with the sellers?",
+  "average_price": "What was the average market price of the share before the offer?"
+ },
+ "RIGHTS_ISSUE": {
+  "company_name": "Which company is issuing new shares?",
+  "offer_price": "What does one new share cost?",
+  "max_shares": "How many new shares are issued?",
+  "offer_size": "How much money does the company want to raise?",
+  "record_date": "On which day must I own shares to get the right to buy new ones?",
+  "open_date": "From when can I apply?",
+  "renounce_date": "Until when can I sell my rights on the exchange?",
+  "close_date": "What is the last day to apply?",
+  "allotment_date": "When will I get the new shares?",
+  "rights_ratio": "How many new shares can I buy for the shares I own?"
+ },
+ "MERGER": {
+  "company_name": "Which company will disappear?",
+  "acquirer": "Which company takes over the other?",
+  "appointed_date": "From which date does the merger count for the accounts?",
+  "effective_date": "When did the merger take effect?",
+  "record_date": "On which day must I own shares to get the new ones?",
+  "share_ratio": "How many new shares will I get for my old ones?"
+ },
+ "DEMERGER": {
+  "company_name": "Which company is splitting off a business?",
+  "acquirer": "Which company gets the business?",
+  "appointed_date": "From which date does the split count for the accounts?",
+  "effective_date": "When did the split take effect?",
+  "record_date": "On which day must I own shares to get the new ones?",
+  "share_ratio": "How many shares of the new company will I get?"
+ }
+}

@@ -6,6 +6,7 @@ import json
 import httpx
 import pytest
 
+from caace import search
 from caace.agents import Doubt, doubt_in
 from caace.regulations import PROVISIONS
 from caace.rules import RULES
@@ -24,10 +25,14 @@ class Brain:
 
     def __init__(self, *moves, doubts: dict[str, str] | None = None) -> None:
         self.moves, self.doubts, self.asked = list(moves), doubts or {}, []
+        self.wordings: list[str] = ["Intention to participate"]
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         question = json.loads(request.content)
         asked = question["response_format"]["json_schema"]
+        if asked["name"] == "Searches":
+            found = {"searches": self.wordings}
+            return httpx.Response(200, json=fake_groq.completion(json.dumps(found)))
         self.asked.append((asked["name"], question["messages"][1]["content"]))
         if asked["name"] == "Doubts":
             found = {
@@ -71,8 +76,9 @@ async def test_an_answer_with_its_source(api, filing, groq_replies):
     assert "intention to not participate" in point["quote"] and point["quote_boxes"]
     assert (found["left_out"], found["error"]) == (0, None)
     assert found["steps"] == [
-        "Searched for the question. Best passages: page 1, 2, 3.",
-        "Searched for “intention of promoters”. Best passages: page none.",
+        "Put the question in the filing's words: “Intention to participate”.",
+        "Searched for the question. Best passages, sorted by Cohere: page 1, 2, 3.",
+        "Searched for “intention of promoters”. It brought nothing new.",
         "Proven statements: 1 of 1.",
         "The critic agreed with 1 of 1.",
     ]
@@ -119,23 +125,25 @@ NO_FORMAT = httpx.Response(
 async def test_an_unusable_reply_costs_a_move(api, filing, groq_replies):
     brain = Brain([fake_groq.PROMOTERS])
     await put(api, filing)
-    groq_replies += [NO_FORMAT, brain, brain]
+    groq_replies += [brain, NO_FORMAT, brain, brain]
     await work()
     [found] = (await details(api, filing["id"]))["questions"]
     assert len(found["points"]) == 1
     assert "It had no usable format" in brain.asked[0][1] and "Moves left: 2" in brain.asked[0][1]
 
     await put(api, filing, "And only unusable replies?")
-    groq_replies[:] = [NO_FORMAT] * 4
+    groq_replies[:] = [NO_FORMAT] * 5
     await work()
     found = (await details(api, filing["id"]))["questions"][0]
     assert found["error"] == "The AI's answer didn't have the expected format."
+    assert found["steps"][0].startswith("Couldn't put the question in the filing's words: The AI's")
+    assert found["steps"][1].startswith("Searched for the question. Best passages")
 
 
 async def test_a_proven_statement_survives_an_unusable_last_reply(api, filing, groq_replies):
     brain = Brain([fake_groq.PROMOTERS, NOT_THERE], [NOT_THERE], [NOT_THERE])
     await put(api, filing)
-    groq_replies += [brain, brain, brain, NO_FORMAT, brain]
+    groq_replies += [brain, brain, brain, brain, NO_FORMAT, brain]
     await work()
     [found] = (await details(api, filing["id"]))["questions"]
     assert (len(found["points"]), found["left_out"]) == (1, 1)
@@ -146,6 +154,46 @@ async def test_a_passage_is_shown_only_once(api, filing, groq_replies):
     await answered(api, filing, groq_replies, brain)
     for _, asked in brain.asked[:2]:
         assert " ".join(asked.split()).count("their intention to not participate") == 1
+
+
+async def test_a_question_is_answered_without_cohere(api, filing, groq_replies, cohere_replies):
+    cohere_replies.append(httpx.Response(429))
+    found = await answered(api, filing, groq_replies, Brain([fake_groq.PROMOTERS]))
+    assert (len(found["points"]), found["error"]) == (1, None)
+    assert found["steps"][1] == (
+        "Searched for the question. Best passages: page 1, 2, 3. "
+        "Cohere didn't sort them: The Cohere usage limit is reached."
+    )
+
+
+async def test_the_other_words_are_searched_for_too(api, filing, groq_replies, monkeypatch):
+    searched, find = [], search.find
+
+    async def watched(connection, filing_id, searches, limit):
+        searched.append(searches)
+        return await find(connection, filing_id, searches, limit)
+
+    monkeypatch.setattr(search, "find", watched)
+    brain = Brain({"tool": "search", "words": "promoters"}, [fake_groq.PROMOTERS])
+    await answered(api, filing, groq_replies, brain)
+    assert searched == [[QUESTION, "Intention to participate"], ["promoters"]]
+
+
+async def test_other_words_for_the_question_are_tidied(api, filing, groq_replies):
+    brain = Brain([fake_groq.PROMOTERS])
+    brain.wordings = ["Section 115 tax", "Record  Date", " ", "Record Date", "a" * 400]
+    brain.wordings += ["Promoters", "Too many"]
+    found = await answered(api, filing, groq_replies, brain)
+    long = f"{'a' * 299}…"
+    assert found["steps"][0].endswith(f"words: “Record Date”, “{long}”, “Promoters”.")
+    brain = Brain([fake_groq.PROMOTERS])
+    brain.wordings = ["Limit of 200 shares", "Limit of 300 shares"]
+    found = await answered(api, filing, groq_replies, brain, "May I offer 200 shares?")
+    assert found["steps"][0].endswith("words: “Limit of 200 shares”.")
+    brain = Brain([fake_groq.PROMOTERS])
+    brain.wordings = []
+    found = await answered(api, filing, groq_replies, brain, "And without any?")
+    assert found["steps"][0].startswith("Searched for the question.")
 
 
 async def test_the_critic_can_only_doubt(api, filing, groq_replies):

@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import uuid
@@ -12,6 +13,7 @@ from psycopg.rows import dict_row
 
 from caace import ai, auth, status
 from caace.config import get_settings
+from tests import fake_groq
 
 BACKEND = Path(__file__).parents[1]
 
@@ -25,6 +27,8 @@ def database() -> Iterator[str]:
     os.environ["GROQ_API_KEY"] = "test-key"  # so tests can never spend real quota
     os.environ["LLM_MODEL"] = "test/model"
     os.environ["CRITIC_MODEL"] = "test/critic"
+    os.environ["COHERE_API_KEY"] = "test-key"
+    os.environ["RERANK_MODEL"] = "test/rerank"
     get_settings.cache_clear()
     with psycopg.connect(server, autocommit=True) as admin:
         admin.execute(f'CREATE DATABASE "{name}"')
@@ -76,6 +80,24 @@ def groq_replies(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[Reply]]:
     monkeypatch.setattr(ai, "_client", lambda: client)
     monkeypatch.setattr(status, "_ai_result", None)
     yield replies
+
+
+@pytest.fixture(autouse=True)
+def cohere_replies(monkeypatch: pytest.MonkeyPatch) -> list[Reply]:
+    """Fake Cohere at the network level. It sorts by shared words, unless the list has replies."""
+    replies: list[Reply] = []
+
+    def send(request: httpx.Request) -> httpx.Response:
+        if not replies:
+            return httpx.Response(200, json=fake_groq.rerank(json.loads(request.content)))
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply(request) if callable(reply) else reply
+
+    client = httpx.AsyncClient(base_url="http://cohere", transport=httpx.MockTransport(send))
+    monkeypatch.setattr(ai, "_cohere", lambda: client)
+    return replies
 
 
 @pytest.fixture

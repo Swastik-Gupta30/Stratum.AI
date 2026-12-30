@@ -68,7 +68,11 @@ async def _ai() -> Service:
     try:
         await check_models()
         settings = get_settings()
-        message = f"Using {settings.llm_model}, checked by {settings.critic_model}."
+        message = f"Using {settings.llm_model}, checked by {settings.critic_model}. " + (
+            f"{settings.rerank_model} of Cohere sorts what searches find."
+            if settings.cohere_api_key.get_secret_value()
+            else "Without a COHERE_API_KEY, nothing sorts what searches find."
+        )
         service = Service(id="ai", ok=True, message=message)
     except AIError as error:
         service = Service(id="ai", ok=False, message=str(error))

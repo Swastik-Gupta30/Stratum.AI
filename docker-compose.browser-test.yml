@@ -8,6 +8,9 @@ x-env: &env
   GROQ_BASE_URL: http://groq:8000
   LLM_MODEL: test/model
   CRITIC_MODEL: test/critic
+  COHERE_API_KEY: not-a-real-key
+  COHERE_BASE_URL: http://groq:8000
+  RERANK_MODEL: test/rerank
 
 services:
   api:

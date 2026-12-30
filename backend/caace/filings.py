@@ -82,8 +82,7 @@ async def parse(connection: Connection, filing_id: str) -> None:
     if not row:
         raise PdfError("The uploaded file is missing. Upload it again.")
     pages = await read_pages(row["content"])
-    passages = split_into_passages(pages)
-    vectors = await search.embed([passage.text for passage in passages])
+    passages = await search.prepare(split_into_passages(pages))
 
     async with connection.transaction(), connection.cursor() as rows:
         await rows.executemany(
@@ -93,13 +92,7 @@ async def parse(connection: Connection, filing_id: str) -> None:
                 for page in pages
             ],
         )
-        await rows.executemany(
-            "INSERT INTO passages (filing_id, page, text, meaning) VALUES (%s, %s, %s, %s)",
-            [
-                (filing_id, passage.page, passage.text, vector)
-                for passage, vector in zip(passages, vectors, strict=True)
-            ],
-        )
+        await search.save(connection, filing_id, passages)
 
 
 @asynccontextmanager

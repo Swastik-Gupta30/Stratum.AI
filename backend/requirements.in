@@ -3,6 +3,7 @@ fastapi
 fastembed
 fpdf2
 groq
+httpx
 langgraph
 langgraph-checkpoint-postgres
 pdfplumber

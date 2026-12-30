@@ -71,6 +71,7 @@ httpcore2==2.18.3
     # via httpx2
 httpx==0.29.0
     # via
+    #   -r requirements.in
     #   groq
     #   langchain-core
     #   langgraph-sdk

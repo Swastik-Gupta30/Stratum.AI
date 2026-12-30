@@ -198,6 +198,8 @@ test('a question is answered with a place in the PDF', async ({ page, browser },
   await expect(statement).toContainText('Page 3', { timeout: 60_000 })
   await expect(statement).toContainText('“have expressed their intention to not participate')
   await answer.getByText('How the agent got there').click()
+  await expect(answer).toContainText('“Intention to participate in the Buyback”.')
+  await expect(answer).toContainText('Searched for the question. Best passages, sorted by Cohere:')
   await expect(answer).toContainText('Searched for “intention to participate”.')
   await expect(answer).toContainText('The critic agreed with 1 of 1.')
 
@@ -224,12 +226,17 @@ test('a question is answered with a place in the PDF', async ({ page, browser },
   await expect(await ask('What is the weather?')).toContainText(
     'The agent found nothing in this filing that answers this.',
   )
+  // Cohere can fail, and the question is answered all the same.
+  const plain = await ask('What do the promoters do without Cohere?')
+  await expect(plain).toContainText('No, the promoters said on February 25')
+  await plain.getByText('How the agent got there').click()
+  await expect(plain).toContainText("Cohere didn't sort them: The Cohere usage limit is reached.")
   await page.reload()
-  await expect(questions).toHaveCount(4)
+  await expect(questions).toHaveCount(5)
 
   await signIn(page, 'viewer')
   await page.reload()
-  await expect(questions).toHaveCount(4)
+  await expect(questions).toHaveCount(5)
   await expect(page.getByLabel('Ask about this filing')).toHaveCount(0)
 })
 

@@ -153,8 +153,8 @@ async def read(name: str, given: Answers) -> Reading:
         cursor = await connection.execute(
             """SELECT count(*) AS calls,
                       coalesce(sum(prompt_tokens + completion_tokens), 0) AS tokens
-               FROM ai_replies WHERE created_at >= %s""",
-            [begin["now"]],
+               FROM ai_replies WHERE created_at >= %s AND model <> %s""",
+            [begin["now"], get_settings().rerank_model],
         )
         cost = await cursor.fetchone()
         assert cost

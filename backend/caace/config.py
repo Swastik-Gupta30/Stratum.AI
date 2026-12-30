@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     llm_model: Required = "openai/gpt-oss-120b"
     # Another model than the first: it sees other mistakes, and has a limit of its own at Groq.
     critic_model: Required = "qwen/qwen3.8-27b"
+    # Without a key, searches work without this last step and say so.
+    cohere_api_key: SecretStr = SecretStr("")
+    rerank_model: Required = "rerank-v5.0-pro"
+    cohere_base_url: Required = "https://api.cohere.com"
 
 
 @lru_cache

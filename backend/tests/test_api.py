@@ -1,8 +1,10 @@
 import httpx
 import psycopg
 import pytest
+from pydantic import SecretStr
 
 from caace.buyback import BuybackInput
+from caace.config import get_settings
 from tests.test_buyback import INFOSYS, ONLY_CHECKS
 
 
@@ -39,7 +41,16 @@ async def services(api) -> dict[str, dict]:
 async def test_all_services_working(api, db, groq_replies):
     add_worker(db, "5 seconds")
     groq_replies.append(MODEL_FOUND)
-    assert all(s["ok"] for s in (await services(api)).values())
+    found = await services(api)
+    assert all(s["ok"] for s in found.values())
+    assert "test/rerank of Cohere" in found["ai"]["message"]
+
+
+async def test_says_when_cohere_is_not_set_up(api, db, groq_replies, monkeypatch):
+    monkeypatch.setattr(get_settings(), "cohere_api_key", SecretStr(""))
+    groq_replies.append(MODEL_FOUND)
+    ai = (await services(api))["ai"]
+    assert ai["ok"] and "Without a COHERE_API_KEY" in ai["message"]
 
 
 @pytest.mark.parametrize("heartbeat_age", [None, "31 seconds"])

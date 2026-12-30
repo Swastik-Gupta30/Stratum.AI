@@ -271,7 +271,7 @@ async def look_again(
     seen = [
         Seen(f"Search for {field.label}", passages_text(found))
         for field in asked
-        if (found := await search.find(connection, filing_id, field.wording, field.keywords, 3))
+        if (found := await search.find_for_term(connection, filing_id, field, 3))
     ]
     answer: dict[str, Claim] = {}
     for number in range(1, MAX_MOVES + 1):
@@ -330,18 +330,25 @@ async def use_tool(
     """
     if move.tool == "search" and move.words and move.words.strip():
         words = shorten(move.words)
-        best = await search.find(connection, filing_id, words, search.any_of(words), 10)
-        found = [passage for passage in best if passage.text not in known][:4]
-        places = ", ".join(str(number) for number in sorted({passage.page for passage in found}))
-        return f"Searched for “{words}”. Best passages: page {places or 'none'}.", passages_text(
-            found
-        )
+        best = await search.find(connection, filing_id, [words], 10)
+        new = [passage for passage in best.passages if passage.text not in known][:4]
+        return f"Searched for “{words}”. {found_text(new, best.problem)}", passages_text(new)
     if move.tool == "open_page" and move.page is not None:
         for page in pages:
             if page.number == move.page:
                 return f"Opened page {page.number}.", page.text[: SEEN_CHARACTERS // 2]
         return f"Asked for page {move.page}, which doesn't exist.", "There is no such page."
     return "Made a move that was incomplete.", f"`{move.tool}` was missing what it needs."
+
+
+def found_text(found: list[Passage], problem: str | None) -> str:
+    """What a search brought, for people."""
+    if not found:
+        return "It brought nothing new."
+    places = ", ".join(str(page) for page in sorted({passage.page for passage in found}))
+    if problem:
+        return f"Best passages: page {places}. Cohere didn't sort them: {problem}"
+    return f"Best passages, sorted by Cohere: page {places}."
 
 
 def passages_text(found: list[Passage]) -> str:

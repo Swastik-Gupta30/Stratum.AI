@@ -1,4 +1,4 @@
-"""A stand-in for Groq that knows the made-up filings in tests/files.
+"""A stand-in for Groq and Cohere that knows the made-up filings in tests/files.
 
 Run as a server it lets the browser tests use the real API, worker and database without a key.
 """
@@ -303,6 +303,8 @@ def answer(question: dict) -> dict:
     if asked["name"] == "Summary":
         texts = [summary for words, summary in SUMMARIES.items() if words in text]
         return completion(json.dumps({"text": [*texts, SUMMARY][0]}))
+    if asked["name"] == "Searches":
+        return completion(json.dumps({"searches": ["Intention to participate in the Buyback"]}))
     if asked["name"] == "Doubts":
         doubts = dict.fromkeys(names)
         for name in names:
@@ -343,6 +345,17 @@ def answer(question: dict) -> dict:
     return completion(json.dumps(terms))
 
 
+def rerank(question: dict) -> dict:
+    """Cohere's reply: the texts with most words of the query come first."""
+    words = set(re.findall(r"\w+", question["query"].lower()))
+    results = [
+        {"index": place, "relevance_score": len(words & set(re.findall(r"\w+", text.lower())))}
+        for place, text in enumerate(question["documents"])
+    ]
+    results.sort(key=lambda result: -result["relevance_score"])
+    return {"results": results, "meta": {"billed_units": {"input_tokens": 100}}}
+
+
 class Handler(BaseHTTPRequestHandler):
     refused: set[str] = set()
 
@@ -360,6 +373,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         question = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path == "/v2/rerank":
+            # So that a test can see what happens without Cohere.
+            limited = "without Cohere" in question["query"]
+            self.reply(429, {"message": "limit"}) if limited else self.reply(200, rerank(question))
+            return
         text = " ".join(question["messages"][1]["content"].split())
         found = COMPANY.search(text)
         company = found[1] if found else "Banyan Looms Limited"

@@ -1,6 +1,6 @@
 import httpx
 import pytest
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, SecretStr
 
 from caace import ai
 from tests import fake_groq
@@ -59,3 +59,43 @@ async def test_a_bad_answer_is_not_saved(connection, groq_replies):
     with pytest.raises(ai.AIError):
         await ai.ask(connection, "system", "user", Price)
     assert await ai.ask(connection, "system", "user", Price) == Price(price="1800")
+
+
+# ---- Cohere ----
+
+
+async def test_cohere_sorts_and_the_order_is_saved(connection, cohere_replies):
+    texts = ["about something else", "the record date is in June", "no date"]
+    cohere_replies.append(
+        httpx.Response(200, json=fake_groq.rerank({"query": "record date", "documents": texts}))
+    )
+    cohere_replies.append(httpx.Response(500))  # a second request would fail
+    for _ in range(2):
+        assert await ai.rerank(connection, "record date", texts) == [1, 2, 0]
+
+
+@pytest.mark.parametrize(
+    ("reply", "message"),
+    [
+        (httpx.Response(401), "COHERE_API_KEY"),
+        (httpx.Response(404), 'no model named "test/rerank"'),
+        (httpx.Response(429), "Cohere usage limit"),
+        (httpx.Response(500), "HTTP 500"),
+        (httpx.ConnectError("down"), "can't be reached"),
+        (httpx.Response(200, text="not json"), "expected format"),
+        (httpx.Response(200, json={}), "expected format"),
+        (httpx.Response(200, json={"results": [{"index": 0}]}), "expected format"),
+        (httpx.Response(200, json={"results": [{"index": 1}, {"index": 1}]}), "expected format"),
+    ],
+)
+async def test_cohere_failures_explain_themselves(connection, cohere_replies, reply, message):
+    cohere_replies.append(reply)
+    with pytest.raises(ai.AIError, match=message):
+        await ai.rerank(connection, "query", ["one", "two"])
+
+
+async def test_without_a_cohere_key_nothing_is_sent(connection, cohere_replies, monkeypatch):
+    monkeypatch.setattr(ai.get_settings(), "cohere_api_key", SecretStr(""))
+    cohere_replies.append(AssertionError("a request was sent"))
+    with pytest.raises(ai.AIError, match="no COHERE_API_KEY"):
+        await ai.rerank(connection, "query", ["one"])

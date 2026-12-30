@@ -2,206 +2,2173 @@
  "measured_on": "2026-12-30",
  "filings": {
   "infosys-2025": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "size_percent"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": null,
+     "offer_price": 2,
+     "max_shares": 1,
+     "offer_size": 6,
+     "size_percent": 12,
+     "record_date": 4,
+     "letter_date": 3,
+     "open_date": 13,
+     "close_date": 20,
+     "payment_date": null,
+     "small_ratio": 15,
+     "general_ratio": 12,
+     "record_price": 4,
+     "promoters_participate": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": 26,
+     "offer_price": 2,
+     "max_shares": 1,
+     "offer_size": 5,
+     "size_percent": 5,
+     "record_date": 1,
+     "letter_date": 6,
+     "open_date": 12,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 10,
+     "general_ratio": 9,
+     "record_price": 3,
+     "promoters_participate": 1
+    },
+    "Small pieces for the meaning": {
+     "company_name": 8,
+     "offer_price": 3,
+     "max_shares": 2,
+     "offer_size": 5,
+     "size_percent": 5,
+     "record_date": 1,
+     "letter_date": 3,
+     "open_date": 7,
+     "close_date": 3,
+     "payment_date": null,
+     "small_ratio": 7,
+     "general_ratio": 9,
+     "record_price": 1,
+     "promoters_participate": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 2,
+     "offer_price": 1,
+     "max_shares": 2,
+     "offer_size": 1,
+     "size_percent": 3,
+     "record_date": 1,
+     "letter_date": 5,
+     "open_date": 1,
+     "close_date": 5,
+     "payment_date": null,
+     "small_ratio": 5,
+     "general_ratio": 7,
+     "record_price": 1,
+     "promoters_participate": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 2,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 1,
+     "open_date": 7,
+     "close_date": 6,
+     "payment_date": null,
+     "small_ratio": 4,
+     "general_ratio": 1,
+     "record_price": 1,
+     "promoters_participate": 1
+    }
+   }
   },
   "gocolors-2026": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": null,
+     "offer_price": 7,
+     "max_shares": 1,
+     "offer_size": 5,
+     "size_percent": 2,
+     "record_date": 10,
+     "letter_date": 3,
+     "open_date": null,
+     "close_date": 7,
+     "payment_date": null,
+     "small_ratio": 13,
+     "general_ratio": 11,
+     "record_price": 6,
+     "promoters_participate": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": 16,
+     "offer_price": 8,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 6,
+     "letter_date": 3,
+     "open_date": 29,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 7,
+     "general_ratio": 5,
+     "record_price": 3,
+     "promoters_participate": 1
+    },
+    "Small pieces for the meaning": {
+     "company_name": 12,
+     "offer_price": 3,
+     "max_shares": 1,
+     "offer_size": 2,
+     "size_percent": 1,
+     "record_date": 3,
+     "letter_date": 2,
+     "open_date": null,
+     "close_date": 1,
+     "payment_date": 19,
+     "small_ratio": 4,
+     "general_ratio": 5,
+     "record_price": 1,
+     "promoters_participate": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 18,
+     "offer_price": 1,
+     "max_shares": 2,
+     "offer_size": 1,
+     "size_percent": 2,
+     "record_date": 1,
+     "letter_date": 4,
+     "open_date": 4,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 6,
+     "general_ratio": 9,
+     "record_price": 3,
+     "promoters_participate": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 6,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 2,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 1,
+     "open_date": 4,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 3,
+     "general_ratio": 1,
+     "record_price": 1,
+     "promoters_participate": 1
+    }
+   }
   },
   "nureca-2025": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "size_percent"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 24,
+     "offer_price": 9,
+     "max_shares": 4,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 4,
+     "open_date": null,
+     "close_date": 8,
+     "payment_date": null,
+     "small_ratio": 4,
+     "general_ratio": 3,
+     "record_price": 1,
+     "promoters_participate": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": 21,
+     "offer_price": 9,
+     "max_shares": 3,
+     "offer_size": 2,
+     "size_percent": 3,
+     "record_date": 5,
+     "letter_date": 3,
+     "open_date": 18,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 7,
+     "general_ratio": 4,
+     "record_price": 1,
+     "promoters_participate": 1
+    },
+    "Small pieces for the meaning": {
+     "company_name": 3,
+     "offer_price": 4,
+     "max_shares": 1,
+     "offer_size": 2,
+     "size_percent": 3,
+     "record_date": 1,
+     "letter_date": 2,
+     "open_date": 27,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 6,
+     "general_ratio": 4,
+     "record_price": 2,
+     "promoters_participate": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 9,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 4,
+     "record_date": 1,
+     "letter_date": 9,
+     "open_date": 1,
+     "close_date": 3,
+     "payment_date": null,
+     "small_ratio": 5,
+     "general_ratio": 8,
+     "record_price": 1,
+     "promoters_participate": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 4,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 2,
+     "record_date": 1,
+     "letter_date": 2,
+     "open_date": 4,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 3,
+     "general_ratio": 1,
+     "record_price": 1,
+     "promoters_participate": 2
+    }
+   }
   },
   "shardul-2026": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": null,
+     "offer_price": 6,
+     "max_shares": 4,
+     "offer_size": 2,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 3,
+     "open_date": 17,
+     "close_date": 11,
+     "payment_date": null,
+     "small_ratio": 4,
+     "general_ratio": 4,
+     "record_price": null,
+     "promoters_participate": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": null,
+     "offer_price": 4,
+     "max_shares": 3,
+     "offer_size": 2,
+     "size_percent": 1,
+     "record_date": 4,
+     "letter_date": 4,
+     "open_date": 23,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 6,
+     "general_ratio": 4,
+     "record_price": 25,
+     "promoters_participate": 1
+    },
+    "Small pieces for the meaning": {
+     "company_name": 5,
+     "offer_price": 3,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 8,
+     "letter_date": 5,
+     "open_date": 12,
+     "close_date": 2,
+     "payment_date": 18,
+     "small_ratio": 6,
+     "general_ratio": 6,
+     "record_price": 2,
+     "promoters_participate": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 4,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 8,
+     "open_date": 1,
+     "close_date": 1,
+     "payment_date": 6,
+     "small_ratio": 7,
+     "general_ratio": 10,
+     "record_price": 3,
+     "promoters_participate": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 5,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 2,
+     "open_date": 2,
+     "close_date": 2,
+     "payment_date": 1,
+     "small_ratio": 3,
+     "general_ratio": 1,
+     "record_price": 1,
+     "promoters_participate": 1
+    }
+   }
   },
   "sis-2025": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "max_shares"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": null,
+     "offer_price": 6,
+     "max_shares": 9,
+     "offer_size": 1,
+     "size_percent": 2,
+     "record_date": 3,
+     "letter_date": 7,
+     "open_date": 25,
+     "close_date": 3,
+     "payment_date": 10,
+     "small_ratio": 12,
+     "general_ratio": 22,
+     "record_price": 6,
+     "promoters_participate": 2
+    },
+    "BM25 for the keywords": {
+     "company_name": null,
+     "offer_price": 6,
+     "max_shares": 2,
+     "offer_size": 8,
+     "size_percent": 1,
+     "record_date": 3,
+     "letter_date": 12,
+     "open_date": 28,
+     "close_date": 2,
+     "payment_date": 10,
+     "small_ratio": 12,
+     "general_ratio": 15,
+     "record_price": 8,
+     "promoters_participate": 2
+    },
+    "Small pieces for the meaning": {
+     "company_name": 8,
+     "offer_price": 6,
+     "max_shares": 3,
+     "offer_size": 5,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 7,
+     "open_date": 13,
+     "close_date": 3,
+     "payment_date": 13,
+     "small_ratio": 15,
+     "general_ratio": 13,
+     "record_price": 4,
+     "promoters_participate": 1
+    },
+    "Other wordings by AI": {
+     "company_name": null,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 9,
+     "open_date": 7,
+     "close_date": 1,
+     "payment_date": 21,
+     "small_ratio": 7,
+     "general_ratio": 9,
+     "record_price": 9,
+     "promoters_participate": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": null,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 2,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 6,
+     "open_date": 2,
+     "close_date": 1,
+     "payment_date": 1,
+     "small_ratio": 6,
+     "general_ratio": 1,
+     "record_price": 1,
+     "promoters_participate": 2
+    }
+   }
   },
   "oo-tbz": {
-   "keywords and meaning": [
-    "company_name"
-   ],
-   "only keywords": [
-    "letter_date",
-    "open_date",
-    "close_date",
-    "payment_date"
-   ],
-   "only meaning": [
-    "company_name",
-    "offer_price",
-    "offer_size"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [
+     "company_name"
+    ],
+    "Without both": [
+     "company_name"
+    ]
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 8,
+     "acquirer": 21,
+     "offer_price": 20,
+     "max_shares": 3,
+     "size_percent": 2,
+     "offer_size": 30,
+     "identified_date": 9,
+     "letter_date": null,
+     "open_date": null,
+     "close_date": 24,
+     "payment_date": 9,
+     "negotiated_price": 5,
+     "average_price": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": 7,
+     "acquirer": 26,
+     "offer_price": 19,
+     "max_shares": 3,
+     "size_percent": 19,
+     "offer_size": 29,
+     "identified_date": 2,
+     "letter_date": null,
+     "open_date": null,
+     "close_date": 4,
+     "payment_date": 9,
+     "negotiated_price": 5,
+     "average_price": 1
+    },
+    "Small pieces for the meaning": {
+     "company_name": 7,
+     "acquirer": 16,
+     "offer_price": 9,
+     "max_shares": 3,
+     "size_percent": 13,
+     "offer_size": 30,
+     "identified_date": 2,
+     "letter_date": null,
+     "open_date": null,
+     "close_date": 3,
+     "payment_date": null,
+     "negotiated_price": 9,
+     "average_price": 2
+    },
+    "Other wordings by AI": {
+     "company_name": 1,
+     "acquirer": 8,
+     "offer_price": 3,
+     "max_shares": 2,
+     "size_percent": 2,
+     "offer_size": 5,
+     "identified_date": 2,
+     "letter_date": 25,
+     "open_date": 9,
+     "close_date": 1,
+     "payment_date": 29,
+     "negotiated_price": 19,
+     "average_price": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 1,
+     "acquirer": 5,
+     "offer_price": 2,
+     "max_shares": 1,
+     "size_percent": 1,
+     "offer_size": 1,
+     "identified_date": 2,
+     "letter_date": 15,
+     "open_date": 5,
+     "close_date": 3,
+     "payment_date": 8,
+     "negotiated_price": 15,
+     "average_price": 1
+    }
+   }
   },
   "oo-shankara": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "company_name",
-    "size_percent"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [
+     "company_name"
+    ],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 24,
+     "acquirer": 20,
+     "offer_price": 12,
+     "max_shares": 8,
+     "size_percent": 9,
+     "offer_size": 10,
+     "identified_date": 5,
+     "letter_date": 8,
+     "open_date": 28,
+     "close_date": 4,
+     "payment_date": 8,
+     "average_price": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": 15,
+     "acquirer": null,
+     "offer_price": 14,
+     "max_shares": 14,
+     "size_percent": 10,
+     "offer_size": 5,
+     "identified_date": 2,
+     "letter_date": 10,
+     "open_date": 28,
+     "close_date": 1,
+     "payment_date": 8,
+     "average_price": 1
+    },
+    "Small pieces for the meaning": {
+     "company_name": 22,
+     "acquirer": null,
+     "offer_price": 8,
+     "max_shares": 2,
+     "size_percent": 9,
+     "offer_size": 14,
+     "identified_date": 1,
+     "letter_date": 13,
+     "open_date": 24,
+     "close_date": 1,
+     "payment_date": null,
+     "average_price": 4
+    },
+    "Other wordings by AI": {
+     "company_name": null,
+     "acquirer": null,
+     "offer_price": 2,
+     "max_shares": 6,
+     "size_percent": 1,
+     "offer_size": 3,
+     "identified_date": 3,
+     "letter_date": 10,
+     "open_date": 19,
+     "close_date": 1,
+     "payment_date": 11,
+     "average_price": 2
+    },
+    "Cohere sorts the best 30": {
+     "company_name": null,
+     "acquirer": null,
+     "offer_price": 1,
+     "max_shares": 1,
+     "size_percent": 1,
+     "offer_size": 1,
+     "identified_date": 1,
+     "letter_date": 1,
+     "open_date": 3,
+     "close_date": 1,
+     "payment_date": 5,
+     "average_price": 2
+    }
+   }
   },
   "oo-ecs": {
-   "keywords and meaning": [],
-   "only keywords": [
-    "negotiated_price"
-   ],
-   "only meaning": [
-    "offer_size"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 4,
+     "acquirer": null,
+     "offer_price": 5,
+     "max_shares": 8,
+     "size_percent": null,
+     "offer_size": null,
+     "identified_date": 1,
+     "letter_date": 14,
+     "open_date": 6,
+     "close_date": 13,
+     "payment_date": 5,
+     "negotiated_price": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": 16,
+     "acquirer": null,
+     "offer_price": 6,
+     "max_shares": 9,
+     "size_percent": null,
+     "offer_size": null,
+     "identified_date": 1,
+     "letter_date": 12,
+     "open_date": 6,
+     "close_date": 17,
+     "payment_date": 5,
+     "negotiated_price": 2
+    },
+    "Small pieces for the meaning": {
+     "company_name": 8,
+     "acquirer": 22,
+     "offer_price": 6,
+     "max_shares": 9,
+     "size_percent": 18,
+     "offer_size": null,
+     "identified_date": 1,
+     "letter_date": 3,
+     "open_date": 3,
+     "close_date": 14,
+     "payment_date": 3,
+     "negotiated_price": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 16,
+     "acquirer": 6,
+     "offer_price": 2,
+     "max_shares": 9,
+     "size_percent": 4,
+     "offer_size": null,
+     "identified_date": 1,
+     "letter_date": 1,
+     "open_date": 1,
+     "close_date": 10,
+     "payment_date": 9,
+     "negotiated_price": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 3,
+     "acquirer": 1,
+     "offer_price": 2,
+     "max_shares": 4,
+     "size_percent": 2,
+     "offer_size": null,
+     "identified_date": 2,
+     "letter_date": 2,
+     "open_date": 3,
+     "close_date": 1,
+     "payment_date": 8,
+     "negotiated_price": 1
+    }
+   }
   },
   "ri-jtl": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "record_date",
-    "open_date"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": null,
+     "offer_price": 4,
+     "max_shares": 17,
+     "offer_size": null,
+     "record_date": null,
+     "open_date": null,
+     "renounce_date": 5,
+     "close_date": 1,
+     "allotment_date": 7,
+     "rights_ratio": 23
+    },
+    "BM25 for the keywords": {
+     "company_name": null,
+     "offer_price": 7,
+     "max_shares": null,
+     "offer_size": 5,
+     "record_date": null,
+     "open_date": null,
+     "renounce_date": 6,
+     "close_date": 3,
+     "allotment_date": 17,
+     "rights_ratio": null
+    },
+    "Small pieces for the meaning": {
+     "company_name": null,
+     "offer_price": 9,
+     "max_shares": 3,
+     "offer_size": 6,
+     "record_date": 28,
+     "open_date": 12,
+     "renounce_date": 6,
+     "close_date": 4,
+     "allotment_date": 11,
+     "rights_ratio": null
+    },
+    "Other wordings by AI": {
+     "company_name": 16,
+     "offer_price": 1,
+     "max_shares": 2,
+     "offer_size": 1,
+     "record_date": 4,
+     "open_date": 2,
+     "renounce_date": 3,
+     "close_date": 1,
+     "allotment_date": 1,
+     "rights_ratio": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 2,
+     "offer_price": 1,
+     "max_shares": 4,
+     "offer_size": 1,
+     "record_date": 1,
+     "open_date": 3,
+     "renounce_date": 5,
+     "close_date": 1,
+     "allotment_date": 1,
+     "rights_ratio": 1
+    }
+   }
   },
   "ri-mmfin": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": null,
+     "offer_price": 7,
+     "max_shares": 1,
+     "offer_size": 3,
+     "record_date": null,
+     "open_date": 16,
+     "renounce_date": 2,
+     "close_date": 1,
+     "allotment_date": null,
+     "rights_ratio": null
+    },
+    "BM25 for the keywords": {
+     "company_name": null,
+     "offer_price": 3,
+     "max_shares": 2,
+     "offer_size": 3,
+     "record_date": 4,
+     "open_date": 16,
+     "renounce_date": 3,
+     "close_date": 1,
+     "allotment_date": 23,
+     "rights_ratio": 25
+    },
+    "Small pieces for the meaning": {
+     "company_name": null,
+     "offer_price": 2,
+     "max_shares": 2,
+     "offer_size": 5,
+     "record_date": 6,
+     "open_date": 5,
+     "renounce_date": 22,
+     "close_date": 1,
+     "allotment_date": 17,
+     "rights_ratio": 12
+    },
+    "Other wordings by AI": {
+     "company_name": 12,
+     "offer_price": 1,
+     "max_shares": 7,
+     "offer_size": 1,
+     "record_date": 5,
+     "open_date": 1,
+     "renounce_date": 7,
+     "close_date": 2,
+     "allotment_date": 8,
+     "rights_ratio": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 8,
+     "offer_price": 1,
+     "max_shares": 2,
+     "offer_size": 2,
+     "record_date": 3,
+     "open_date": 1,
+     "renounce_date": 2,
+     "close_date": 1,
+     "allotment_date": 1,
+     "rights_ratio": 1
+    }
+   }
   },
   "me-mmfin": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 4,
+     "acquirer": 1,
+     "appointed_date": 1,
+     "share_ratio": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": 3,
+     "acquirer": 1,
+     "appointed_date": 1,
+     "share_ratio": 2
+    },
+    "Small pieces for the meaning": {
+     "company_name": 4,
+     "acquirer": 2,
+     "appointed_date": 4,
+     "share_ratio": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 3,
+     "acquirer": 2,
+     "appointed_date": 1,
+     "share_ratio": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 2,
+     "acquirer": 2,
+     "appointed_date": 2,
+     "share_ratio": 1
+    }
+   }
   },
   "me-a": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 1,
+     "acquirer": 1,
+     "appointed_date": 5,
+     "share_ratio": 2
+    },
+    "BM25 for the keywords": {
+     "company_name": 1,
+     "acquirer": 1,
+     "appointed_date": 5,
+     "share_ratio": 2
+    },
+    "Small pieces for the meaning": {
+     "company_name": 2,
+     "acquirer": 1,
+     "appointed_date": 3,
+     "share_ratio": 2
+    },
+    "Other wordings by AI": {
+     "company_name": 2,
+     "acquirer": 4,
+     "appointed_date": 2,
+     "share_ratio": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 1,
+     "acquirer": 4,
+     "appointed_date": 10,
+     "share_ratio": 1
+    }
+   }
   },
   "de-globe": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 2,
+     "acquirer": 2,
+     "appointed_date": 1,
+     "share_ratio": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": 2,
+     "acquirer": 2,
+     "appointed_date": 1,
+     "share_ratio": 1
+    },
+    "Small pieces for the meaning": {
+     "company_name": 2,
+     "acquirer": 2,
+     "appointed_date": 1,
+     "share_ratio": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 2,
+     "acquirer": 1,
+     "appointed_date": 1,
+     "share_ratio": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 3,
+     "acquirer": 2,
+     "appointed_date": 2,
+     "share_ratio": 1
+    }
+   }
   },
   "de-glycols": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 1,
+     "acquirer": 1,
+     "record_date": 3,
+     "share_ratio": 2
+    },
+    "BM25 for the keywords": {
+     "company_name": 1,
+     "acquirer": 1,
+     "record_date": 3,
+     "share_ratio": 2
+    },
+    "Small pieces for the meaning": {
+     "company_name": 2,
+     "acquirer": 1,
+     "record_date": 1,
+     "share_ratio": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 1,
+     "acquirer": 1,
+     "record_date": 1,
+     "share_ratio": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 1,
+     "acquirer": 1,
+     "record_date": 1,
+     "share_ratio": 1
+    }
+   }
   },
   "bb-alldigi": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 12,
+     "offer_price": 7,
+     "max_shares": 2,
+     "offer_size": 3,
+     "size_percent": 8,
+     "record_date": 2,
+     "letter_date": 7,
+     "open_date": null,
+     "close_date": 12,
+     "payment_date": null,
+     "small_ratio": 5,
+     "general_ratio": 14,
+     "record_price": 3,
+     "promoters_participate": 2
+    },
+    "BM25 for the keywords": {
+     "company_name": 15,
+     "offer_price": 6,
+     "max_shares": 2,
+     "offer_size": 5,
+     "size_percent": 2,
+     "record_date": 3,
+     "letter_date": 8,
+     "open_date": 24,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 6,
+     "general_ratio": 9,
+     "record_price": 2,
+     "promoters_participate": 2
+    },
+    "Small pieces for the meaning": {
+     "company_name": 11,
+     "offer_price": 6,
+     "max_shares": 1,
+     "offer_size": 4,
+     "size_percent": 3,
+     "record_date": 2,
+     "letter_date": 4,
+     "open_date": 10,
+     "close_date": 2,
+     "payment_date": 30,
+     "small_ratio": 6,
+     "general_ratio": 8,
+     "record_price": 7,
+     "promoters_participate": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 2,
+     "offer_price": 1,
+     "max_shares": 2,
+     "offer_size": 1,
+     "size_percent": 2,
+     "record_date": 1,
+     "letter_date": 7,
+     "open_date": 3,
+     "close_date": 1,
+     "payment_date": 6,
+     "small_ratio": 5,
+     "general_ratio": 7,
+     "record_price": 6,
+     "promoters_participate": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 1,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 2,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 12,
+     "open_date": 1,
+     "close_date": 1,
+     "payment_date": 2,
+     "small_ratio": 3,
+     "general_ratio": 2,
+     "record_price": 2,
+     "promoters_participate": 5
+    }
+   }
   },
   "bb-zee": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "letter_date",
-    "small_ratio",
-    "general_ratio"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 20,
+     "offer_price": 3,
+     "max_shares": 1,
+     "offer_size": null,
+     "size_percent": 3,
+     "record_date": 1,
+     "letter_date": 4,
+     "open_date": 5,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 19,
+     "general_ratio": 23,
+     "record_price": null,
+     "promoters_participate": 7
+    },
+    "BM25 for the keywords": {
+     "company_name": 17,
+     "offer_price": 3,
+     "max_shares": 2,
+     "offer_size": 16,
+     "size_percent": 6,
+     "record_date": 4,
+     "letter_date": 8,
+     "open_date": 1,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 14,
+     "general_ratio": 23,
+     "record_price": 3,
+     "promoters_participate": 3
+    },
+    "Small pieces for the meaning": {
+     "company_name": 13,
+     "offer_price": 11,
+     "max_shares": 3,
+     "offer_size": 2,
+     "size_percent": 5,
+     "record_date": 1,
+     "letter_date": 4,
+     "open_date": 11,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 5,
+     "general_ratio": 5,
+     "record_price": 5,
+     "promoters_participate": 6
+    },
+    "Other wordings by AI": {
+     "company_name": null,
+     "offer_price": 1,
+     "max_shares": 2,
+     "offer_size": 6,
+     "size_percent": 4,
+     "record_date": 1,
+     "letter_date": 4,
+     "open_date": 15,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 3,
+     "general_ratio": 11,
+     "record_price": 8,
+     "promoters_participate": 3
+    },
+    "Cohere sorts the best 30": {
+     "company_name": null,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 2,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 7,
+     "open_date": 3,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 1,
+     "general_ratio": 1,
+     "record_price": 1,
+     "promoters_participate": 5
+    }
+   }
   },
   "bb-jullundur": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "company_name"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 24,
+     "offer_price": 6,
+     "max_shares": 1,
+     "offer_size": 2,
+     "size_percent": 2,
+     "record_date": 1,
+     "letter_date": null,
+     "open_date": null,
+     "close_date": 7,
+     "payment_date": null,
+     "small_ratio": 16,
+     "general_ratio": 23,
+     "record_price": 27,
+     "promoters_participate": 2
+    },
+    "BM25 for the keywords": {
+     "company_name": null,
+     "offer_price": 9,
+     "max_shares": 1,
+     "offer_size": 2,
+     "size_percent": 2,
+     "record_date": 7,
+     "letter_date": null,
+     "open_date": null,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 11,
+     "general_ratio": 15,
+     "record_price": 25,
+     "promoters_participate": 3
+    },
+    "Small pieces for the meaning": {
+     "company_name": 5,
+     "offer_price": 9,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 2,
+     "record_date": 8,
+     "letter_date": null,
+     "open_date": 30,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 6,
+     "general_ratio": 6,
+     "record_price": 1,
+     "promoters_participate": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 4,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 2,
+     "record_date": 1,
+     "letter_date": 21,
+     "open_date": 6,
+     "close_date": 1,
+     "payment_date": 12,
+     "small_ratio": 3,
+     "general_ratio": 4,
+     "record_price": 3,
+     "promoters_participate": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 1,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 3,
+     "record_date": 1,
+     "letter_date": 1,
+     "open_date": 9,
+     "close_date": 1,
+     "payment_date": 1,
+     "small_ratio": 6,
+     "general_ratio": 2,
+     "record_price": 1,
+     "promoters_participate": 3
+    }
+   }
   },
   "bb-jyothy": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "company_name",
-    "max_shares"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 4,
+     "offer_price": 5,
+     "max_shares": 1,
+     "offer_size": 2,
+     "size_percent": 1,
+     "record_date": 3,
+     "letter_date": null,
+     "open_date": null,
+     "close_date": 12,
+     "payment_date": 24,
+     "small_ratio": null,
+     "general_ratio": 28,
+     "record_price": 7,
+     "promoters_participate": 7
+    },
+    "BM25 for the keywords": {
+     "company_name": 2,
+     "offer_price": 6,
+     "max_shares": 2,
+     "offer_size": 5,
+     "size_percent": 1,
+     "record_date": 6,
+     "letter_date": null,
+     "open_date": null,
+     "close_date": 2,
+     "payment_date": 24,
+     "small_ratio": null,
+     "general_ratio": 14,
+     "record_price": 6,
+     "promoters_participate": 12
+    },
+    "Small pieces for the meaning": {
+     "company_name": 1,
+     "offer_price": 8,
+     "max_shares": 3,
+     "offer_size": 11,
+     "size_percent": 1,
+     "record_date": 14,
+     "letter_date": null,
+     "open_date": null,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 11,
+     "general_ratio": 5,
+     "record_price": 1,
+     "promoters_participate": 6
+    },
+    "Other wordings by AI": {
+     "company_name": 7,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": null,
+     "open_date": 7,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 11,
+     "general_ratio": 20,
+     "record_price": 1,
+     "promoters_participate": 3
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 1,
+     "offer_price": 1,
+     "max_shares": 2,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 2,
+     "letter_date": null,
+     "open_date": 3,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 2,
+     "general_ratio": 1,
+     "record_price": 1,
+     "promoters_participate": 2
+    }
+   }
   },
   "bb-mediassist": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "letter_date",
-    "small_ratio"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": null,
+     "offer_price": 7,
+     "max_shares": 5,
+     "offer_size": 7,
+     "size_percent": 1,
+     "record_date": 8,
+     "letter_date": 4,
+     "open_date": null,
+     "close_date": 15,
+     "payment_date": null,
+     "small_ratio": 16,
+     "general_ratio": 12,
+     "record_price": 26,
+     "promoters_participate": 3
+    },
+    "BM25 for the keywords": {
+     "company_name": 12,
+     "offer_price": 2,
+     "max_shares": 7,
+     "offer_size": 10,
+     "size_percent": 1,
+     "record_date": 3,
+     "letter_date": 8,
+     "open_date": null,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 9,
+     "general_ratio": 7,
+     "record_price": 25,
+     "promoters_participate": 3
+    },
+    "Small pieces for the meaning": {
+     "company_name": null,
+     "offer_price": 7,
+     "max_shares": 9,
+     "offer_size": 8,
+     "size_percent": 2,
+     "record_date": 1,
+     "letter_date": 5,
+     "open_date": null,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 5,
+     "general_ratio": 4,
+     "record_price": 1,
+     "promoters_participate": 1
+    },
+    "Other wordings by AI": {
+     "company_name": null,
+     "offer_price": 1,
+     "max_shares": 2,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 3,
+     "open_date": 9,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 10,
+     "general_ratio": 11,
+     "record_price": 2,
+     "promoters_participate": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": null,
+     "offer_price": 1,
+     "max_shares": 2,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 7,
+     "open_date": 1,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 1,
+     "general_ratio": 1,
+     "record_price": 1,
+     "promoters_participate": 1
+    }
+   }
   },
   "bb-fdc": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 4,
+     "offer_price": 4,
+     "max_shares": 7,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 3,
+     "letter_date": null,
+     "open_date": 4,
+     "close_date": 3,
+     "payment_date": null,
+     "small_ratio": 3,
+     "general_ratio": 2,
+     "record_price": 14,
+     "promoters_participate": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": 7,
+     "offer_price": 6,
+     "max_shares": 12,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 5,
+     "letter_date": null,
+     "open_date": 6,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 4,
+     "general_ratio": 4,
+     "record_price": 1,
+     "promoters_participate": 2
+    },
+    "Small pieces for the meaning": {
+     "company_name": 4,
+     "offer_price": 5,
+     "max_shares": 7,
+     "offer_size": 1,
+     "size_percent": 4,
+     "record_date": 6,
+     "letter_date": null,
+     "open_date": 14,
+     "close_date": 1,
+     "payment_date": 19,
+     "small_ratio": 4,
+     "general_ratio": 3,
+     "record_price": 1,
+     "promoters_participate": 2
+    },
+    "Other wordings by AI": {
+     "company_name": 20,
+     "offer_price": 1,
+     "max_shares": 2,
+     "offer_size": 1,
+     "size_percent": 3,
+     "record_date": 1,
+     "letter_date": 21,
+     "open_date": 3,
+     "close_date": 1,
+     "payment_date": 9,
+     "small_ratio": 3,
+     "general_ratio": 5,
+     "record_price": 2,
+     "promoters_participate": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 1,
+     "offer_price": 2,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 1,
+     "record_date": 1,
+     "letter_date": 1,
+     "open_date": 5,
+     "close_date": 2,
+     "payment_date": 1,
+     "small_ratio": 1,
+     "general_ratio": 1,
+     "record_price": 1,
+     "promoters_participate": 4
+    }
+   }
   },
   "bb-genus": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "letter_date",
-    "small_ratio"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [
+     "letter_date"
+    ],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": null,
+     "offer_price": 5,
+     "max_shares": 2,
+     "offer_size": 9,
+     "size_percent": 5,
+     "record_date": 4,
+     "letter_date": 3,
+     "open_date": 1,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 16,
+     "general_ratio": 14,
+     "record_price": null,
+     "promoters_participate": 2
+    },
+    "BM25 for the keywords": {
+     "company_name": null,
+     "offer_price": 6,
+     "max_shares": 4,
+     "offer_size": 10,
+     "size_percent": 5,
+     "record_date": 6,
+     "letter_date": 7,
+     "open_date": 3,
+     "close_date": 2,
+     "payment_date": null,
+     "small_ratio": 13,
+     "general_ratio": 14,
+     "record_price": 26,
+     "promoters_participate": 4
+    },
+    "Small pieces for the meaning": {
+     "company_name": 13,
+     "offer_price": 7,
+     "max_shares": 1,
+     "offer_size": 5,
+     "size_percent": 6,
+     "record_date": 3,
+     "letter_date": 13,
+     "open_date": 3,
+     "close_date": 1,
+     "payment_date": 30,
+     "small_ratio": 6,
+     "general_ratio": 12,
+     "record_price": 1,
+     "promoters_participate": 2
+    },
+    "Other wordings by AI": {
+     "company_name": 18,
+     "offer_price": 2,
+     "max_shares": 2,
+     "offer_size": 1,
+     "size_percent": 3,
+     "record_date": 2,
+     "letter_date": 11,
+     "open_date": 3,
+     "close_date": 3,
+     "payment_date": null,
+     "small_ratio": 6,
+     "general_ratio": 13,
+     "record_price": 5,
+     "promoters_participate": 2
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 2,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 1,
+     "size_percent": 6,
+     "record_date": 1,
+     "letter_date": 9,
+     "open_date": 1,
+     "close_date": 1,
+     "payment_date": null,
+     "small_ratio": 1,
+     "general_ratio": 1,
+     "record_price": 1,
+     "promoters_participate": 1
+    }
+   }
   },
   "oo-hittco": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "offer_size"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": [
+     "acquirer"
+    ]
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": null,
+     "acquirer": null,
+     "offer_price": 4,
+     "max_shares": 9,
+     "size_percent": 2,
+     "offer_size": null,
+     "identified_date": 1,
+     "letter_date": 14,
+     "open_date": 9,
+     "close_date": 4,
+     "payment_date": 13,
+     "negotiated_price": 2,
+     "average_price": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": null,
+     "acquirer": null,
+     "offer_price": 5,
+     "max_shares": 9,
+     "size_percent": 2,
+     "offer_size": null,
+     "identified_date": 1,
+     "letter_date": 11,
+     "open_date": 14,
+     "close_date": null,
+     "payment_date": 12,
+     "negotiated_price": 2,
+     "average_price": 1
+    },
+    "Small pieces for the meaning": {
+     "company_name": 4,
+     "acquirer": null,
+     "offer_price": 8,
+     "max_shares": 9,
+     "size_percent": 4,
+     "offer_size": null,
+     "identified_date": 1,
+     "letter_date": 5,
+     "open_date": 17,
+     "close_date": null,
+     "payment_date": 3,
+     "negotiated_price": 12,
+     "average_price": 2
+    },
+    "Other wordings by AI": {
+     "company_name": 23,
+     "acquirer": null,
+     "offer_price": 1,
+     "max_shares": 9,
+     "size_percent": 3,
+     "offer_size": 2,
+     "identified_date": 3,
+     "letter_date": 2,
+     "open_date": 8,
+     "close_date": 7,
+     "payment_date": 7,
+     "negotiated_price": null,
+     "average_price": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 5,
+     "acquirer": null,
+     "offer_price": 1,
+     "max_shares": 1,
+     "size_percent": 1,
+     "offer_size": 1,
+     "identified_date": 1,
+     "letter_date": 2,
+     "open_date": 2,
+     "close_date": 1,
+     "payment_date": 5,
+     "negotiated_price": null,
+     "average_price": 1
+    }
+   }
   },
   "oo-krishnajute": {
-   "keywords and meaning": [],
-   "only keywords": [
-    "negotiated_price"
-   ],
-   "only meaning": [
-    "offer_size",
-    "acquirer"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 23,
+     "acquirer": null,
+     "offer_price": 5,
+     "max_shares": 3,
+     "size_percent": 3,
+     "offer_size": null,
+     "identified_date": 4,
+     "letter_date": 9,
+     "open_date": null,
+     "close_date": 17,
+     "payment_date": null,
+     "negotiated_price": 1
+    },
+    "BM25 for the keywords": {
+     "company_name": 22,
+     "acquirer": null,
+     "offer_price": 4,
+     "max_shares": 3,
+     "size_percent": 9,
+     "offer_size": null,
+     "identified_date": 1,
+     "letter_date": 8,
+     "open_date": null,
+     "close_date": 4,
+     "payment_date": null,
+     "negotiated_price": 1
+    },
+    "Small pieces for the meaning": {
+     "company_name": 18,
+     "acquirer": null,
+     "offer_price": 5,
+     "max_shares": 4,
+     "size_percent": 18,
+     "offer_size": null,
+     "identified_date": 2,
+     "letter_date": 3,
+     "open_date": null,
+     "close_date": 3,
+     "payment_date": 8,
+     "negotiated_price": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 22,
+     "acquirer": null,
+     "offer_price": 1,
+     "max_shares": 4,
+     "size_percent": 6,
+     "offer_size": 13,
+     "identified_date": 3,
+     "letter_date": 1,
+     "open_date": 10,
+     "close_date": 1,
+     "payment_date": 5,
+     "negotiated_price": 2
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 1,
+     "acquirer": null,
+     "offer_price": 1,
+     "max_shares": 2,
+     "size_percent": 5,
+     "offer_size": 1,
+     "identified_date": 1,
+     "letter_date": 2,
+     "open_date": 11,
+     "close_date": 2,
+     "payment_date": 4,
+     "negotiated_price": 1
+    }
+   }
   },
   "oo-technojet": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [
+     "company_name"
+    ],
+    "Without small pieces": [],
+    "Without both": [
+     "company_name"
+    ]
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 29,
+     "acquirer": 24,
+     "offer_price": 2,
+     "max_shares": 18,
+     "size_percent": 2,
+     "offer_size": null,
+     "identified_date": 7,
+     "letter_date": 17,
+     "open_date": 26,
+     "close_date": 3,
+     "payment_date": 26,
+     "negotiated_price": 4
+    },
+    "BM25 for the keywords": {
+     "company_name": 28,
+     "acquirer": 29,
+     "offer_price": 4,
+     "max_shares": 18,
+     "size_percent": 11,
+     "offer_size": null,
+     "identified_date": 1,
+     "letter_date": 15,
+     "open_date": null,
+     "close_date": 2,
+     "payment_date": 26,
+     "negotiated_price": 11
+    },
+    "Small pieces for the meaning": {
+     "company_name": 12,
+     "acquirer": 26,
+     "offer_price": 1,
+     "max_shares": 14,
+     "size_percent": 3,
+     "offer_size": null,
+     "identified_date": 2,
+     "letter_date": 8,
+     "open_date": null,
+     "close_date": 2,
+     "payment_date": 3,
+     "negotiated_price": 14
+    },
+    "Other wordings by AI": {
+     "company_name": 5,
+     "acquirer": 29,
+     "offer_price": 1,
+     "max_shares": 7,
+     "size_percent": 4,
+     "offer_size": 1,
+     "identified_date": 8,
+     "letter_date": 2,
+     "open_date": 13,
+     "close_date": 2,
+     "payment_date": 1,
+     "negotiated_price": 15
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 28,
+     "acquirer": 2,
+     "offer_price": 1,
+     "max_shares": 1,
+     "size_percent": 2,
+     "offer_size": 1,
+     "identified_date": 3,
+     "letter_date": 2,
+     "open_date": 3,
+     "close_date": 1,
+     "payment_date": 4,
+     "negotiated_price": 2
+    }
+   }
   },
   "ri-omega": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": [
-    "company_name"
-   ]
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [
+     "record_date"
+    ],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": null,
+     "offer_price": 5,
+     "max_shares": 1,
+     "offer_size": null,
+     "record_date": null,
+     "open_date": 20,
+     "renounce_date": 6,
+     "close_date": 1,
+     "allotment_date": 24,
+     "rights_ratio": 4
+    },
+    "BM25 for the keywords": {
+     "company_name": null,
+     "offer_price": 5,
+     "max_shares": 1,
+     "offer_size": null,
+     "record_date": null,
+     "open_date": 20,
+     "renounce_date": 4,
+     "close_date": 1,
+     "allotment_date": 26,
+     "rights_ratio": 13
+    },
+    "Small pieces for the meaning": {
+     "company_name": null,
+     "offer_price": 4,
+     "max_shares": 1,
+     "offer_size": 10,
+     "record_date": 8,
+     "open_date": 16,
+     "renounce_date": 18,
+     "close_date": 1,
+     "allotment_date": 24,
+     "rights_ratio": 12
+    },
+    "Other wordings by AI": {
+     "company_name": 6,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 1,
+     "record_date": 2,
+     "open_date": 1,
+     "renounce_date": 6,
+     "close_date": 1,
+     "allotment_date": 3,
+     "rights_ratio": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 2,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 5,
+     "record_date": 2,
+     "open_date": 2,
+     "renounce_date": 2,
+     "close_date": 1,
+     "allotment_date": 1,
+     "rights_ratio": 3
+    }
+   }
   },
   "ri-womancart": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": null,
+     "offer_price": 1,
+     "max_shares": 2,
+     "offer_size": 29,
+     "record_date": 15,
+     "open_date": 7,
+     "renounce_date": 10,
+     "close_date": 7,
+     "allotment_date": 21,
+     "rights_ratio": 29
+    },
+    "BM25 for the keywords": {
+     "company_name": 19,
+     "offer_price": 10,
+     "max_shares": 7,
+     "offer_size": 2,
+     "record_date": 9,
+     "open_date": 7,
+     "renounce_date": 6,
+     "close_date": 1,
+     "allotment_date": 8,
+     "rights_ratio": null
+    },
+    "Small pieces for the meaning": {
+     "company_name": 21,
+     "offer_price": 8,
+     "max_shares": 2,
+     "offer_size": 1,
+     "record_date": 3,
+     "open_date": 11,
+     "renounce_date": 5,
+     "close_date": 1,
+     "allotment_date": 14,
+     "rights_ratio": 8
+    },
+    "Other wordings by AI": {
+     "company_name": 7,
+     "offer_price": 1,
+     "max_shares": 4,
+     "offer_size": 2,
+     "record_date": 3,
+     "open_date": 2,
+     "renounce_date": 2,
+     "close_date": 1,
+     "allotment_date": 23,
+     "rights_ratio": 2
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 1,
+     "offer_price": 1,
+     "max_shares": 1,
+     "offer_size": 2,
+     "record_date": 1,
+     "open_date": 1,
+     "renounce_date": 2,
+     "close_date": 1,
+     "allotment_date": 1,
+     "rights_ratio": 1
+    }
+   }
   },
   "me-b": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 2,
+     "acquirer": 1,
+     "appointed_date": 1,
+     "effective_date": 1,
+     "record_date": 2,
+     "share_ratio": 2
+    },
+    "BM25 for the keywords": {
+     "company_name": 2,
+     "acquirer": 1,
+     "appointed_date": 1,
+     "effective_date": 1,
+     "record_date": 2,
+     "share_ratio": 2
+    },
+    "Small pieces for the meaning": {
+     "company_name": 2,
+     "acquirer": 1,
+     "appointed_date": 2,
+     "effective_date": 1,
+     "record_date": 2,
+     "share_ratio": 2
+    },
+    "Other wordings by AI": {
+     "company_name": 1,
+     "acquirer": 1,
+     "appointed_date": 1,
+     "effective_date": 1,
+     "record_date": 1,
+     "share_ratio": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 3,
+     "acquirer": 1,
+     "appointed_date": 2,
+     "effective_date": 1,
+     "record_date": 1,
+     "share_ratio": 1
+    }
+   }
   },
   "me-c": {
-   "keywords and meaning": [],
-   "only keywords": [],
-   "only meaning": []
+   "terms": {
+    "All three": [],
+    "Without BM25": [],
+    "Without small pieces": [],
+    "Without both": []
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 5,
+     "acquirer": 5,
+     "appointed_date": 2,
+     "share_ratio": 2
+    },
+    "BM25 for the keywords": {
+     "company_name": 5,
+     "acquirer": 5,
+     "appointed_date": 2,
+     "share_ratio": 3
+    },
+    "Small pieces for the meaning": {
+     "company_name": 5,
+     "acquirer": 5,
+     "appointed_date": 1,
+     "share_ratio": 1
+    },
+    "Other wordings by AI": {
+     "company_name": 6,
+     "acquirer": 6,
+     "appointed_date": 1,
+     "share_ratio": 1
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 3,
+     "acquirer": 2,
+     "appointed_date": 1,
+     "share_ratio": 1
+    }
+   }
   },
   "de-veranda": {
-   "keywords and meaning": [
-    "share_ratio"
-   ],
-   "only keywords": [
-    "share_ratio"
-   ],
-   "only meaning": [
-    "share_ratio"
-   ]
+   "terms": {
+    "All three": [
+     "share_ratio"
+    ],
+    "Without BM25": [
+     "share_ratio"
+    ],
+    "Without small pieces": [
+     "share_ratio"
+    ],
+    "Without both": [
+     "share_ratio"
+    ]
+   },
+   "questions": {
+    "Keywords and meaning": {
+     "company_name": 4,
+     "acquirer": 6,
+     "appointed_date": 2,
+     "effective_date": 2,
+     "share_ratio": null
+    },
+    "BM25 for the keywords": {
+     "company_name": 5,
+     "acquirer": 6,
+     "appointed_date": 2,
+     "effective_date": 2,
+     "share_ratio": null
+    },
+    "Small pieces for the meaning": {
+     "company_name": 3,
+     "acquirer": 5,
+     "appointed_date": 1,
+     "effective_date": 2,
+     "share_ratio": null
+    },
+    "Other wordings by AI": {
+     "company_name": 4,
+     "acquirer": 7,
+     "appointed_date": 1,
+     "effective_date": 1,
+     "share_ratio": null
+    },
+    "Cohere sorts the best 30": {
+     "company_name": 5,
+     "acquirer": 5,
+     "appointed_date": 1,
+     "effective_date": 1,
+     "share_ratio": null
+    }
+   }
   }
  }
 }
