@@ -1681,5 +1681,832 @@
   },
   "problems": [],
   "checks": {}
+ },
+ "bb-cybertech": {
+  "investor": {
+   "shares_held": "100",
+   "long_term_gains_used": "0",
+   "slab_percent": "30",
+   "extra_accepted_percent": "0",
+   "market_price": "140.3",
+   "purchase_price": "140.3",
+   "purchase_date": "2024-05-01"
+  },
+  "result": {
+   "kind": "buyback",
+   "category": "small",
+   "holding_value_on_record_date": "14030.00",
+   "entitlement_percent": "4.33",
+   "entitled_shares": 4,
+   "extra_accepted_shares": 0,
+   "accepted_shares": 4,
+   "returned_shares": 96,
+   "long_term": true,
+   "regime": {
+    "id": "capital_gains",
+    "start": "2026-04-01",
+    "end": null,
+    "title": "Taxed as capital gains",
+    "summary": "Only the profit is taxed: the amount received minus the purchase cost. Promoters pay extra tax, which isn't included here.",
+    "reference": "Income-tax Act 2025, sections 69, 196 and 198",
+    "url": "https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf"
+   },
+   "sale_rates": {
+    "start": "2026-04-01",
+    "end": null,
+    "short_term_percent": "20",
+    "long_term_percent": "12.5",
+    "long_term_exemption": "125000",
+    "reference": "Income-tax Act 2025, sections 196 and 198",
+    "url": "https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf"
+   },
+   "tender": {
+    "received": "680.00",
+    "cost": "561.20",
+    "exemption_used": "118.80",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "680.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "sell": {
+    "received": "561.20",
+    "cost": "561.20",
+    "exemption_used": "0.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "561.20",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "gain_before_tax": "118.80",
+   "gain_after_tax": "118.80",
+   "gain_percent_of_holding": "0.85",
+   "annualised_percent": null,
+   "annualised_note": "Not shown: this offer has closed.",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {
+   "BUYBACK-LETTER": [
+    "pass",
+    "Sent 2 working days after the record date. The limit is 2."
+   ],
+   "BUYBACK-OPENING": [
+    "pass",
+    "Opened 4 working days after the record date. The limit is 4."
+   ],
+   "BUYBACK-WINDOW": [
+    "pass",
+    "Open for 5 working days. It must be exactly 5."
+   ],
+   "BUYBACK-SIZE": [
+    "pass",
+    "9.81% of paid-up capital and free reserves. The limit is 25%."
+   ]
+  }
+ },
+ "bb-tci": {
+  "investor": {
+   "shares_held": "100",
+   "long_term_gains_used": "0",
+   "slab_percent": "30",
+   "extra_accepted_percent": "0",
+   "market_price": "851.45",
+   "purchase_price": "851.45",
+   "purchase_date": "2024-10-01"
+  },
+  "result": {
+   "kind": "buyback",
+   "category": "small",
+   "holding_value_on_record_date": "85145.00",
+   "entitlement_percent": "12.45",
+   "entitled_shares": 12,
+   "extra_accepted_shares": 0,
+   "accepted_shares": 12,
+   "returned_shares": 88,
+   "long_term": true,
+   "regime": {
+    "id": "capital_gains",
+    "start": "2026-04-01",
+    "end": null,
+    "title": "Taxed as capital gains",
+    "summary": "Only the profit is taxed: the amount received minus the purchase cost. Promoters pay extra tax, which isn't included here.",
+    "reference": "Income-tax Act 2025, sections 69, 196 and 198",
+    "url": "https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf"
+   },
+   "sale_rates": {
+    "start": "2026-04-01",
+    "end": null,
+    "short_term_percent": "20",
+    "long_term_percent": "12.5",
+    "long_term_exemption": "125000",
+    "reference": "Income-tax Act 2025, sections 196 and 198",
+    "url": "https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf"
+   },
+   "tender": {
+    "received": "11520.00",
+    "cost": "10217.40",
+    "exemption_used": "1302.60",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "11520.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "sell": {
+    "received": "10217.40",
+    "cost": "10217.40",
+    "exemption_used": "0.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "10217.40",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "gain_before_tax": "1302.60",
+   "gain_after_tax": "1302.60",
+   "gain_percent_of_holding": "1.53",
+   "annualised_percent": null,
+   "annualised_note": "Not shown: this offer has closed.",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {
+   "BUYBACK-LETTER": [
+    "pass",
+    "Sent 0 working days after the record date. The limit is 2."
+   ],
+   "BUYBACK-OPENING": [
+    "pass",
+    "Opened 4 working days after the record date. The limit is 4."
+   ],
+   "BUYBACK-WINDOW": [
+    "pass",
+    "Open for 5 working days. It must be exactly 5."
+   ],
+   "BUYBACK-SIZE": [
+    "pass",
+    "6.76% of paid-up capital and free reserves. The limit is 25%."
+   ]
+  }
+ },
+ "bb-bajajauto": {
+  "investor": {
+   "shares_held": "100",
+   "long_term_gains_used": "0",
+   "slab_percent": "30",
+   "extra_accepted_percent": "0",
+   "market_price": "9750",
+   "purchase_price": "9750",
+   "purchase_date": "2024-06-01"
+  },
+  "result": {
+   "kind": "buyback",
+   "category": "general",
+   "holding_value_on_record_date": "975000.00",
+   "entitlement_percent": "3.24",
+   "entitled_shares": 3,
+   "extra_accepted_shares": 0,
+   "accepted_shares": 3,
+   "returned_shares": 97,
+   "long_term": true,
+   "regime": {
+    "id": "capital_gains",
+    "start": "2026-04-01",
+    "end": null,
+    "title": "Taxed as capital gains",
+    "summary": "Only the profit is taxed: the amount received minus the purchase cost. Promoters pay extra tax, which isn't included here.",
+    "reference": "Income-tax Act 2025, sections 69, 196 and 198",
+    "url": "https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf"
+   },
+   "sale_rates": {
+    "start": "2026-04-01",
+    "end": null,
+    "short_term_percent": "20",
+    "long_term_percent": "12.5",
+    "long_term_exemption": "125000",
+    "reference": "Income-tax Act 2025, sections 196 and 198",
+    "url": "https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf"
+   },
+   "tender": {
+    "received": "36000.00",
+    "cost": "29250.00",
+    "exemption_used": "6750.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "36000.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "sell": {
+    "received": "29250.00",
+    "cost": "29250.00",
+    "exemption_used": "0.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "29250.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "gain_before_tax": "6750.00",
+   "gain_after_tax": "6750.00",
+   "gain_percent_of_holding": "0.69",
+   "annualised_percent": null,
+   "annualised_note": "Not shown: this offer has closed.",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {
+   "BUYBACK-LETTER": [
+    "pass",
+    "Sent 2 working days after the record date. The limit is 2."
+   ],
+   "BUYBACK-OPENING": [
+    "pass",
+    "Opened 4 working days after the record date. The limit is 4."
+   ],
+   "BUYBACK-WINDOW": [
+    "pass",
+    "Open for 5 working days. It must be exactly 5."
+   ],
+   "BUYBACK-SIZE": [
+    "pass",
+    "16.93% of paid-up capital and free reserves. The limit is 25%."
+   ]
+  }
+ },
+ "bb-nava": {
+  "investor": {
+   "shares_held": "100",
+   "long_term_gains_used": "0",
+   "slab_percent": "30",
+   "extra_accepted_percent": "0",
+   "market_price": "397.9",
+   "purchase_price": "397.9",
+   "purchase_date": "2023-02-01"
+  },
+  "result": {
+   "kind": "buyback",
+   "category": "small",
+   "holding_value_on_record_date": "39790.00",
+   "entitlement_percent": "20.48",
+   "entitled_shares": 20,
+   "extra_accepted_shares": 0,
+   "accepted_shares": 20,
+   "returned_shares": 80,
+   "long_term": true,
+   "regime": {
+    "id": "dividend",
+    "start": "2024-10-01",
+    "end": "2026-03-31",
+    "title": "Taxed as a dividend",
+    "summary": "The whole amount received is taxed at the shareholder's slab rate. The purchase cost can't be deducted; it becomes a capital loss instead.",
+    "reference": "Income-tax Act 1961, sections 2(22)(f) and 46A",
+    "url": "https://egazette.gov.in/WriteReadData/2024/256436.pdf"
+   },
+   "sale_rates": {
+    "start": "2024-07-23",
+    "end": "2026-03-31",
+    "short_term_percent": "20",
+    "long_term_percent": "12.5",
+    "long_term_exemption": "125000",
+    "reference": "Income-tax Act 1961, sections 111A and 112A",
+    "url": "https://egazette.gov.in/WriteReadData/2024/256436.pdf"
+   },
+   "tender": {
+    "received": "10000.00",
+    "cost": "7958.00",
+    "exemption_used": "0.00",
+    "taxable": "10000.00",
+    "rate_percent": "30",
+    "income_tax": "3000.00",
+    "cess": "120.00",
+    "total_tax": "3120.00",
+    "after_tax": "6880.00",
+    "capital_loss": "7958.00",
+    "capital_loss_could_save": "1034.54"
+   },
+   "sell": {
+    "received": "7958.00",
+    "cost": "7958.00",
+    "exemption_used": "0.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "7958.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "gain_before_tax": "2042.00",
+   "gain_after_tax": "-1078.00",
+   "gain_percent_of_holding": "-2.71",
+   "annualised_percent": null,
+   "annualised_note": "Not shown: this offer has closed.",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {
+   "BUYBACK-LETTER": [
+    "pass",
+    "Sent 1 working day after the record date. The limit is 2."
+   ],
+   "BUYBACK-OPENING": [
+    "pass",
+    "Opened 4 working days after the record date. The limit is 4."
+   ],
+   "BUYBACK-WINDOW": [
+    "pass",
+    "Open for 5 working days. It must be exactly 5."
+   ],
+   "BUYBACK-SIZE": [
+    "pass",
+    "9.87% of paid-up capital and free reserves. The limit is 25%."
+   ]
+  }
+ },
+ "bb-kajaria": {
+  "investor": {
+   "shares_held": "100",
+   "long_term_gains_used": "0",
+   "slab_percent": "30",
+   "extra_accepted_percent": "0",
+   "market_price": "1205",
+   "purchase_price": "1205",
+   "purchase_date": "2024-06-01"
+  },
+  "result": {
+   "kind": "buyback",
+   "category": "small",
+   "holding_value_on_record_date": "120500.00",
+   "entitlement_percent": "12.60",
+   "entitled_shares": 12,
+   "extra_accepted_shares": 0,
+   "accepted_shares": 12,
+   "returned_shares": 88,
+   "long_term": true,
+   "regime": {
+    "id": "capital_gains",
+    "start": "2026-04-01",
+    "end": null,
+    "title": "Taxed as capital gains",
+    "summary": "Only the profit is taxed: the amount received minus the purchase cost. Promoters pay extra tax, which isn't included here.",
+    "reference": "Income-tax Act 2025, sections 69, 196 and 198",
+    "url": "https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf"
+   },
+   "sale_rates": {
+    "start": "2026-04-01",
+    "end": null,
+    "short_term_percent": "20",
+    "long_term_percent": "12.5",
+    "long_term_exemption": "125000",
+    "reference": "Income-tax Act 2025, sections 196 and 198",
+    "url": "https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf"
+   },
+   "tender": {
+    "received": "16560.00",
+    "cost": "14460.00",
+    "exemption_used": "2100.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "16560.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "sell": {
+    "received": "14460.00",
+    "cost": "14460.00",
+    "exemption_used": "0.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "14460.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "gain_before_tax": "2100.00",
+   "gain_after_tax": "2100.00",
+   "gain_percent_of_holding": "1.74",
+   "annualised_percent": null,
+   "annualised_note": "Not shown: this offer has closed.",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {
+   "BUYBACK-LETTER": [
+    "pass",
+    "Sent 2 working days after the record date. The limit is 2."
+   ],
+   "BUYBACK-OPENING": [
+    "pass",
+    "Opened 4 working days after the record date. The limit is 4."
+   ],
+   "BUYBACK-WINDOW": [
+    "pass",
+    "Open for 5 working days. It must be exactly 5."
+   ],
+   "BUYBACK-SIZE": [
+    "pass",
+    "10.27% of paid-up capital and free reserves. The limit is 25%."
+   ]
+  }
+ },
+ "oo-kesoram": {
+  "investor": {
+   "shares_held": "100",
+   "long_term_gains_used": "0",
+   "accepted_percent": "100",
+   "market_price": "5.48",
+   "purchase_price": "5.48",
+   "purchase_date": "2024-02-01"
+  },
+  "result": {
+   "kind": "open_offer",
+   "accepted_shares": 100,
+   "returned_shares": 0,
+   "long_term": true,
+   "sale_rates": {
+    "start": "2024-07-23",
+    "end": "2026-03-31",
+    "short_term_percent": "20",
+    "long_term_percent": "12.5",
+    "long_term_exemption": "125000",
+    "reference": "Income-tax Act 1961, sections 111A and 112A",
+    "url": "https://egazette.gov.in/WriteReadData/2024/256436.pdf"
+   },
+   "tender": {
+    "received": "548.00",
+    "cost": "548.00",
+    "exemption_used": "0.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "548.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "sell": {
+    "received": "548.00",
+    "cost": "548.00",
+    "exemption_used": "0.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "548.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "gain_before_tax": "0.00",
+   "gain_after_tax": "0.00",
+   "gain_percent_of_holding": "0.00",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {
+   "OPEN-OFFER-SIZE": [
+    "pass",
+    "26% of all shares. At least 26% is needed."
+   ],
+   "OPEN-OFFER-IDENTIFIED": [
+    "pass",
+    "10 working days before the offer opens. It must be the 10th."
+   ],
+   "OPEN-OFFER-WINDOW": [
+    "pass",
+    "Open for 10 working days. It must be exactly 10."
+   ],
+   "OPEN-OFFER-PAYMENT": [
+    "pass",
+    "Paid within 10 working days after the offer closes. The limit is 10."
+   ],
+   "OPEN-OFFER-PRICE": [
+    "pass",
+    "The offer price of ₹5.48 isn't below the price agreed with the sellers (₹4) and the 60-day average market price (₹5.48). The rule has other minimum prices too, which aren't checked."
+   ]
+  }
+ },
+ "oo-reliable": {
+  "investor": {
+   "shares_held": "100",
+   "long_term_gains_used": "0",
+   "accepted_percent": "100",
+   "market_price": "21",
+   "purchase_price": "21",
+   "purchase_date": "2024-08-01"
+  },
+  "result": {
+   "kind": "open_offer",
+   "accepted_shares": 100,
+   "returned_shares": 0,
+   "long_term": true,
+   "sale_rates": {
+    "start": "2026-04-01",
+    "end": null,
+    "short_term_percent": "20",
+    "long_term_percent": "12.5",
+    "long_term_exemption": "125000",
+    "reference": "Income-tax Act 2025, sections 196 and 198",
+    "url": "https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf"
+   },
+   "tender": {
+    "received": "2100.00",
+    "cost": "2100.00",
+    "exemption_used": "0.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "2100.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "sell": {
+    "received": "2100.00",
+    "cost": "2100.00",
+    "exemption_used": "0.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "2100.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "gain_before_tax": "0.00",
+   "gain_after_tax": "0.00",
+   "gain_percent_of_holding": "0.00",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {
+   "OPEN-OFFER-SIZE": [
+    "pass",
+    "26% of all shares. At least 26% is needed."
+   ],
+   "OPEN-OFFER-IDENTIFIED": [
+    "pass",
+    "10 working days before the offer opens. It must be the 10th."
+   ],
+   "OPEN-OFFER-WINDOW": [
+    "pass",
+    "Open for 10 working days. It must be exactly 10."
+   ],
+   "OPEN-OFFER-PAYMENT": [
+    "pass",
+    "Paid within 10 working days after the offer closes. The limit is 10."
+   ],
+   "OPEN-OFFER-PRICE": [
+    "pass",
+    "The offer price of ₹21 isn't below the price agreed with the sellers (₹21) and the 60-day average market price (₹21). The rule has other minimum prices too, which aren't checked."
+   ]
+  }
+ },
+ "oo-rba": {
+  "investor": {
+   "shares_held": "100",
+   "long_term_gains_used": "0",
+   "accepted_percent": "100",
+   "market_price": "64.96",
+   "purchase_price": "64.96",
+   "purchase_date": "2024-06-01"
+  },
+  "result": {
+   "kind": "open_offer",
+   "accepted_shares": 100,
+   "returned_shares": 0,
+   "long_term": true,
+   "sale_rates": {
+    "start": "2026-04-01",
+    "end": null,
+    "short_term_percent": "20",
+    "long_term_percent": "12.5",
+    "long_term_exemption": "125000",
+    "reference": "Income-tax Act 2025, sections 196 and 198",
+    "url": "https://www.incometaxindia.gov.in/documents/d/guest/income_tax_act_2025_as_amended_by_fa_act_2026-pdf"
+   },
+   "tender": {
+    "received": "7000.00",
+    "cost": "6496.00",
+    "exemption_used": "504.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "7000.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "sell": {
+    "received": "6496.00",
+    "cost": "6496.00",
+    "exemption_used": "0.00",
+    "taxable": "0.00",
+    "rate_percent": "12.5",
+    "income_tax": "0.00",
+    "cess": "0.00",
+    "total_tax": "0.00",
+    "after_tax": "6496.00",
+    "capital_loss": "0.00",
+    "capital_loss_could_save": "0.00"
+   },
+   "gain_before_tax": "504.00",
+   "gain_after_tax": "504.00",
+   "gain_percent_of_holding": "7.76",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {
+   "OPEN-OFFER-SIZE": [
+    "pass",
+    "26% of all shares. At least 26% is needed."
+   ],
+   "OPEN-OFFER-IDENTIFIED": [
+    "pass",
+    "10 working days before the offer opens. It must be the 10th."
+   ],
+   "OPEN-OFFER-WINDOW": [
+    "pass",
+    "Open for 10 working days. It must be exactly 10."
+   ],
+   "OPEN-OFFER-PAYMENT": [
+    "pass",
+    "Paid within 10 working days after the offer closes. The limit is 10."
+   ],
+   "OPEN-OFFER-PRICE": [
+    "pass",
+    "The offer price of ₹70 isn't below the price agreed with the sellers (₹70) and the 60-day average market price (₹64.96). The rule has other minimum prices too, which aren't checked."
+   ]
+  }
+ },
+ "ri-banas": {
+  "investor": {
+   "shares_held": "100"
+  },
+  "result": null,
+  "problems": [
+   {
+    "field": "market_price",
+    "label": null,
+    "missing": true,
+    "message": "Field required"
+   }
+  ],
+  "checks": {
+   "RIGHTS-PERIOD": [
+    "not_checked",
+    "This rule wasn't in force on 26 Apr 2024."
+   ],
+   "RIGHTS-TRADING": [
+    "pass",
+    "Trading in the rights ends 8 working days before the issue, counted with SEBI's own holidays. It must be at least 3."
+   ]
+  }
+ },
+ "ri-shradha": {
+  "investor": {
+   "shares_held": "100"
+  },
+  "result": null,
+  "problems": [
+   {
+    "field": "market_price",
+    "label": null,
+    "missing": true,
+    "message": "Field required"
+   }
+  ],
+  "checks": {
+   "RIGHTS-PERIOD": [
+    "not_checked",
+    "This rule wasn't in force on 25 Jan 2023."
+   ],
+   "RIGHTS-TRADING": [
+    "pass",
+    "Trading in the rights ends 4 working days before the issue, counted with SEBI's own holidays. It must be at least 3."
+   ]
+  }
+ },
+ "me-accel": {
+  "investor": {
+   "shares_held": "100"
+  },
+  "result": {
+   "kind": "swap",
+   "new_shares": 50,
+   "fraction": "0.0000",
+   "worth_before": null,
+   "worth_after": null,
+   "change": null,
+   "change_percent": null,
+   "note": "Enter both market prices to see what the exchange is worth.",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {}
+ },
+ "me-gspl": {
+  "investor": {
+   "shares_held": "100"
+  },
+  "result": {
+   "kind": "swap",
+   "new_shares": 76,
+   "fraction": "0.9231",
+   "worth_before": null,
+   "worth_after": null,
+   "change": null,
+   "change_percent": null,
+   "note": "Enter both market prices to see what the exchange is worth.",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {}
+ },
+ "de-kmsugar": {
+  "investor": {
+   "shares_held": "100"
+  },
+  "result": {
+   "kind": "swap",
+   "new_shares": 20,
+   "fraction": "0.0000",
+   "worth_before": null,
+   "worth_after": null,
+   "change": null,
+   "change_percent": null,
+   "note": "You keep your old shares. What the new ones are worth can't be worked out: they have no market price until they are listed, and the price of the old ones falls by an unknown part.",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {}
+ },
+ "de-mahseam": {
+  "investor": {
+   "shares_held": "100"
+  },
+  "result": {
+   "kind": "swap",
+   "new_shares": 20,
+   "fraction": "0.0000",
+   "worth_before": null,
+   "worth_after": null,
+   "change": null,
+   "change_percent": null,
+   "note": "You keep your old shares. What the new ones are worth can't be worked out: they have no market price until they are listed, and the price of the old ones falls by an unknown part.",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {}
+ },
+ "de-bhagya": {
+  "investor": {
+   "shares_held": "100"
+  },
+  "result": {
+   "kind": "swap",
+   "new_shares": 100,
+   "fraction": "0.0000",
+   "worth_before": null,
+   "worth_after": null,
+   "change": null,
+   "change_percent": null,
+   "note": "You keep your old shares. What the new ones are worth can't be worked out: they have no market price until they are listed, and the price of the old ones falls by an unknown part.",
+   "warnings": []
+  },
+  "problems": [],
+  "checks": {}
  }
 }

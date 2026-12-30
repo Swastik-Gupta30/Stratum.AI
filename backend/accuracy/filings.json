@@ -587,5 +587,309 @@
       "record_date": null,
       "share_ratio": "1/1"
     }
+  },
+  "bb-cybertech": {
+    "company": "CyberTech Systems and Software Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/jun-2026/CyberTech%20Systems%20and%20Software%20Limited%20-%20LOF_p.pdf",
+    "sha256": "92db07c873aa24bed552f26a4088611e263b1b7ba8340378abc4eef3a4eb1b27",
+    "terms": {
+      "company_name": "CyberTech Systems and Software Limited",
+      "offer_price": "170",
+      "max_shares": "850000",
+      "offer_size": "144500000",
+      "size_percent": "9.81",
+      "record_date": "2026-05-29",
+      "letter_date": "2026-06-02",
+      "open_date": "2026-06-04",
+      "close_date": "2026-06-10",
+      "payment_date": "2026-06-17",
+      "small_ratio": "12/277",
+      "general_ratio": "12/277",
+      "record_price": "140.3",
+      "promoters_participate": "no"
+    }
+  },
+  "bb-tci": {
+    "company": "Transport Corporation of India Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/oct-2026/Transport%20Corporation%20of%20India%20Limited_LOL_p.pdf",
+    "sha256": "a6f314a8b4c978ba5a5100d4f33b5405cba70fc7a0c8be9eacde7e0937fcd609",
+    "terms": {
+      "company_name": "Transport Corporation of India Limited",
+      "offer_price": "960",
+      "max_shares": "1562500",
+      "offer_size": "1500000000",
+      "size_percent": "6.76",
+      "record_date": "2026-10-09",
+      "letter_date": "2026-10-11",
+      "open_date": "2026-10-15",
+      "close_date": "2026-10-22",
+      "payment_date": "2026-10-28",
+      "small_ratio": "32/257",
+      "general_ratio": "25/418",
+      "record_price": "851.45",
+      "promoters_participate": "no"
+    }
+  },
+  "bb-bajajauto": {
+    "company": "Bajaj Auto Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/jun-2026/Bajaj%20Auto%20Limited%20-%20LOF_p.pdf",
+    "sha256": "9004e896cb36fff3fa26979d5f4a23ed52fc0a4ad678e5ca1ca30077f75c29fb",
+    "terms": {
+      "company_name": "Bajaj Auto Limited",
+      "offer_price": "12000",
+      "max_shares": "4694000",
+      "offer_size": "56328000000",
+      "size_percent": "16.93",
+      "record_date": "2026-06-24",
+      "letter_date": "2026-06-29",
+      "open_date": "2026-07-01",
+      "close_date": "2026-07-07",
+      "payment_date": "2026-07-14",
+      "small_ratio": "17/61",
+      "general_ratio": "17/525",
+      "record_price": "9750",
+      "promoters_participate": "no"
+    }
+  },
+  "bb-nava": {
+    "company": "Nava Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/mar-2025/NAVA%20Limited_LOF_p.pdf",
+    "sha256": "2c63ac14c68310a2b6233da28cb6a2e567328f4dd8eb16cfe761d0d3abe58b3a",
+    "terms": {
+      "company_name": "Nava Limited",
+      "offer_price": "500",
+      "max_shares": "7200000",
+      "offer_size": "3600000000",
+      "size_percent": "9.87",
+      "record_date": "2025-02-28",
+      "letter_date": "2025-03-03",
+      "open_date": "2025-03-06",
+      "close_date": "2025-03-12",
+      "payment_date": "2025-03-19",
+      "small_ratio": "17/83",
+      "general_ratio": "8/187",
+      "record_price": "397.9",
+      "promoters_participate": "no"
+    }
+  },
+  "bb-kajaria": {
+    "company": "Kajaria Ceramics Limited",
+    "event_type": "BUYBACK",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/jul-2026/Kajaria%20Ceramics%20Limited%20-%20LOF_p.pdf",
+    "sha256": "a21a9823133b07b420eefdbc46791d16b6424b4e96d0a7a66e402a788cf0a57e",
+    "terms": {
+      "company_name": "Kajaria Ceramics Limited",
+      "offer_price": "1380",
+      "max_shares": "2150000",
+      "offer_size": "2967000000",
+      "size_percent": "10.27",
+      "record_date": "2026-06-29",
+      "letter_date": "2026-07-01",
+      "open_date": "2026-07-03",
+      "close_date": "2026-07-09",
+      "payment_date": "2026-07-16",
+      "small_ratio": "16/127",
+      "general_ratio": "21/928",
+      "record_price": "1205",
+      "promoters_participate": "no"
+    }
+  },
+  "oo-kesoram": {
+    "company": "Kesoram Industries Limited",
+    "event_type": "OPEN_OFFER",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/feb-2026/Kesoram%20Industries%20Limited-LOO_p.pdf",
+    "sha256": "809f33dee87fd9ba99d202e7487bc311983f0c2b9515539f9a20878647c0ed9d",
+    "terms": {
+      "company_name": "Kesoram Industries Limited",
+      "offer_price": "5.48",
+      "max_shares": "80772600",
+      "size_percent": "26",
+      "offer_size": "442633848",
+      "identified_date": "2026-02-11",
+      "letter_date": "2026-02-18",
+      "open_date": "2026-02-26",
+      "close_date": "2026-03-12",
+      "payment_date": "2026-03-30",
+      "acquirer": "Frontier Warehousing Limited",
+      "negotiated_price": "4",
+      "average_price": "5.48"
+    }
+  },
+  "oo-reliable": {
+    "company": "Reliable Ventures India Limited",
+    "event_type": "OPEN_OFFER",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/aug-2026/Reliable%20Ventures%20India%20Limited%20-%20LOF_p.pdf",
+    "sha256": "4ec1f3aa6f29bc954b77c7a174eb022476d78df7156cbe33af7553c62c553f93",
+    "terms": {
+      "company_name": "Reliable Ventures India Limited",
+      "offer_price": "21",
+      "max_shares": "2863354",
+      "size_percent": "26",
+      "offer_size": "60130434",
+      "identified_date": "2026-07-31",
+      "letter_date": "2026-08-07",
+      "open_date": "2026-08-14",
+      "close_date": "2026-08-28",
+      "payment_date": "2026-09-11",
+      "acquirer": [
+        "Mr. Chennupati Sarath Kumar",
+        "Chennupati Sarath Kumar"
+      ],
+      "negotiated_price": "21",
+      "average_price": "21"
+    }
+  },
+  "oo-rba": {
+    "company": "Restaurant Brands Asia Limited",
+    "event_type": "OPEN_OFFER",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/commondocs/jun-2026/Restaurant%20Brands%20Asia%20Limited-%20LOF_p.pdf",
+    "sha256": "cea111a1e1b2ae4a5083ed2f155b046e6c3e4601fa013d4fcaf556b7efd22314",
+    "terms": {
+      "company_name": "Restaurant Brands Asia Limited",
+      "offer_price": "70",
+      "max_shares": "208061717",
+      "size_percent": "26",
+      "offer_size": "14645464260",
+      "identified_date": "2026-05-22",
+      "letter_date": "2026-06-01",
+      "open_date": "2026-06-08",
+      "close_date": "2026-06-19",
+      "payment_date": "2026-07-06",
+      "acquirer": "Lenexis Foodworks Private Limited",
+      "negotiated_price": "70",
+      "average_price": "64.96"
+    }
+  },
+  "ri-banas": {
+    "company": "Banas Finance Limited",
+    "event_type": "RIGHTS_ISSUE",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/attachdocs/may-2024/1715836488451.pdf",
+    "sha256": "979208c2acca43cae855c3ada504a4e310a4d1865b8a1cf87cc00104c152c36c",
+    "terms": {
+      "company_name": "Banas Finance Limited",
+      "offer_price": "10",
+      "max_shares": "48046232",
+      "offer_size": [
+        "480462320",
+        "480462000"
+      ],
+      "record_date": "2024-04-26",
+      "open_date": "2024-05-13",
+      "renounce_date": "2024-05-17",
+      "close_date": "2024-05-30",
+      "allotment_date": "2024-06-11",
+      "rights_ratio": "1/1"
+    }
+  },
+  "ri-shradha": {
+    "company": "Shradha Industries Limited",
+    "event_type": "RIGHTS_ISSUE",
+    "held_back": true,
+    "url": "https://www.sebi.gov.in/sebi_data/attachdocs/feb-2023/1675332090017.pdf",
+    "sha256": "bc5a983f8525e5b91dfd8444b8c95c34dad983428b9fed7696fa655b1117e526",
+    "terms": {
+      "company_name": "Shradha Industries Limited",
+      "offer_price": "15",
+      "max_shares": "10946557",
+      "offer_size": "164198355",
+      "record_date": "2023-01-25",
+      "open_date": "2023-02-16",
+      "renounce_date": "2023-02-24",
+      "close_date": "2023-03-02",
+      "allotment_date": null,
+      "rights_ratio": "44/5"
+    }
+  },
+  "me-accel": {
+    "company": "Accel Media Ventures Limited",
+    "event_type": "MERGER",
+    "held_back": true,
+    "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/d83bc7a3-9d8f-49ac-9d02-7ed79d2b64f0.pdf",
+    "sha256": "0f1e51d29351ccb67fe989c524f78e116e10650241a0a5cd13fb027fc81bba37",
+    "terms": {
+      "company_name": "Accel Media Ventures Limited",
+      "acquirer": "Accel Limited",
+      "appointed_date": "2024-04-01",
+      "effective_date": "2026-03-31",
+      "record_date": "2026-05-01",
+      "share_ratio": "1/2"
+    }
+  },
+  "me-gspl": {
+    "company": "Gujarat State Petronet Limited",
+    "event_type": "MERGER",
+    "held_back": true,
+    "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/6e123e66-6b6a-4a97-bd27-ddcfa9b1cd7f.pdf",
+    "sha256": "24af6bd1ccd57f77a1c41c1a3bf505025a6923f56f5916699318a0149d056114",
+    "terms": {
+      "company_name": "Gujarat State Petronet Limited",
+      "acquirer": "Gujarat Gas Limited",
+      "appointed_date": null,
+      "effective_date": null,
+      "record_date": "2026-05-12",
+      "share_ratio": "10/13"
+    }
+  },
+  "de-kmsugar": {
+    "company": "K M Sugar Mills Limited",
+    "event_type": "DEMERGER",
+    "held_back": true,
+    "url": "https://nsearchives.nseindia.com/corporate/KMSUGAR_19092026115553_REGULATION30ND42.pdf",
+    "sha256": "ac7b0150a07ad078b57b12d78cceffaceb59abf9a6e8ae425cb24596a6fecc50",
+    "terms": {
+      "company_name": [
+        "K M Sugar Mills Limited",
+        "K.M. Sugar Mills Limited",
+        "K.M. Sugar Mills Ltd."
+      ],
+      "acquirer": "KM Spirits and Allied Industries Limited",
+      "appointed_date": null,
+      "effective_date": "2026-10-01",
+      "record_date": "2026-10-02",
+      "share_ratio": "1/5"
+    }
+  },
+  "de-mahseam": {
+    "company": "Maharashtra Seamless Limited",
+    "event_type": "DEMERGER",
+    "held_back": true,
+    "url": "https://nsearchives.nseindia.com/corporate/MAHSEAMLES_22052026193239_StockExchangeIntimationDemerger.pdf",
+    "sha256": "249ebf83d373d286784f9a76987a2402c61acdd412ee339ab159fc4a8e10ad31",
+    "terms": {
+      "company_name": "Maharashtra Seamless Limited",
+      "acquirer": "MSL Seamless Tubes Limited",
+      "appointed_date": "2026-10-01",
+      "effective_date": null,
+      "record_date": null,
+      "share_ratio": "1/5"
+    }
+  },
+  "de-bhagya": {
+    "company": "Bhagyanagar India Limited",
+    "event_type": "DEMERGER",
+    "held_back": true,
+    "url": "https://www.bseindia.com/xml-data/corpfiling/AttachHis/71114f18-240c-459f-9599-d135229100c4.pdf",
+    "sha256": "9b8cfff51c53e00c992b388fc062548f760bdabc7884c7bab0000e358ba77daf",
+    "terms": {
+      "company_name": "Bhagyanagar India Limited",
+      "acquirer": "Tieramet Limited",
+      "appointed_date": "2025-04-01",
+      "effective_date": null,
+      "record_date": null,
+      "share_ratio": "1/1"
+    }
   }
 }
