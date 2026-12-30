@@ -18,7 +18,7 @@ from caace import (
     accuracy,
     agents,
     ask,
-    audit,
+    auditor,
     auth,
     export,
     filings,
@@ -109,7 +109,7 @@ class FilingDetails(Filing):
     history: list[review.Change]  # newest first
     agent_steps: list[agents.Step]  # oldest first
     questions: list[ask.Question]  # newest first
-    audits: list[audit.Audit]
+    audits: list[auditor.Audit]
     report: WrittenReport | None  # once approved
 
 
@@ -253,7 +253,7 @@ async def _details(connection: review.Connection, filing_id: UUID) -> FilingDeta
             "history": await review.load_history(connection, str(filing_id)),
             "agent_steps": await agents.load_steps(connection, str(filing_id)),
             "questions": await ask.load(connection, str(filing_id)),
-            "audits": await audit.load(connection, str(filing_id), review.all_terms(groups)),
+            "audits": await auditor.load(connection, str(filing_id), review.all_terms(groups)),
             "report": report,
         }
     )
@@ -449,7 +449,7 @@ async def audit_check(
 ) -> FilingDetails:
     """Send the auditor to a check that isn't a pass. What it finds comes later, in `audits`."""
     async with _connection(request) as connection:
-        audit_id = await audit.put(connection, str(filing_id), rule_id)
+        audit_id = await auditor.put(connection, str(filing_id), rule_id)
         await jobs.queue_audit(connection, audit_id)
         return await _details(connection, filing_id)
 

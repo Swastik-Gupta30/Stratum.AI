@@ -7,7 +7,7 @@
 Each statement needs its own quote. It is shown only if the quote is in the filing word for word
 and has every number of the statement. Then the critic says whether the quote means that.
 
-The auditor uses the same graph for its own questions. See `audit`.
+The auditor uses the same graph for its own questions. See `auditor`.
 """
 
 import logging

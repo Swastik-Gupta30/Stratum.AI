@@ -16,7 +16,7 @@ decided. The saved progress holds which step comes next and what the agents clai
 filing says, what people changed and what they decided is in CAACE's own tables.
 
 The supervisor chooses which specialists look again and for what. Code sets the limits: one round,
-and a few moves each. See `agents`. The auditor only explains: see `audit`.
+and a few moves each. See `agents`. The auditor only explains: see `auditor`.
 
 A paused filing waits at the step named "review". Never rename that one.
 """
@@ -28,7 +28,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from caace import agents, audit, extract, filings, hints, memory, report, search
+from caace import agents, auditor, extract, filings, hints, memory, report, search
 from caace.ai import AIError
 from caace.db import connect
 from caace.fields import BUYBACK, Event, Group
@@ -291,7 +291,7 @@ async def _auditor(state: State) -> dict[str, Any]:
         pages = await filings.load_pages(connection, filing_id)
         terms = {term.name: term for term in _terms(event, state, pages)}
         await agents.start(connection, filing_id, "auditor")
-        await audit.look(connection, filing_id, event, terms, pages, state["round"])
+        await auditor.look(connection, filing_id, event, terms, pages, state["round"])
     return {}
 
 

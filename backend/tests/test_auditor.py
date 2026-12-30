@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from caace import audit, rules
+from caace import auditor, rules
 from tests import fake_groq
 from tests.test_ask import Brain
 from tests.test_events import read
@@ -105,7 +105,7 @@ async def test_a_failed_check_is_explained_from_both_texts(api, db, groq_replies
 
 async def test_it_audits_only_a_few_failures_first(api, groq_replies, monkeypatch):
     failing(monkeypatch, "BUYBACK-OPENING", WINDOW)
-    monkeypatch.setattr(audit, "MAX_AUDITS", 1)
+    monkeypatch.setattr(auditor, "MAX_AUDITS", 1)
     found = await read_with(api, groq_replies, *[Brain([OFFICIAL], [], [], [])] * 7)
     assert [one["rule"] for one in found["audits"]] == ["BUYBACK-OPENING"]
     assert "Offer open for 5 working days: Too long." in said(found)[0]  # not kept quiet
