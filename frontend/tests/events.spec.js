@@ -2,7 +2,7 @@
 // worker and database, with a fake AI.
 import { expect, test } from '@playwright/test'
 import { signIn } from './accounts.js'
-import { addFiling, correct, tab, term } from './filing.js'
+import { addFiling, correct, tab, term, unique } from './filing.js'
 import { filingPdf, kinds, printPdf } from './letter.js'
 
 test.setTimeout(180_000)
@@ -10,7 +10,7 @@ const reading = { timeout: 120_000 } // the worker reads one filing at a time
 
 /** Uploads the made-up filing of this type with the form, and leaves the type to CAACE. */
 async function upload(page, browser, { project }, kind) {
-  const company = kinds[kind].replace('Banyan', `${project.name}${Date.now()}`)
+  const company = kinds[kind].replace('Banyan', unique(project))
   await signIn(page, 'approver')
   await page.goto('/filings')
   await page.getByLabel('Upload a filing').setInputFiles({
@@ -180,7 +180,7 @@ test('the type can be chosen, and CAACE asks when it is unclear', async ({ page,
       .getByLabel('Upload a filing')
       .setInputFiles({ name: 'filing.pdf', mimeType: 'application/pdf', buffer })
 
-  const text = `<p>${info.project.name} ${Date.now()} ${'The annual general meeting of the company takes place in July. '.repeat(20)}</p>`
+  const text = `<p>${unique(info.project)} ${'The annual general meeting of the company takes place in July. '.repeat(20)}</p>`
   const unclear = await printPdf(browser, text)
   await send(unclear)
   await expect(page.getByText(/can't tell what kind/)).toBeVisible()

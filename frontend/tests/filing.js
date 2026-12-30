@@ -2,13 +2,17 @@ import { expect } from '@playwright/test'
 import { signIn } from './accounts.js'
 import { filingPdf, kinds } from './letter.js'
 
+/**
+ * The start of a name that no other test has, such as "laptopbhjig". It has no digits, because
+ * some tests make sure that a certain number is nowhere on the page.
+ */
+export const unique = ({ name }) =>
+  name + [...`${Date.now()}${Math.floor(Math.random() * 1000)}`].map((digit) => 'abcdefghij'[digit]).join('')
+
 /** A filing that was read and waits for review. The server keeps them, so each has its own company. */
 export async function addFiling(page, browser, { project }, note = '', kind = 'letter', change) {
-  // "Banyan Looms Limited" becomes "laptop123 Looms Limited": the fake AI knows the last words.
-  const company = kinds[kind].replace(
-    'Banyan',
-    `${project.name}${Date.now()}${Math.floor(Math.random() * 1000)}${note}`,
-  )
+  // "Banyan Looms Limited" becomes "laptopbcd Looms Limited": the fake AI knows the last words.
+  const company = kinds[kind].replace('Banyan', `${unique(project)}${note}`)
   await signIn(page, 'analyst')
   const reply = await page.request.post('/api/filings', {
     multipart: {

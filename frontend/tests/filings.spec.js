@@ -1,14 +1,14 @@
 // These use the real API, worker and database, with a fake AI. See docker-compose.browser-test.yml.
 import { expect, test } from '@playwright/test'
 import { signIn } from './accounts.js'
-import { backToDetails } from './filing.js'
+import { backToDetails, unique } from './filing.js'
 import { filingPdf, letterPdf, printPdf } from './letter.js'
 
 test.setTimeout(120_000)
 const reading = { timeout: 90_000 } // the worker reads one filing at a time
 
 /** The server keeps earlier files, so every run needs its own company. */
-const unique = (kind, { project }) => `${project.name}${Date.now()} ${kind} Limited`
+const nameOf = (kind, { project }) => `${unique(project)} ${kind} Limited`
 
 test.beforeEach(({ page }) => signIn(page, 'analyst'))
 
@@ -25,7 +25,7 @@ const term = (page, label) =>
 const openTerm = (page, label) => term(page, label).getByRole('button', { name: label }).first().click()
 
 test('reads an uploaded filing and shows where each term is', async ({ page, browser }, info) => {
-  const company = unique('Looms', info)
+  const company = nameOf('Looms', info)
   await upload(page, await letterPdf(browser, company))
   await expect(page).toHaveURL(/\/filings\/[0-9a-f-]{36}$/)
   await expect(page.getByRole('heading', { name: 'Reading this filing' })).toBeVisible()
@@ -91,7 +91,7 @@ test('reads an uploaded filing and shows where each term is', async ({ page, bro
 })
 
 test('a made-up quote needs a check and is never shown as verified', async ({ page, browser }, info) => {
-  await upload(page, await letterPdf(browser, unique('Looms', info)))
+  await upload(page, await letterPdf(browser, nameOf('Looms', info)))
   const wrong = term(page, 'Share of capital and reserves')
   await expect(wrong).toContainText('Needs check', reading)
   await expect(wrong).toContainText("The AI's quote isn't in the filing.")
@@ -106,7 +106,7 @@ test('a made-up quote needs a check and is never shown as verified', async ({ pa
 
 test('a filing that contradicts itself needs a check, and both places can be seen', async ({ page, browser }, info) => {
   const row = 'settlement of bids on the Stock Exchange</td><td>March '
-  const pdf = await filingPdf(browser, 'letter', unique('Looms', info), (html) => {
+  const pdf = await filingPdf(browser, 'letter', nameOf('Looms', info), (html) => {
     expect(html).toContain(`${row}30`)
     return html.replace(`${row}30`, `${row}26`)
   })
@@ -124,7 +124,7 @@ test('a filing that contradicts itself needs a check, and both places can be see
 })
 
 test('an AI failure shows its reason, and trying again works', async ({ page, browser }, info) => {
-  const company = unique('Outage', info) // the fake AI refuses this name once
+  const company = nameOf('Outage', info) // the fake AI refuses this name once
   await upload(page, await letterPdf(browser, company))
   await expect(page.getByRole('heading', { name: "This filing couldn't be read" })).toBeVisible(reading)
   await expect(page.getByText('Groq rejected the API key.')).toBeVisible()
@@ -149,7 +149,7 @@ test('files that cannot be used are explained', async ({ page, browser }, info) 
   await upload(page, await printPdf(browser, '<svg width="300" height="300"><circle r="99" /></svg>'))
   await expect(problem).toContainText("Scanned documents aren't supported yet.")
 
-  const letter = await letterPdf(browser, unique('Looms', info))
+  const letter = await letterPdf(browser, nameOf('Looms', info))
   await upload(page, letter)
   await expect(page).toHaveURL(/\/filings\/.+/)
   const first = page.url()
@@ -161,7 +161,7 @@ test('files that cannot be used are explained', async ({ page, browser }, info) 
 
 test('a filing fits a small screen', async ({ page, browser }, info) => {
   await page.setViewportSize({ width: 320, height: 640 })
-  await upload(page, await letterPdf(browser, unique('Looms', info)))
+  await upload(page, await letterPdf(browser, nameOf('Looms', info)))
   await expect(page.getByText('12 verified')).toBeVisible(reading)
   await openTerm(page, 'Payment date')
   await expect(page.getByRole('img', { name: 'Marked: March 30, 2027' })).toBeInViewport()

@@ -1,7 +1,7 @@
 // These use the real API, worker and database, with a fake AI. See docker-compose.browser-test.yml.
 import { expect, test } from '@playwright/test'
 import { signIn } from './accounts.js'
-import { addFiling, backToDetails, correct, settle, tab, term } from './filing.js'
+import { addFiling, backToDetails, correct, settle, tab, term, unique } from './filing.js'
 import { letterPdf } from './letter.js'
 
 test.setTimeout(120_000)
@@ -94,7 +94,7 @@ const agent = (page, name) =>
   page.getByRole('list', { name: 'Agents' }).getByRole('listitem').filter({ hasText: name }).last()
 
 test('the agents can be watched while they read a filing', async ({ page, browser }, info) => {
-  const company = `${info.project.name}${Date.now()}-Slow Looms Limited` // see fake_groq.py
+  const company = `${unique(info.project)}-Slow Looms Limited` // see fake_groq.py
   await signIn(page, 'analyst')
   await page.goto('/filings')
   await page.getByLabel('Upload a filing').setInputFiles({
