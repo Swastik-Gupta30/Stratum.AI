@@ -10,6 +10,7 @@ from caace.accuracy import (
     Answers,
     Reading,
     compare,
+    judge,
     load_answers,
     load_readings,
     load_search,
@@ -101,10 +102,9 @@ def test_only_filings_with_answers_were_read():
     assert set(readings) <= set(load_answers())
 
 
-def test_the_search_was_scored_on_every_filing_that_is_not_set_aside():
-    answers, readings, saved = load_answers(), load_readings()[2], load_search().filings
-    known = {name for name, given in answers.items() if not given.held_back or name in readings}
-    assert set(saved) == known
+def test_the_search_was_scored_on_every_filing_used_while_building():
+    answers, saved = load_answers(), load_search().filings
+    assert set(saved) == {name for name, given in answers.items() if not given.held_back}
     questions = json.loads((FILES / "questions.json").read_text(encoding="utf-8"))
     for name, searched in saved.items():
         stated = {term for term, value in answers[name].terms.items() if value}
@@ -126,7 +126,13 @@ def test_the_score_of_the_search():
 
 
 # Real mistakes, also shown on the Accuracy page: label, what CAACE says, the right value.
-KNOWN_MISTAKES: dict[str, list[tuple[str, str, str]]] = {}
+KNOWN_MISTAKES: dict[str, list[tuple[str, str, str]]] = {
+    # Two rows of the schedule run together in the PDF's text, so each quote has several dates.
+    "oo-reliable": [
+        ("Offer closes", "2026-09-11", "2026-08-28"),
+        ("Payment date", "2026-09-21", "2026-09-11"),
+    ],
+}
 
 
 @pytest.mark.parametrize("name", load_readings()[2])
@@ -155,3 +161,28 @@ async def test_the_page_gets_the_results(visitor):
         assert found.agents.without_agents[verdict] == before
         assert found.agents.with_agents[verdict] == after
     assert all(terms_of(load_answers()[name], read) for name, read in readings.items())
+
+
+def test_answers_to_questions_are_judged_by_what_is_shown():
+    def point(text: str, doubt: str | None = None) -> dict[str, str | None]:
+        return {"text": text, "quote": "", "doubt": doubt}
+
+    has = ["ICICI", "bank"]
+    assert judge(has, [point("The bank is ICICI Bank.")]) == "right"
+    assert judge(has, [point("It is icici."), point("That is a bank.")]) == "right"
+    assert judge(has, [point("ICICI manages it.")]) == "wrong"
+    assert judge(has, [point("The bank is ICICI Bank.", "Not said.")]) == "unsure"
+    assert judge(has, [point("The offer closes in May."), point("ICICI Bank", "?")]) == "unsure"
+    assert judge(has, []) == "missed"
+    # Without an answer in the filing, showing nothing is right.
+    assert judge(None, []) == "right"
+    assert judge(None, [point("They earn a lot.")]) == "wrong"
+
+
+def test_every_question_about_a_filing_has_an_answer_or_none():
+    answers = load_answers()
+    for name, asked in json.loads((FILES / "ask_questions.json").read_text("utf-8")).items():
+        assert answers[name].event_type
+        for one in asked:
+            assert (one["answer"] is None) == (one["has"] is None) == (one["page"] is None)
+            assert one["has"] is None or judge(one["has"], []) == "missed"

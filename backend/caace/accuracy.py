@@ -6,10 +6,12 @@ so they need neither the AI nor the PDFs. A change to the quote check shows up h
 change to the prompts, the search or the models doesn't: for that, the filings have to be read
 again.
 
-`accuracy/compare_search.py` saves in search.json what each way to search found.
+`accuracy/compare_search.py` saves in search.json what each way to search found, and
+`accuracy/measure_ask.py` saves in ask.json what CAACE answered to questions about new filings.
 """
 
 import json
+import re
 from collections import Counter
 from datetime import date
 from functools import lru_cache
@@ -159,6 +161,26 @@ class FairTest(BaseModel):
     unsure_but_right: int
 
 
+# right: the answer is shown, or nothing is, if the filing doesn't say it. unsure: what is shown
+# has a doubt of the critic. missed: nothing is shown, or it failed. wrong: something else, or only
+# a part of the answer, is shown.
+class Asked(BaseModel):
+    company: str
+    question: str
+    answer: str | None  # None: the filing doesn't say it
+    verdict: Verdict
+    shown: list[str]
+    error: str | None
+
+
+class Ask(BaseModel):
+    """What CAACE answered to questions about filings that were new to it."""
+
+    measured_on: date
+    counts: dict[Verdict, int]
+    questions: list[Asked]
+
+
 class Accuracy(BaseModel):
     model: str
     critic: str
@@ -167,6 +189,7 @@ class Accuracy(BaseModel):
     tuned: Total
     agents: Agents | None
     search: Search
+    ask: Ask | None  # None until it was measured
     results: list[Result]
 
 
@@ -329,6 +352,46 @@ def _search(answers: dict[str, Answers]) -> Search:
     )
 
 
+def judge(has: list[str] | None, points: list[dict[str, str | None]]) -> Verdict:
+    """`has`: patterns that have to be in the statements or their quotes. None: no answer."""
+    if not points:
+        return "missed" if has else "right"
+
+    def answers(shown: list[dict[str, str | None]]) -> bool:
+        text = "\n".join(f"{point['text']}\n{point['quote']}" for point in shown)
+        return has is not None and all(re.search(part, text, re.IGNORECASE) for part in has)
+
+    certain = [point for point in points if not point["doubt"]]
+    if answers(certain):
+        return "right"
+    return "unsure" if answers(points) or not certain else "wrong"
+
+
+def _ask(answers: dict[str, Answers]) -> Ask | None:
+    if not (FILES / "ask.json").exists():
+        return None
+    saved = json.loads((FILES / "ask.json").read_text(encoding="utf-8"))
+    given = json.loads((FILES / "ask_questions.json").read_text(encoding="utf-8"))
+    questions = []
+    for name, replies in saved["filings"].items():
+        for asked, reply in zip(given[name], replies, strict=True):
+            points = reply.get("points", [])
+            questions.append(
+                Asked(
+                    company=answers[name].company,
+                    question=asked["question"],
+                    answer=asked["answer"],
+                    # A failure is one, even where nothing should be shown.
+                    verdict="missed" if "error" in reply else judge(asked["has"], points),
+                    shown=[point["text"] for point in points],
+                    error=reply.get("error"),
+                )
+            )
+    counts: Counter[Verdict] = Counter({"right": 0, "unsure": 0, "missed": 0, "wrong": 0})
+    counts.update(asked.verdict for asked in questions)
+    return Ask(measured_on=saved["measured_on"], counts=dict(counts), questions=questions)
+
+
 @lru_cache
 def measured(file: str = "readings.json") -> Accuracy:
     answers = load_answers()
@@ -345,5 +408,6 @@ def measured(file: str = "readings.json") -> Accuracy:
         tuned=_total(False, results, not_read),
         agents=_agents(results),
         search=_search(answers),
+        ask=_ask(answers),
         results=results,
     )

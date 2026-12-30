@@ -39,6 +39,20 @@ test('the accuracy page matches the latest measurement', async ({ page }) => {
     await expect(search.getByText(`${company}: ${labels.join(', ')}`)).toBeVisible()
   }
 
+  const ask = page.getByRole('region', { name: 'Does Ask answer correctly?' })
+  await expect(ask).toHaveCount(accuracy.ask ? 1 : 0)
+  if (accuracy.ask) {
+    const { counts, questions } = accuracy.ask
+    await expect(ask.getByRole('row', { name: /^Right / })).toContainText(
+      `${counts.right} of ${questions.length}`,
+    )
+    await expect(ask.getByRole('row', { name: /^Not the expected answer / })).toContainText(
+      `${counts.wrong} of ${questions.length}`,
+    )
+    await ask.getByText('Every question').click()
+    await expect(ask.getByRole('listitem')).toHaveCount(questions.length)
+  }
+
   for (const result of accuracy.results) {
     const filing = page
       .getByRole('region', { name: titles[result.held_back ? 'held_back' : 'tuned'], exact: true })
@@ -75,6 +89,34 @@ test('a mistake is shown as one', async ({ page }) => {
           questions: [{ step: 'Keywords and meaning', first: 10, top_five: 15 }],
           not_found: [],
         },
+        ask: {
+          measured_on: '2026-12-30',
+          counts: { right: 1, unsure: 0, missed: 1, wrong: 1 },
+          questions: [
+            {
+              company: 'Banyan Looms Limited',
+              question: 'Who is the registrar?',
+              answer: 'Example Registrars',
+              verdict: 'wrong',
+              shown: ['The manager is Example Capital.'],
+            },
+            {
+              company: 'Banyan Looms Limited',
+              question: 'What does the CEO earn?',
+              answer: null,
+              verdict: 'right',
+              shown: [],
+            },
+            {
+              company: 'Banyan Looms Limited',
+              question: 'Can I change my mind?',
+              answer: 'No.',
+              verdict: 'missed',
+              shown: [],
+              error: 'The AI failed.',
+            },
+          ],
+        },
         results: [
           {
             company: 'Banyan Looms Limited',
@@ -102,6 +144,12 @@ test('a mistake is shown as one', async ({ page }) => {
   await expect(page.getByText('CAACE: ₹80. In the filing: ₹90.')).toBeVisible()
   await expect(page.getByText('second look is missing')).toBeVisible()
   await expect(page.getByText('Nothing measured yet.')).toBeVisible()
+  const ask = page.getByRole('region', { name: 'Does Ask answer correctly?' })
+  await expect(ask.getByRole('row', { name: 'Not the expected answer 1 of 3', exact: true })).toBeVisible()
+  await ask.getByText('Every question').click()
+  await expect(ask.getByText('CAACE: The manager is Example Capital.')).toBeVisible()
+  await expect(ask.getByText('Right answer: The filing doesn’t say.')).toBeVisible()
+  await expect(ask.getByText('CAACE: The AI failed.')).toBeVisible()
   const agents = page.getByRole('region', { name: 'What the agents add' })
   await expect(agents.getByRole('row', { name: 'Right 15 18', exact: true })).toBeVisible()
   await expect(agents.getByRole('row', { name: 'Wrong but Verified 2 1', exact: true })).toBeVisible()

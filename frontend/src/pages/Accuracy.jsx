@@ -44,7 +44,7 @@ const groups = [
 ]
 
 function Results({ accuracy }) {
-  const { results, model, critic, agents, search, last_fair_test: last } = accuracy
+  const { results, model, critic, agents, search, ask, last_fair_test: last } = accuracy
   return (
     <>
       <div className="grid gap-6 md:grid-cols-2">
@@ -62,6 +62,7 @@ function Results({ accuracy }) {
         )}
       </div>
       {agents && <Agents agents={agents} />}
+      {ask && <Ask ask={ask} />}
       <Search search={search} />
       {groups.map(([key, title, , unread]) => {
         const listed = results.filter((result) => result.held_back === (key === 'held_back'))
@@ -104,7 +105,8 @@ function Results({ accuracy }) {
             differ.
           </li>
           <li>
-            The answers were read from the PDFs without CAACE. No person has checked them yet.
+            The answers were read from the PDFs without CAACE. Those of the new filings were
+            compared with the PDFs a second time before CAACE read them.
           </li>
           <li>
             Most of the time is waiting for the limit per minute of the free AI plan.
@@ -213,6 +215,53 @@ function Agents({ agents }) {
           ))}
         </tbody>
       </table>
+    </section>
+  )
+}
+
+const askVerdicts = {
+  right: ['Right', 'The answer is shown, or CAACE says that it isn’t in the filing.'],
+  unsure: ['Shown with a doubt', 'The critic doubts what is shown.'],
+  missed: ['Not answered', 'The filing says it but CAACE shows nothing, or CAACE failed.'],
+  wrong: [
+    'Not the expected answer',
+    'Something else, or only a part of the answer, is shown without a doubt.',
+  ],
+}
+
+function Ask({ ask }) {
+  const { questions, counts, measured_on: measuredOn } = ask
+  const open = questions.filter(({ answer }) => answer === null).length
+  return (
+    <section aria-label="Does Ask answer correctly?" className="mt-12 max-w-2xl">
+      <h2 className="mb-2 text-xl font-bold">Does Ask answer correctly?</h2>
+      <p className="mb-3 text-muted">
+        {questions.length} everyday questions about the filings that were new to CAACE, on{' '}
+        {date(measuredOn)}. They were written before any was asked, and each was asked once. For{' '}
+        {open} of them the filing has no answer, so CAACE should say that.
+      </p>
+      <Table
+        head={['Result', 'Questions']}
+        rows={Object.entries(askVerdicts).map(([verdict, [name]]) => ({
+          name,
+          cells: [`${counts[verdict]} of ${questions.length}`],
+        }))}
+      />
+      <details className="mt-3">
+        <summary className="cursor-pointer text-sm font-semibold">Every question</summary>
+        <ul className="mt-2 space-y-4 text-sm">
+          {questions.map(({ company, question, answer, verdict, shown, error }) => (
+            <li key={company + question}>
+              <p className="font-semibold">{question}</p>
+              <p className="text-muted">
+                {company} · {askVerdicts[verdict][0]}. {verdict !== 'right' && askVerdicts[verdict][1]}
+              </p>
+              <p>Right answer: {answer ?? 'The filing doesn’t say.'}</p>
+              <p>CAACE: {error ?? (shown.join(' ') || 'Nothing found.')}</p>
+            </li>
+          ))}
+        </ul>
+      </details>
     </section>
   )
 }

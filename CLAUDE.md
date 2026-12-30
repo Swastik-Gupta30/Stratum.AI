@@ -31,7 +31,7 @@ From `frontend/`: `npm run dev` (:5173, proxies `/api` to :8100), `npm run lint`
 docker compose -f docker-compose.yml -f docker-compose.browser-test.yml up -d --build --wait api worker
 ```
 
-`backend/accuracy/measure.py` reads real filings with real AI in a database of its own and saves the replies in `readings.json`; `compare_search.py` measures what each part of the search adds, with the questions in `questions.json`, and saves the result in `search.json`: run it for all filings after a change to the search. It needs over 300 Cohere calls, and the trial key allows 1,000 a month and 10 a minute, so try changes on a few filings first. Both say at the top how to start them. A filing costs 4 to 11 calls and 8,000 to 26,000 tokens; the free plan allows 100 calls and 200,000 tokens a day for each model.
+`backend/accuracy/measure.py` reads real filings with real AI in a database of its own and saves the replies in `readings.json`; `compare_search.py` measures what each part of the search adds, with the questions in `questions.json`, and saves the result in `search.json`: run it for all filings used while building after a change to the search. It needs over 300 Cohere calls, and the trial key allows 1,000 a month and 10 a minute, so try changes on a few filings first. `measure_ask.py` asks the questions of `ask_questions.json` about filings that `measure.py` has read, and saves the answers in `ask.json`. All three say at the top how to start them. A filing costs 4 to 17 calls and 6,000 to 37,000 tokens; the free plan allows 100 calls and 200,000 tokens a day for each model.
 
 The backend runs in Docker only: async psycopg doesn't support the default Windows event loop.
 

@@ -1,0 +1,503 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "critic": "qwen/qwen3.8-27b",
+ "measured_on": "2026-12-30",
+ "filings": {
+  "bb-cybertech": [
+   {
+    "question": "Who is the registrar for this buyback?",
+    "points": [
+     {
+      "text": "The registrar for the buyback is MUFG Intime India Private Limited.",
+      "quote": "The Company has appointed MUFG Intime India Private Limited (Formerly Link Intime India Private Limited) as the Registrar to the Buyback",
+      "page": 37,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Registrar and Share Transfer Agent”, “Registrar to the Issue”, “appointed as the Registrar”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 17, 37, 45, 58.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   },
+   {
+    "question": "What happens if my entitlement comes out as a fraction of a share?",
+    "points": [
+     {
+      "text": "Any fractional share entitlement is ignored when calculating how many shares can be tendered.",
+      "quote": "If the Entitlement under Buyback, after applying the above-mentioned ratios to the Equity Shares held on the Record Date, is not in the multiple of 1 (one) Equity Share, then the fractional Entitlement shall be ignored for computation of the Buyback Entitlement to tender Equity Shares in the Buyback for both categories of Eligible Shareholders.",
+      "page": 39,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Rounding of fractional entitlement”, “Treatment of fractional shares in the allotment table”, “Provision for rounding off of fractional shares”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 39, 40, 41, 42, 44.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   }
+  ],
+  "bb-tci": [
+   {
+    "question": "Which bank or firm manages this buyback?",
+    "points": [
+     {
+      "text": "The buyback is managed by ICICI Securities Limited.",
+      "quote": "MANAGER TO THE BUYBACK | REGISTRAR TO THE BUYBACK ICICI Securities Limited KFin Technologies Limited",
+      "page": 1,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Managing Agent”, “Name of the Managing Agent”, “The Managing Agent for the purpose of the buyback shall be”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 1, 7, 9, 16, 74.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   },
+   {
+    "question": "I only hold 5 shares and my entitlement is zero. Can I still offer shares?",
+    "points": [
+     {
+      "text": "Shareholders with 8 or fewer shares, even if they have zero entitlement, may still offer additional shares for the buyback.",
+      "quote": "On account of ignoring the fractional entitlement, those Small Shareholders who hold 8 (Eight) or less Equity Shares as on the Record Date will be dispatched a Tender Form, through electronic mode, with zero entitlement. Such Small Shareholders are entitled to tender Additional Equity Shares as part of the Buyback",
+      "page": 48,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Minimum number of shares required to be offered by a shareholder”, “Eligibility criteria for shareholders with zero entitlement to participate in the buyback”, “Provision regarding shareholders holding shares below the minimum threshold for offer”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 48, 76, 79, 80.",
+     "Opened page 48.",
+     "Proven statements: 0 of 1.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   }
+  ],
+  "bb-bajajauto": [
+   {
+    "question": "At which email address can I reach the registrar about this buyback?",
+    "points": [
+     {
+      "text": "You can reach the registrar at the email address bajajauto.buyback2026@kfintech.com.",
+      "quote": "Email: bajajauto.buyback2026@kfintech.com;",
+      "page": 1,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “email address of the registrar”, “registrar contact email”, “correspondence email for the registrar”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 1, 65, 96, 99, 103.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   },
+   {
+    "question": "How much was the managing director paid last year?",
+    "points": [],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Remuneration of Managing Director”, “Table: Compensation and Benefits - Managing Director”, “The Managing Director was paid a total remuneration of”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 46, 51, 58, 90.",
+     "Searched for “Managing Director remuneration last financial year amount paid”. Best passages, sorted by Cohere: page 59, 60, 61.",
+     "Searched for “remuneration Managing Director last financial year amount paid”. Best passages, sorted by Cohere: page 2, 49, 58, 60.",
+     "Searched for “Managing Director remuneration paid last financial year”. Best passages, sorted by Cohere: page 97.",
+     "Found no answer."
+    ]
+   }
+  ],
+  "bb-nava": [
+   {
+    "question": "Which bank holds the escrow account?",
+    "points": [
+     {
+      "text": "The escrow account is held by ICICI Bank Limited.",
+      "quote": "In accordance with Regulation 9(xi) of the Buy-back Regulations, the Company has appointed ICICI Bank Limited as the Escrow Bank for Buyback, and an Escrow Agreement has been entered into amongst the Company, the Manager and the Escrow Agent.",
+      "page": 26,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Escrow Account”, “Escrow Bank”, “The escrow account shall be maintained with”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 5, 10, 12, 26, 62.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   },
+   {
+    "question": "Can the company raise new share capital soon after the buyback?",
+    "error": "The AI's answer didn't have the expected format."
+   }
+  ],
+  "bb-kajaria": [
+   {
+    "question": "How would the buyback change the company's consolidated net worth?",
+    "points": [],
+    "left_out": 1,
+    "steps": [
+     "Put the question in the filing's words: “Effect of buyback on consolidated net worth”, “Consolidated net worth before and after buyback”, “Change in consolidated net worth due to buyback”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 22, 24.",
+     "Proven statements: 0 of 1.",
+     "Proven statements: 0 of 1.",
+     "Proven statements: 0 of 1.",
+     "Proven statements: 0 of 1."
+    ]
+   },
+   {
+    "question": "What dividend will the company pay next year?",
+    "error": "The AI's answer didn't have the expected format."
+   }
+  ],
+  "oo-kesoram": [
+   {
+    "question": "Does the buyer want to take the company off the stock exchange?",
+    "points": [
+     {
+      "text": "The buyer does not intend to take the company off the stock exchange.",
+      "quote": "The Acquirer does not have intention to delist the shares of the Target Company.",
+      "page": 12,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Delisting”, “Scheme of Arrangement”, “compulsory acquisition of remaining shares”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 12, 14, 25.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   },
+   {
+    "question": "Which bank holds the escrow account for this offer?",
+    "points": [
+     {
+      "text": "The escrow account for this offer is held by Axis Bank Limited.",
+      "quote": "Escrow Bank/Escrow Agent | Axis Bank Limited",
+      "page": 7,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Escrow Account”, “Escrow Bank”, “The escrow account shall be maintained with”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 7, 11, 25, 26.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   }
+  ],
+  "oo-reliable": [
+   {
+    "question": "Who is the registrar for this offer?",
+    "points": [
+     {
+      "text": "The registrar for this offer is Mudra RTA Ventures Private Limited.",
+      "quote": "Registrar to the Offer MUDRA RTA VENTURES PRIVATE LIMITED",
+      "page": 63,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Registrar to the Offer”, “Registrar and Share Transfer Agent”, “The Registrar shall be”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 1, 9, 34, 63.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   },
+   {
+    "question": "Can I take my shares back after I have accepted the offer?",
+    "error": "The AI's answer didn't have the expected format."
+   }
+  ],
+  "oo-rba": [
+   {
+    "question": "Why do shareholders get interest on top of the price, and how much per share?",
+    "points": [],
+    "left_out": 1,
+    "steps": [
+     "Put the question in the filing's words: “Interest on consideration”, “Rate of interest per share”, “Additional interest payable to shareholders”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 1, 11, 48, 55, 63.",
+     "Proven statements: 0 of 1.",
+     "Proven statements: 0 of 1.",
+     "Proven statements: 0 of 1.",
+     "Proven statements: 0 of 1."
+    ]
+   },
+   {
+    "question": "Does the offer only go ahead if enough shareholders accept?",
+    "points": [
+     {
+      "text": "The offer does not require a minimum acceptance level to proceed.",
+      "quote": "This Open Offer is not conditional upon any minimum level of acceptance in terms of Regulation 19(1) of the SEBI (SAST) Regulations.",
+      "page": 27,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “minimum acceptance condition”, “condition precedent to the offer”, “offer shall become effective only if”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 5, 27, 52, 53, 54.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   }
+  ],
+  "ri-banas": [
+   {
+    "question": "What will the company do with the money?",
+    "points": [],
+    "left_out": 1,
+    "steps": [
+     "Couldn't put the question in the filing's words: The AI's answer didn't have the expected format.",
+     "Searched for the question. Best passages, sorted by Cohere: page 19, 28, 49, 50.",
+     "Proven statements: 0 of 1.",
+     "Searched for “Towards working capital requirements; ₹3,815.00/-”. Best passages, sorted by Cohere: page 47, 48.",
+     "Proven statements: 0 of 1.",
+     "Proven statements: 0 of 1."
+    ]
+   },
+   {
+    "question": "When should the new shares start trading?",
+    "points": [
+     {
+      "text": "The new shares should start trading within seven working days after the Basis of Allotment is finalised.",
+      "quote": "The Right Shares shall be listed and admitted for trading on the BSE Limited under separate ISINs for Right Shares. The procedures for listing and trading of Right Shares shall be completed within 7 (Seven) Working Days from the date of finalization of the Basis of Allotment.",
+      "page": 151,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Commencement of trading”, “Trading of new shares”, “Date of commencement of trading”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 1, 32, 151.",
+     "Gave a reply that couldn't be used.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   }
+  ],
+  "ri-shradha": [
+   {
+    "question": "What happens if shareholders don't buy all the shares?",
+    "points": [
+     {
+      "text": "If shareholders do not purchase all the shares, the underwriter will take up the remaining unsubscribed shares.",
+      "quote": "In the event the minimum subscription to be received in the issue is not received, the unsubscribed portion shall be subscribed by the underwriter of the issue – in compliance with the SEBI ICDR Regulations.",
+      "page": 17,
+      "doubt": "Quote specifies minimum subscription not met, not any case of not purchasing all shares."
+     },
+     {
+      "text": "If the minimum subscription is not met, any money paid by shareholders will be returned to them.",
+      "quote": "In the event of non-receipt of minimum subscription, all application monies received shall be refunded to the applicants.",
+      "page": 22,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Underwriting”, “Underwriting of the issue”, “The shares not taken up by the shareholders shall be underwritten by”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 22, 29, 32, 115, 127.",
+     "Proven statements: 2 of 2.",
+     "The critic agreed with 1 of 2."
+    ]
+   },
+   {
+    "question": "How many days after the issue closes will the shares be in my demat account?",
+    "points": [
+     {
+      "text": "The shares will be credited to the demat account within 15 working days after the issue closes.",
+      "quote": "Our Company will issue and dispatch Allotment advice/demat credit and the company would credit the allotted Rights Equity Shares to the respective beneficiary accounts, within a period of 15 (fifteen) working days from the Issue Closing Date.",
+      "page": 128,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Allotment and Credit of Shares”, “credit of shares in dematerialised form”, “shares shall be credited to the Demat account”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 110, 113, 118, 128.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   }
+  ],
+  "me-accel": [
+   {
+    "question": "When did the tribunal approve the merger?",
+    "points": [
+     {
+      "text": "The tribunal approved the merger on 10th March 2026.",
+      "quote": "the sanction of the Scheme of Amalgamation vide Order dated 10th March, 2026 passed by the Hon’ble National Company Law Tribunal, Division Bench – II, Chennai (\"NCLT\"),",
+      "page": 1,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Tribunal Order Date”, “Date of Approval by the Tribunal”, “Tribunal's Order approving the Scheme”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 1, 2.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   },
+   {
+    "question": "How many employees will lose their jobs because of the merger?",
+    "points": [],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “redundancy of employees”, “severance or retrenchment of workforce”, “impact on employment or staff reduction”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 1, 2.",
+     "Gave a reply that couldn't be used.",
+     "Searched for “employees lose jobs merger”. It brought nothing new.",
+     "Found no answer."
+    ]
+   }
+  ],
+  "me-gspl": [
+   {
+    "question": "From which day can the old shares no longer be traded?",
+    "points": [
+     {
+      "text": "The old shares stop trading from May 12, 2026.",
+      "quote": "Further, trading in the equity shares of the GSPL shall be suspended with effect from May 12, 2026 (i.e., closing hours of trading on May 11, 2026) in accordance with applicable regulatory requirements.",
+      "page": 3,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Cessation of trading of existing shares”, “Date of delisting of equity shares from stock exchanges”, “Trading of shares shall cease with effect from”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 1, 2, 3.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   },
+   {
+    "question": "What happens if I would get a fraction of a new share?",
+    "points": [],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Treatment of fractional shares”, “Fractional entitlement”, “Rounding off of fractional shares”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 1, 2, 3.",
+     "Searched for “fraction of a new share”. It brought nothing new.",
+     "Searched for “fraction”. It brought nothing new.",
+     "Searched for “fraction of a share”. It brought nothing new.",
+     "Found no answer."
+    ]
+   }
+  ],
+  "de-kmsugar": [
+   {
+    "question": "Which business is being split off?",
+    "points": [
+     {
+      "text": "The Distillery Division of K M Sugar Mills Limited is being split off.",
+      "quote": "Demerger of Distillery Division (“Demerged Undertaking”) of K M Sugar Mills Limited",
+      "page": 1,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Business to be demerged”, “Demerged Business”, “The business of the company being demerged”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 1, 2.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   },
+   {
+    "question": "What was the turnover of the business that is split off?",
+    "error": "The AI's answer didn't have the expected format."
+   }
+  ],
+  "de-mahseam": [
+   {
+    "question": "Do shareholders get any cash in this demerger?",
+    "points": [
+     {
+      "text": "Shareholders do not receive any cash in this demerger.",
+      "quote": "There is no cash consideration being discharged under the Scheme.",
+      "page": 3,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “cash consideration to shareholders”, “distribution of cash to shareholders in demerger”, “monetary payment to shareholders upon implementation of scheme”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 2, 3, 4, 6.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   },
+   {
+    "question": "Which factories go to the two new companies?",
+    "points": [
+     {
+      "text": "The seamless pipe manufacturing factory at Mangaon, Maharashtra will be transferred to Resulting Company 1.",
+      "quote": "Demerged Undertaking 1: Seamless pipe manufacturing business of the Demerged Company located at Mangaon, Maharashtra (125,000 MTPA), captive solar power plant at Beed, Maharashtra (10 MW), along with related assets and liabilities of Demerged Undertaking 1.",
+      "page": 2,
+      "doubt": null
+     },
+     {
+      "text": "The seamless pipe manufacturing factory at Narketpally, Telangana will be transferred to Resulting Company 2.",
+      "quote": "Demerged Undertaking 2: Seamless pipe manufacturing facility of the Demerged Company located at Narketpally, Telangana (200,000 MTPA), solar power plants at Khetusar (20 MW) & Pokhran (5MW) in Rajasthan, rig Jindal Explorer along with related assets and liabilities of Demerged Undertaking 2.",
+      "page": 2,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Distribution of undertakings among the resulting companies”, “Allocation of assets and liabilities to the demerged companies”, “Division of business units and factories between the surviving company and the resulting companies”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 2, 5, 6.",
+     "Searched for “factory”. Best passages, sorted by Cohere: page 1, 2, 6.",
+     "Searched for “Mangaon”. Best passages, sorted by Cohere: page 3, 4.",
+     "Searched for “Mangaon”. It brought nothing new.",
+     "Proven statements: 2 of 2.",
+     "The critic agreed with 2 of 2."
+    ]
+   }
+  ],
+  "de-bhagya": [
+   {
+    "question": "Which court is dealing with this demerger?",
+    "points": [
+     {
+      "text": "The demerger is being dealt with by the National Company Law Tribunal, Hyderabad Bench‑1.",
+      "quote": "IN THE NATIONAL COMPANY LAW TRIBUNAL HYDERABAD BENCH-1, HYDERABAD",
+      "page": 3,
+      "doubt": null
+     }
+    ],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “jurisdiction of the Hon'ble Court”, “court having jurisdiction over the scheme”, “the Hon'ble Court before which the Scheme is placed for approval”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 1, 2, 3, 11, 12.",
+     "Proven statements: 1 of 1.",
+     "The critic agreed with 1 of 1."
+    ]
+   },
+   {
+    "question": "What was the share price on the day the demerger was announced?",
+    "points": [],
+    "left_out": 0,
+    "steps": [
+     "Put the question in the filing's words: “Announcement date and closing price of the equity shares”, “Market price of the shares on the date of the Board meeting”, “Record date and reference price for the demerger”.",
+     "Searched for the question. Best passages, sorted by Cohere: page 9, 11, 12, 13.",
+     "Searched for “share price on the day the demerger was announced”. Best passages, sorted by Cohere: page 1, 3, 8, 15.",
+     "Searched for “share price on the day the demerger was announced”. Best passages, sorted by Cohere: page 18.",
+     "Searched for “share price on the day the demerger was announced”. It brought nothing new.",
+     "Found no answer."
+    ]
+   }
+  ]
+ }
+}

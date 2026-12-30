@@ -1,12 +1,12 @@
 {
- "read_on": "2026-12-29",
+ "read_on": "2026-12-30",
  "filings": 15,
- "terms": 175,
+ "terms": 159,
  "counts": {
-  "right": 161,
-  "unsure": 10,
-  "missed": 1,
-  "wrong": 3
+  "right": 142,
+  "unsure": 15,
+  "missed": 0,
+  "wrong": 2
  },
- "unsure_but_right": 6
+ "unsure_but_right": 10
 }

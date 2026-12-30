@@ -51,49 +51,58 @@ A filing takes four AI calls if everything is found at once, and around ten if a
 
 ### How well it works
 
-The **Accuracy** page of the site compares CAACE with reference answers for 44 real filings. The answers were read from the PDFs without CAACE, and no person has checked them yet. The filings are in three groups:
+The **Accuracy** page of the site compares CAACE with reference answers for 44 real filings. The answers were read from the PDFs without CAACE. The filings are in two groups:
 
-- **29 were used while building.** The search, the prompts and the checks were adjusted on them.
-- **15 are set aside for the next measurement.** Their answers are saved, and CAACE's AI hasn't read them. The buybacks, open offers and rights issues among them were drawn at random from SEBI's lists; the mergers and demergers were found with a web search.
+- **29 were used while building.** The search, the prompts and the checks were adjusted on them: 312 of 328 terms right (95.1%), 15 to check, 1 missed, none wrong but Verified.
+- **15 were new.** CAACE read them once, on 30 December 2026, after the code was final. This is the fair test. The buybacks, open offers and rights issues among them were drawn at random from SEBI's lists; the mergers and demergers were found with a web search.
 
-**The last fair test.** On 29 December 2026, 15 of the 29 were still new: they weren't opened until the code was final, and their answers were saved before CAACE's AI read them. **161 of their 175 terms were right (92%).** That missed the target, which was at least 95% right and none wrong but Verified.
+**The fair test: 142 of 159 terms right (89.3%).** That misses the target, which is at least 95% right and none wrong but Verified.
 
 | New filings | Right | Need a check | Missed | Wrong but Verified |
 |---|---|---|---|---|
-| 7 buybacks | 95 of 98 | 2 | 0 | 1 |
-| 3 open offers | 35 of 39 | 2 | 1 | 1 |
-| 2 rights issues | 19 of 20 | 1 | 0 | 0 |
-| 2 mergers | 10 of 12 | 2 | 0 | 0 |
-| 1 demerger | 2 of 6 | 3 | 0 | 1 |
+| 5 buybacks | 67 of 70 | 3 | 0 | 0 |
+| 3 open offers | 32 of 39 | 5 | 0 | 2 |
+| 2 rights issues | 17 of 20 | 3 | 0 | 0 |
+| 2 mergers | 11 of 12 | 1 | 0 | 0 |
+| 3 demergers | 15 of 18 | 3 | 0 | 0 |
 
-All three wrong values had a real quote, but the filing gave another value somewhere else:
+- **The two wrong values** are the closing date and the payment date of one open offer, Reliable Ventures. In the text of its PDF, two rows of the schedule run together, so one quote has the dates of both rows. CAACE took the later one, and the quote check let it pass.
+- **Of the 15 that need a check,** 10 have the right value. Five of those are false alarms of the check for second values: it took a different date, or the price of an earlier buyback, for another value of the same term.
 
-- **Zee, payment date:** 11 December in the definitions, 14 December in the schedule.
-- **Hittco, price agreed with the sellers:** ₹15.30 in the definitions, ₹14.50 in the table of prices.
-- **Veranda, appointed date:** one for a merger and one for the demerger.
+An earlier fair test, on 29 December, had 161 of 175 terms right (92%) and three wrong but Verified: the filing gave a second value somewhere else. Code now looks for such second values, and that test's filings are among the 29.
 
-**What changed since then.** Code now looks through the whole filing for another value of the same term. If there is one, the term needs a check and the page shows both places. Names are read better, and the search always brings up the cover page for them. With the same AI replies, the 29 filings now have **312 of 328 terms right (95.1%), 15 to check, 1 missed and none wrong but Verified**. The fixes were made on these filings, so this isn't a fair test. The next one uses the 15 that are set aside.
+The page lists every term that wasn't right. The AI's replies are saved in `backend/accuracy/readings.json`, and the results are worked out from them by the current code. The automatic tests do the same, and also repeat the calculations and SEBI checks for all 44 filings.
 
-The check for other values stopped 5 of the 173 right answers it can look at. In all five, the filing really gives two values. Mahindra Finance's letter, for example, offers 15,44,41,240 shares in one place and 15,44,41,420 in another.
-
-The page lists every term that wasn't right, and the filings that haven't been read yet. The AI's replies are saved in `backend/accuracy/readings.json`, and the results are worked out from them by the current code. The automatic tests do the same, and also repeat the calculations and SEBI checks for all 44 filings.
-
-To read the filings that are still open with your own key, apart from those set aside:
+To read a filing again with your own key, add its name from `filings.json`:
 
 ```bash
-docker compose run --rm --no-deps -v ./backend/accuracy:/app/accuracy -v ./samples:/samples api python accuracy/measure.py
+docker compose run --rm --no-deps -v ./backend/accuracy:/app/accuracy -v ./samples:/samples api python accuracy/measure.py bb-nava
 ```
 
-**What the agents add.** Each reading saves the AI's first answers too, so the same reading can be scored twice: with the quote check only, and with the critic, the supervisor and the second look. So far this is known for 12 filings, all of them used while building:
+**What the agents add.** Each reading saves the AI's first answers too, so the same reading can be scored twice: with the quote check only, and with the critic, the supervisor and the second look. On the 15 new filings:
 
-| 137 terms in 12 filings | Right | Need a check | Missed | Wrong but Verified |
+| 159 terms in 15 new filings | Right | Need a check | Missed | Wrong but Verified |
 |---|---|---|---|---|
-| Without the agents | 126 | 9 | 2 | 0 |
-| With the agents | 132 | 5 | 0 | 0 |
+| Without the agents | 137 | 20 | 1 | 1 |
+| With the agents | 142 | 15 | 0 | 2 |
 
-The agents repaired eight terms and made two worse: both were rightly "Not found" and became "Needs check". Twelve filings are few, so this isn't proof yet.
+The agents settled seven terms and caught a wrong company name. But they also doubted two right terms, and the two wrong dates come from their second look: before it, both were marked "Needs check". Together with 12 filings used while building, it is 263 of 296 right without the agents and 274 with them.
 
-**Does the search find the right place?** The AI only reads the passages that the search picks. `backend/accuracy/compare_search.py` counts how often those hold the proof of a value, for the 313 values in the 29 filings that aren't set aside. For each value there is an everyday question, such as “When will I get the money?”, written before any search was tried on it. Each row adds one thing to the row above:
+**Does Ask answer correctly?** 30 everyday questions about the 15 new filings, two for each, were written with their answers before any was asked. Six of them have no answer in the filing, so CAACE should say that. Each was asked once:
+
+| 30 questions about 15 new filings | |
+|---|---|
+| Right | 20 |
+| Shown with a doubt of the critic | 1 |
+| Not answered | 7 |
+| Not the expected answer | 2 |
+
+- **Not answered:** four failed because the AI's answer didn't have the expected format, even after another try. In the other three, about money, CAACE found something but couldn't prove it, so it showed nothing.
+- **Not the expected answer:** both statements are backed by the filing but incomplete. One gives the rule for when the new shares start trading instead of the date. The other leaves out who gets preference.
+
+So Ask fails by saying too little: no statement that it showed was false. The script is `backend/accuracy/measure_ask.py`, and the Accuracy page lists every question.
+
+**Does the search find the right place?** The AI only reads the passages that the search picks. `backend/accuracy/compare_search.py` counts how often those hold the proof of a value, for the 313 values in the 29 filings used while building. For each value there is an everyday question, such as “When will I get the money?”, written before any search was tried on it. Each row adds one thing to the row above:
 
 | Search for a question | Best passage has the proof | One of the best 5 has it |
 |---|---|---|

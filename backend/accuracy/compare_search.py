@@ -12,7 +12,7 @@ the Accuracy page. A passage counts as right if it holds a quote that proves the
 
 Run it for all filings after a change to the search. Statements over many lines can be missed by
 this script although the AI would find them, so compare the numbers, and don't read one on its own.
-It leaves out new filings (`held_back`, not read yet), unless you name them.
+It leaves out new filings (`held_back`), unless you name them.
 
 Other wordings come from the AI (one short call for each of the questions, then they are saved), and
 Cohere is asked once for each answer: more than 300 of the 1,000 calls a month of a trial key, at
@@ -31,7 +31,7 @@ from unittest import mock
 from measure import add, get_pdf, prepare_database
 
 from caace import ai, ask, search
-from caace.accuracy import FILES, SavedSearch, Searched, load_answers, load_readings, load_search
+from caace.accuracy import FILES, SavedSearch, Searched, load_answers, load_search
 from caace.db import connect
 from caace.extract import PASSAGE_CHARACTERS
 from caace.fields import EVENTS, Field
@@ -132,11 +132,9 @@ def save(name: str, searched: Searched) -> None:
 
 
 async def main() -> None:
-    known, readings = load_answers(), load_readings()[2]
+    known = load_answers()
     questions = json.loads((FILES / "questions.json").read_text(encoding="utf-8"))
-    names = sys.argv[1:] or [
-        n for n, given in known.items() if not given.held_back or n in readings
-    ]
+    names = sys.argv[1:] or [n for n, given in known.items() if not given.held_back]
     asked = 0
     found: Counter[str] = Counter()
     async with await connect() as connection:
