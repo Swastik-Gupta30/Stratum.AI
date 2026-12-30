@@ -31,7 +31,7 @@ From `frontend/`: `npm run dev` (:5173, proxies `/api` to :8100), `npm run lint`
 docker compose -f docker-compose.yml -f docker-compose.browser-test.yml up -d --build --wait api worker
 ```
 
-`backend/accuracy/measure.py` reads real filings with real AI in a database of its own and saves the replies in `readings.json`; `compare_search.py` compares ways to search, without AI. Both say at the top how to start them. A filing costs 4 to 11 calls and 8,000 to 26,000 tokens; the free plan allows 100 calls and 200,000 tokens a day for each model.
+`backend/accuracy/measure.py` reads real filings with real AI in a database of its own and saves the replies in `readings.json`; `compare_search.py` compares ways to search, without AI, and saves the result in `search.json`: run it for all filings after a change to the search. Both say at the top how to start them. A filing costs 4 to 11 calls and 8,000 to 26,000 tokens; the free plan allows 100 calls and 200,000 tokens a day for each model.
 
 The backend runs in Docker only: async psycopg doesn't support the default Windows event loop.
 
@@ -58,7 +58,7 @@ The backend runs in Docker only: async psycopg doesn't support the default Windo
 - `backend/caace/auth.py`: passwords, sessions and roles. Every route needs `Viewer`, `Analyst` or `Approver`; `tests/test_auth.py` lists the public ones.
 - `backend/caace/users.py`: the command that manages accounts.
 - `backend/caace/buyback.py`, `openoffer.py`, `rights.py`, `swap.py` (mergers and demergers): one calculation per type of filing. Their input and result models are the API contract. `inputs.py` has the number formats they share.
-- `backend/caace/accuracy.py`: the Accuracy page. Works the results out from `backend/accuracy/readings.json` with the current quote check. In `filings.json`, `held_back` filings are never used while changing prompts, search or checks; after a look at their results they no longer count as new, so fresh ones are needed for the next measurement.
+- `backend/caace/accuracy.py`: the Accuracy page. Works the results out from `backend/accuracy/readings.json` with the current quote check. In `filings.json`, `held_back` filings are never used while changing prompts, search or checks; after a look at their results they no longer count as new, so fresh ones are needed for the next measurement. Those without a reading are set aside for that: don't read, search or open them before.
 - `backend/accuracy/outcomes.json`: checks and calculations for every real filing, compared by `tests/test_real_outcomes.py`, which says how to update it.
 - `backend/caace/tax.py`: tax rules by date. A change in the law is a new entry, never an edit to an old one.
 - `backend/caace/rules.py`: SEBI checks: pass, fail or not checked, always with a reason.

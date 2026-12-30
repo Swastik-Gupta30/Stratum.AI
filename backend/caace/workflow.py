@@ -19,7 +19,7 @@ A paused filing waits at the step named "review". Never rename that one.
 """
 
 import operator
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, TypedDict, cast
 
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
@@ -356,6 +356,15 @@ def _build() -> StateGraph[State, None, State, State]:
 
 
 GRAPH = _build()
+
+
+async def first_and_latest(connection: Any, filing_id: str) -> tuple[State, State]:
+    """What the agents claimed before the critic and the second look, and what they claim now."""
+    graph = GRAPH.compile(checkpointer=AsyncPostgresSaver(connection))
+    config: Any = {"configurable": {"thread_id": filing_id}}
+    states = [saved async for saved in graph.aget_state_history(config)]  # the latest comes first
+    first = next(s for s in states if s.next == ("critic",) and s.values["round"] == 0)
+    return cast(State, first.values), cast(State, states[0].values)
 
 
 async def run(filing_id: str) -> None:

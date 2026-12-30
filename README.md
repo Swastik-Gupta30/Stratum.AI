@@ -51,7 +51,11 @@ A filing takes four AI calls if everything is found at once, and around ten if a
 
 ### How well it works
 
-The **Accuracy** page of the site compares CAACE with reference answers for 29 real filings. The answers were read from the PDFs without CAACE, and no person has checked them yet. 15 of those filings weren't opened until the code was final, and are counted apart. Their answers were saved before CAACE's AI read them.
+The **Accuracy** page of the site compares CAACE with reference answers for 44 real filings. The answers were read from the PDFs without CAACE, and no person has checked them yet. The filings are in three groups:
+
+- **14 were used while building.** The search, the prompts and the checks were adjusted on them.
+- **15 were new.** They weren't opened until the code was final, and their answers were saved before CAACE's AI read them. The results below are from these.
+- **15 are set aside for the next measurement.** Their answers are saved, and CAACE's AI hasn't read them. The buybacks, open offers and rights issues among them were drawn at random from SEBI's lists; the mergers and demergers were found with a web search.
 
 CAACE read all 15 new filings once, on 29 and 30 December 2026. **161 of their 175 terms are right (92%).** That misses the target, which was at least 95% right and none wrong but Verified.
 
@@ -69,32 +73,34 @@ The three wrong values that were marked Verified:
 - **Hittco, price agreed with the sellers:** the letter defines it as ₹15.30, but its table of prices says ₹14.50. CAACE took the first, the answer is the second.
 - **Veranda, appointed date:** the filing has one for a merger and one for the demerger, and CAACE took the merger's. The AI quota ran out during this reading, so the agents' second look is missing.
 
-So a real quote can still be the wrong one, above all if a filing contradicts itself. The other 14 readings took 43 to 160 seconds, 4 to 9 AI calls and 17,600 tokens on average. Of the 14 filings used while building, 12 haven't been read with this version yet.
+So a real quote can still be the wrong one, above all if a filing contradicts itself. The other 14 readings took 43 to 160 seconds, 4 to 9 AI calls and 17,600 tokens on average. Of the 14 filings used while building, 9 have been read with this version: 79 of 84 terms are right, 4 need a check and 1 is wrong but Verified, because the company's former name was taken as a part of its name.
 
-The page lists every term that wasn't right, and the filings that haven't been read yet. The AI's replies are saved in `backend/accuracy/readings.json`, and the results are worked out from them by the current code. The automatic tests do the same, and also repeat the calculations and SEBI checks for all 29 filings.
+The page lists every term that wasn't right, and the filings that haven't been read yet. The AI's replies are saved in `backend/accuracy/readings.json`, and the results are worked out from them by the current code. The automatic tests do the same, and also repeat the calculations and SEBI checks for all 44 filings.
 
-To read the filings that are still open with your own key:
+To read the filings that are still open with your own key, apart from those set aside:
 
 ```bash
 docker compose run --rm --no-deps -v ./backend/accuracy:/app/accuracy -v ./samples:/samples api python accuracy/measure.py
 ```
 
-**Why the search uses both keywords and meaning.** `backend/accuracy/compare_search.py` looks whether the passages chosen for the AI contain the proof of each value. For the 143 values in the 14 filings used while building, it found 135 with both, 130 with keywords only and 125 with meaning only.
+**What the agents add.** Each reading saves the AI's first answers too, so the same reading can be scored twice: with the quote check only, and with the critic, the supervisor and the second look. So far this is known for 7 filings, all of them used while building:
 
-**With and without the agents.** This was measured earlier, on five real buyback letters (Infosys, Go Fashion, Nureca, Shardul Securities and SIS), 14 terms each. On 28 and 29 December 2026 they were read three times. Each time, the version before the agents (`8eb5781`) and the one with them (`e6af8ce`) started from the same first AI readings, so the difference comes from the critic, the supervisor and the second look.
-
-| Right and Verified | Round 1 | Round 2 | Round 3 | Together |
+| 68 terms in 7 filings | Right | Need a check | Missed | Wrong but Verified |
 |---|---|---|---|---|
-| Without the agents | 67 of 70 | 65 of 70 | 68 of 70 | 200 of 210 |
-| With the agents | 69 of 70 | 69 of 70 | 70 of 70 | 208 of 210 |
+| Without the agents | 61 | 4 | 2 | 1 |
+| With the agents | 64 | 3 | 0 | 1 |
 
-- **Wrong but Verified:** none, in either version. Every other term was marked "Needs check".
-- **Repaired:** the agents settled 9 of the 10 terms that were open without them.
-- **Still open:** in one case the critic wrote a "doubt" that in fact agreed with the answer. In the other it rightly objected to a quote from the wrong row of a table, but an unusable AI reply ended the second look. Both weaknesses have been fixed since, and these numbers are from before that.
-- **Cost:** 5.7 AI calls and 18,600 tokens a filing on average, instead of 3 calls and 12,300 tokens. Unusable replies aren't counted.
-- **Time:** 73 to 151 seconds a filing with the agents, in rounds 2 and 3, on Groq's free plan.
+The agents repaired four terms and made one worse: a merger's effective date that was rightly "Not found" became "Needs check". Seven filings are few, so this isn't proof yet.
 
-The search and the prompts were tuned on these same five letters, so expect less on others.
+**Does the search find the right place?** The AI only reads the passages that the search picks. `backend/accuracy/compare_search.py` counts how often those hold the proof of a value, for the 313 values in the 29 filings that aren't set aside. It needs no AI quota.
+
+| Search by | All 29 filings | The 15 new ones |
+|---|---|---|
+| Keywords and meaning, as CAACE does | 306 of 313 | 164 of 170 |
+| Only keywords | 304 of 313 | 166 of 170 |
+| Only meaning | 275 of 313 | 144 of 170 |
+
+So both together are barely better than keywords alone, and on the new filings slightly worse. Technojet's company name, the one term missed there, is an example: keywords alone bring up its passage, both together don't.
 
 ## Reviewing a filing
 

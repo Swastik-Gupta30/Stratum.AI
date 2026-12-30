@@ -5,8 +5,9 @@ import json
 import httpx
 import pytest
 
-from caace import memory, search
+from caace import memory, search, workflow
 from caace.agents import MAX_MOVES
+from caace.db import connect
 from caace.fields import BUYBACK, EVENTS
 from caace.memory import without_values
 from tests import fake_groq
@@ -157,6 +158,21 @@ async def test_an_unusable_reply_costs_the_specialist_a_move(api, db, groq, groq
     assert "Gave a reply that couldn't be used." in steps(found, "price")
     [move] = groq.asked["Move"]
     assert "It had no usable format." in move and "Moves left: 2" in move
+
+
+async def test_the_first_reading_can_be_told_from_the_latest(api, db, groq):
+    """accuracy/measure.py compares the two, to show what the agents are worth."""
+    groq.terms = {"size_percent": WRONG}
+    groq.orders = {"size_percent": AGAIN}
+    groq.moves = [{"tool": "answer", "terms": {"size_percent": RIGHT}}]
+    found = await read(api)
+    async with await connect() as connection:
+        first, latest = await workflow.first_and_latest(connection, found["id"])
+    assert (first["claims"]["size_percent"], first["judged"]) == (WRONG, {})
+    assert latest["claims"] == first["claims"] | {"size_percent": RIGHT}
+    assert set(latest["judged"]) == {
+        name for name, term in terms_of(found).items() if term["value"]
+    }
 
 
 async def test_only_unusable_replies_leave_the_first_reading(api, db, groq, groq_replies):

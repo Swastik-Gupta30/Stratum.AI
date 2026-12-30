@@ -29,12 +29,22 @@ export function Accuracy() {
 }
 
 const groups = [
-  ['held_back', 'New to CAACE', 'Not opened until the code was final. This is the fair test.'],
-  ['tuned', 'Used while building', 'The search and the checks were adjusted on these, so expect more here.'],
+  [
+    'held_back',
+    'New to CAACE',
+    'Not opened until the code was final. This is the fair test.',
+    'They are set aside for the next measurement, so CAACE’s AI has never seen them.',
+  ],
+  [
+    'tuned',
+    'Used while building',
+    'The search and the checks were adjusted on these, so expect more here.',
+    'Their answers are ready, but the free AI quota was used up.',
+  ],
 ]
 
 function Results({ accuracy }) {
-  const { results, model, critic } = accuracy
+  const { results, model, critic, agents, search } = accuracy
   return (
     <>
       <div className="grid gap-6 md:grid-cols-2">
@@ -42,7 +52,9 @@ function Results({ accuracy }) {
           <Total key={key} title={title} note={note} total={accuracy[key]} />
         ))}
       </div>
-      {groups.map(([key, title]) => {
+      {agents && <Agents agents={agents} />}
+      <Search search={search} />
+      {groups.map(([key, title, , unread]) => {
         const listed = results.filter((result) => result.held_back === (key === 'held_back'))
         return (
           listed.length > 0 && (
@@ -55,8 +67,7 @@ function Results({ accuracy }) {
               </ul>
               {accuracy[key].not_read.length > 0 && (
                 <p className="mt-3 text-sm text-muted">
-                  Not read yet: {accuracy[key].not_read.join(', ')}. Their answers are ready, but the
-                  free AI quota was used up.
+                  Not read yet: {accuracy[key].not_read.join(', ')}. {unread}
                 </p>
               )}
             </section>
@@ -88,8 +99,8 @@ function Results({ accuracy }) {
             Most of the time is waiting for the limit per minute of the free AI plan.
           </li>
           <li>
-            The AI’s replies are saved. This page checks them again with the current code each time
-            it is released.
+            The AI’s replies are saved. Each release checks their quotes again with the current
+            code, but doesn’t ask the AI again.
           </li>
         </ul>
       </section>
@@ -148,6 +159,113 @@ function Total({ title, note, total }) {
             ))}
           </ul>
         </>
+      )}
+    </section>
+  )
+}
+
+function Agents({ agents }) {
+  const { filings, terms, without_agents: before, with_agents: after } = agents
+  return (
+    <section aria-label="What the agents add" className="mt-12 max-w-2xl">
+      <h2 className="mb-2 text-xl font-bold">What the agents add</h2>
+      <p className="mb-3 text-muted">
+        The same first AI answers, once with the quote check only, and once with the critic, the
+        supervisor and the second look. {terms} terms in {filings}{' '}
+        {filings === 1 ? 'filing' : 'filings'}.
+      </p>
+      <table className="w-full text-left tabular-nums">
+        <thead className="text-sm text-muted">
+          <tr>
+            <td />
+            {['Without agents', 'With agents'].map((heading) => (
+              <th key={heading} scope="col" className="py-2 pl-3 text-right font-semibold">
+                {heading}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries({
+            right: 'Right',
+            unsure: 'Needs a check',
+            missed: 'Missed',
+            wrong: 'Wrong but Verified',
+          }).map(([verdict, label]) => (
+            <tr key={verdict} className="border-t border-line last:border-b">
+              <th scope="row" className="py-2.5 font-normal">
+                {label}
+              </th>
+              <td className="py-2.5 pl-3 text-right">{before[verdict]}</td>
+              <td className="py-2.5 pl-3 text-right font-semibold">{after[verdict]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
+const waysToSearch = {
+  'keywords and meaning': 'Keywords and meaning, as CAACE does',
+  'only keywords': 'Only keywords',
+  'only meaning': 'Only meaning',
+}
+
+function Search({ search }) {
+  const { ways, terms, filings, not_found: notFound, measured_on: measuredOn } = search
+  return (
+    <section aria-label="Does the search find the right place?" className="mt-12 max-w-2xl">
+      <h2 className="mb-2 text-xl font-bold">Does the search find the right place?</h2>
+      <p className="mb-3 text-muted">
+        The AI only reads the passages that the search picks. This counts how often they hold the
+        proof of a value, without any AI writing text: {terms} values in {filings} filings, on{' '}
+        {date(measuredOn)}.
+      </p>
+      <table className="w-full text-left tabular-nums">
+        <thead className="text-sm text-muted">
+          <tr>
+            <th scope="col" className="py-2 font-semibold">
+              Search by
+            </th>
+            <th scope="col" className="py-2 pl-3 text-right font-semibold">
+              Found
+            </th>
+            <th scope="col" className="py-2 pl-3 text-right font-semibold">
+              Share
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {ways.map(({ way, found }, index) => (
+            <tr
+              key={way}
+              className={`border-t border-line last:border-b ${index === 0 ? 'font-semibold' : ''}`}
+            >
+              <th scope="row" className="py-2.5 font-[inherit]">
+                {waysToSearch[way] ?? way}
+              </th>
+              <td className="py-2.5 pl-3 text-right whitespace-nowrap">
+                {found} of {terms}
+              </td>
+              <td className="py-2.5 pl-3 text-right">{share(found, terms)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {notFound.length > 0 && (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-sm font-semibold">
+            What CAACE’s search doesn’t bring up
+          </summary>
+          <ul className="mt-2 space-y-1 text-sm text-muted">
+            {notFound.map(({ company, labels }) => (
+              <li key={company}>
+                {company}: {labels.join(', ')}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </section>
   )

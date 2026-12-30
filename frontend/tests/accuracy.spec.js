@@ -22,6 +22,14 @@ test('the accuracy page matches the latest measurement', async ({ page }) => {
     }
   }
 
+  const search = page.getByRole('region', { name: 'Does the search find the right place?' })
+  const { ways, terms: values, not_found: notFound } = accuracy.search
+  for (const { found } of ways) await expect(search).toContainText(`${found} of ${values}`)
+  await search.getByText('What CAACE’s search doesn’t bring up').click()
+  for (const { company, labels } of notFound) {
+    await expect(search.getByText(`${company}: ${labels.join(', ')}`)).toBeVisible()
+  }
+
   for (const result of accuracy.results) {
     const filing = page
       .getByRole('region', { name: titles[result.held_back ? 'held_back' : 'tuned'], exact: true })
@@ -44,6 +52,19 @@ test('a mistake is shown as one', async ({ page }) => {
         critic: 'a/critic',
         held_back: { filings: 1, terms: 19, counts, unsure_but_right: 0, not_read: [] },
         tuned: none,
+        agents: {
+          filings: 1,
+          terms: 19,
+          without_agents: { right: 15, unsure: 2, missed: 0, wrong: 2 },
+          with_agents: counts,
+        },
+        search: {
+          measured_on: '2026-12-30',
+          filings: 1,
+          terms: 19,
+          ways: [{ way: 'keywords and meaning', found: 19 }],
+          not_found: [],
+        },
         results: [
           {
             company: 'Banyan Looms Limited',
@@ -71,4 +92,7 @@ test('a mistake is shown as one', async ({ page }) => {
   await expect(page.getByText('CAACE: ₹80. In the filing: ₹90.')).toBeVisible()
   await expect(page.getByText('second look is missing')).toBeVisible()
   await expect(page.getByText('Nothing measured yet.')).toBeVisible()
+  const agents = page.getByRole('region', { name: 'What the agents add' })
+  await expect(agents.getByRole('row', { name: 'Right 15 18', exact: true })).toBeVisible()
+  await expect(agents.getByRole('row', { name: 'Wrong but Verified 2 1', exact: true })).toBeVisible()
 })

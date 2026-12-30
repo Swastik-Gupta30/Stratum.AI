@@ -3,11 +3,13 @@
     docker compose run --rm --no-deps -v ./backend/accuracy:/app/accuracy -v ./samples:/samples \
         api python accuracy/measure.py [name of a filing ...]
 
-Without names, it reads those of filings.json that have no reading yet, as far as the quota of
-the GROQ_API_KEY goes. It has a database of its own (`caace_accuracy`), so your filings don't
-change. A filing takes 4 to 11 calls and 8,000 to 26,000 tokens. Groq's free plan allows 100 calls
-and 200,000 tokens a day for each model. With WAIT=1 it waits until more quota is there, instead of
-stopping; meanwhile there is hardly any left for the app itself.
+Without names, it reads those of filings.json that have no reading yet, as far as the quota of the
+GROQ_API_KEY goes. It leaves out new ones (`held_back`): they are only new until their first
+reading, so name them when everything else is final. It has a database of its own
+(`caace_accuracy`), so your filings don't change. A filing takes 4 to 11 calls and 8,000 to 26,000
+tokens. Groq's free plan allows 100 calls and 200,000 tokens a day for each model. With WAIT=1 it
+waits until more quota is there, instead of stopping; meanwhile there is hardly any left for the app
+itself.
 
 READINGS=other.json saves to another file, for example to compare another LLM_MODEL.
 """
@@ -29,10 +31,16 @@ import psycopg
 SERVER = os.environ["DATABASE_URL"]
 os.environ["DATABASE_URL"] = f"{SERVER.rsplit('/', 1)[0]}/caace_accuracy"
 
-from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver  # noqa: E402
-
 from caace import filings, workflow  # noqa: E402
-from caace.accuracy import FILES, Answers, Reading, compare, load_answers, terms_of  # noqa: E402
+from caace.accuracy import (  # noqa: E402
+    FILES,
+    Answers,
+    Reading,
+    compare,
+    load_answers,
+    terms_of,
+    without_agents,
+)
 from caace.config import get_settings  # noqa: E402
 from caace.db import connect  # noqa: E402
 from caace.fields import EVENTS  # noqa: E402
@@ -137,10 +145,6 @@ async def read(name: str, given: Answers) -> Reading:
         cost = await cursor.fetchone()
         assert cost
         pages = await filings.load_pages(connection, filing_id)
-        saved = await workflow.GRAPH.compile(
-            checkpointer=AsyncPostgresSaver(connection)
-        ).aget_state({"configurable": {"thread_id": filing_id}})
-        state = saved.values
         reading = Reading(
             read_on=date.today(),
             seconds=seconds,
@@ -152,20 +156,26 @@ async def read(name: str, given: Answers) -> Reading:
         if failure:
             return reading
 
+        first, state = await workflow.first_and_latest(connection, filing_id)
         reading.claims = {n: (said["value"], said["quote"]) for n, said in state["claims"].items()}
+        reading.replaced = {
+            n: (said["value"], said["quote"])
+            for n, said in first["claims"].items()
+            if said != state["claims"][n]
+        }
         reading.doubts = {
             n: old["doubt"]
             for n, old in state["judged"].items()
             if old["doubt"] and reading.claims[n] == (old["value"], old["quote"])
         }
-        reading.lines = lines_around(
-            [quote for _, quote in reading.claims.values() if quote], pages
-        )
-        # The saved lines have to lead to the same result as the whole filing.
-        whole = assess(event, reading.claims, reading.doubts, pages)
-        saved_only = terms_of(given, reading)
-        for one, other in zip(whole, saved_only, strict=True):
-            assert (one.status, one.value, one.note) == (other.status, other.value, other.note), one
+        said = [*reading.claims.values(), *reading.replaced.values()]
+        reading.lines = lines_around([quote for _, quote in said if quote], pages)
+        # The saved lines have to lead to the same results as the whole filing.
+        for version in (reading, without_agents(reading)):
+            whole = assess(event, version.claims, version.doubts, pages)
+            for one, other in zip(whole, terms_of(given, version), strict=True):
+                same = (one.status, one.value, one.note) == (other.status, other.value, other.note)
+                assert same, one
         return reading
 
 
@@ -183,7 +193,11 @@ def save(name: str, reading: Reading) -> None:
 async def main() -> None:
     answers = load_answers()
     known = json.loads(READINGS.read_text(encoding="utf-8")) if READINGS.exists() else {}
-    names = sys.argv[1:] or [name for name in answers if name not in known.get("filings", {})]
+    names = sys.argv[1:] or [
+        name
+        for name, given in answers.items()
+        if name not in known.get("filings", {}) and not given.held_back
+    ]
     for name in names:
         reading = await read(name, answers[name])
         if reading.failure and "usage limit" in reading.failure:

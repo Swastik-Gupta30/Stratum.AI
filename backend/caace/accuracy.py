@@ -1,8 +1,12 @@
 """How well CAACE reads real filings, compared with separately prepared answers.
 
 `accuracy/measure.py` saves what the AI said about each filing, with the lines around its quotes.
-The results are worked out from that every time, by the same check that every filing goes through.
-So they always belong to this version of the code, and need neither the AI nor the PDFs.
+The results are worked out from that every time, by the same check that every filing goes through,
+so they need neither the AI nor the PDFs. A change to the quote check shows up here at once. A
+change to the prompts, the search or the models doesn't: for that, the filings have to be read
+again.
+
+`accuracy/compare_search.py` saves in search.json what each way to search found.
 """
 
 import json
@@ -46,6 +50,8 @@ class Reading(BaseModel):
     # any more; the one that has this stays, because leaving it out would hide its mistake.
     cut_short: bool = False
     claims: dict[str, tuple[str | None, str | None]] = {}  # value and quote
+    # The first answers that the second look replaced. None: the first answers weren't saved.
+    replaced: dict[str, tuple[str | None, str | None]] | None = None
     doubts: dict[str, str] = {}
     lines: dict[int, str] = {}  # of each page that has a quote, the lines around it
 
@@ -80,7 +86,44 @@ class Result(BaseModel):
     failure: str | None
     cut_short: bool
     counts: dict[Verdict, int]
+    without_agents: dict[Verdict, int] | None  # the first answers, with the quote check only
     misses: list[Miss]
+
+
+class Agents(BaseModel):
+    """The same first answers, without and with the critic, the supervisor and the second look."""
+
+    filings: int
+    terms: int
+    without_agents: dict[Verdict, int]
+    with_agents: dict[Verdict, int]
+
+
+class SearchWay(BaseModel):
+    way: str
+    found: int
+
+
+class NotFound(BaseModel):
+    company: str
+    labels: list[str]
+
+
+class Search(BaseModel):
+    """How often the passages that the AI would get hold the proof of a value."""
+
+    measured_on: date
+    filings: int
+    terms: int
+    ways: list[SearchWay]  # the first is the one that CAACE uses
+    not_found: list[NotFound]  # by that one
+
+
+class SavedSearch(BaseModel):
+    """See accuracy/search.json: for each filing and each way, the terms without a proof."""
+
+    measured_on: date
+    filings: dict[str, dict[str, list[str]]]
 
 
 class Total(BaseModel):
@@ -96,6 +139,8 @@ class Accuracy(BaseModel):
     critic: str
     held_back: Total
     tuned: Total
+    agents: Agents | None
+    search: Search
     results: list[Result]
 
 
@@ -109,6 +154,10 @@ def load_readings(file: str = "readings.json") -> tuple[str, str, dict[str, Read
     saved = json.loads((FILES / file).read_text(encoding="utf-8"))
     readings = TypeAdapter(dict[str, Reading]).validate_python(saved["filings"])
     return saved["model"], saved["critic"], readings
+
+
+def load_search() -> SavedSearch:
+    return SavedSearch.model_validate_json((FILES / "search.json").read_text(encoding="utf-8"))
 
 
 def page_of(number: int, text: str) -> Page:
@@ -125,6 +174,12 @@ def terms_of(given: Answers, reading: Reading) -> list[Term]:
     """The terms as people would see them."""
     pages = [page_of(number, text) for number, text in reading.lines.items()]
     return assess(EVENTS[given.event_type], reading.claims, reading.doubts, pages)
+
+
+def without_agents(reading: Reading) -> Reading:
+    """The same reading before the critic and the second look."""
+    first = {**reading.claims, **(reading.replaced or {})}
+    return reading.model_copy(update={"claims": first, "doubts": {}, "replaced": None})
 
 
 def _same(value: str | None, answer: str | list[str] | None) -> bool:
@@ -173,6 +228,9 @@ def compare(given: Answers, reading: Reading) -> Result:
             include={"pages", "read_on", "seconds", "calls", "tokens", "failure", "cut_short"}
         ),
         counts=dict(counts),
+        without_agents=(
+            None if reading.replaced is None else compare(given, without_agents(reading)).counts
+        ),
         misses=misses,
     )
 
@@ -191,6 +249,46 @@ def _total(held_back: bool, every: list[Result], not_read: list[Answers]) -> Tot
     )
 
 
+def _agents(results: list[Result]) -> Agents | None:
+    compared = [result for result in results if result.without_agents is not None]
+    if not compared:
+        return None
+    before: Counter[Verdict] = Counter({"right": 0, "unsure": 0, "missed": 0, "wrong": 0})
+    after = before.copy()
+    for result in compared:
+        before.update(result.without_agents)
+        after.update(result.counts)
+    return Agents(
+        filings=len(compared),
+        terms=after.total(),
+        without_agents=dict(before),
+        with_agents=dict(after),
+    )
+
+
+def _search(answers: dict[str, Answers]) -> Search:
+    saved = load_search()
+    asked = sum(1 for name in saved.filings for value in answers[name].terms.values() if value)
+    missed: Counter[str] = Counter()
+    for ways in saved.filings.values():
+        missed.update({way: len(names) for way, names in ways.items()})
+    used = next(iter(missed))
+    return Search(
+        measured_on=saved.measured_on,
+        filings=len(saved.filings),
+        terms=asked,
+        ways=[SearchWay(way=way, found=asked - number) for way, number in missed.items()],
+        not_found=[
+            NotFound(
+                company=answers[name].company,
+                labels=[EVENTS[answers[name].event_type].fields[term].label for term in ways[used]],
+            )
+            for name, ways in saved.filings.items()
+            if ways[used]
+        ],
+    )
+
+
 @lru_cache
 def measured(file: str = "readings.json") -> Accuracy:
     answers = load_answers()
@@ -202,5 +300,7 @@ def measured(file: str = "readings.json") -> Accuracy:
         critic=critic,
         held_back=_total(True, results, not_read),
         tuned=_total(False, results, not_read),
+        agents=_agents(results),
+        search=_search(answers),
         results=results,
     )

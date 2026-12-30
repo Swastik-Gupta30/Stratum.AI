@@ -1,0 +1,231 @@
+{
+ "measured_on": "2026-12-30",
+ "filings": {
+  "infosys-2025": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "size_percent"
+   ]
+  },
+  "gocolors-2026": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": []
+  },
+  "nureca-2025": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "size_percent"
+   ]
+  },
+  "shardul-2026": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "company_name"
+   ]
+  },
+  "sis-2025": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": []
+  },
+  "oo-tbz": {
+   "keywords and meaning": [
+    "company_name"
+   ],
+   "only keywords": [
+    "letter_date",
+    "open_date",
+    "close_date",
+    "payment_date"
+   ],
+   "only meaning": [
+    "offer_price",
+    "offer_size"
+   ]
+  },
+  "oo-shankara": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "company_name",
+    "max_shares",
+    "size_percent"
+   ]
+  },
+  "oo-ecs": {
+   "keywords and meaning": [],
+   "only keywords": [
+    "negotiated_price"
+   ],
+   "only meaning": [
+    "company_name",
+    "offer_size"
+   ]
+  },
+  "ri-jtl": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "record_date",
+    "open_date"
+   ]
+  },
+  "ri-mmfin": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": []
+  },
+  "me-mmfin": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": []
+  },
+  "me-a": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": []
+  },
+  "de-globe": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": []
+  },
+  "de-glycols": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": []
+  },
+  "bb-alldigi": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "company_name"
+   ]
+  },
+  "bb-zee": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "letter_date",
+    "small_ratio",
+    "general_ratio"
+   ]
+  },
+  "bb-jullundur": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "company_name"
+   ]
+  },
+  "bb-jyothy": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "company_name",
+    "max_shares"
+   ]
+  },
+  "bb-mediassist": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "company_name",
+    "letter_date",
+    "small_ratio"
+   ]
+  },
+  "bb-fdc": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "company_name"
+   ]
+  },
+  "bb-genus": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "company_name",
+    "letter_date",
+    "small_ratio"
+   ]
+  },
+  "oo-hittco": {
+   "keywords and meaning": [
+    "acquirer"
+   ],
+   "only keywords": [],
+   "only meaning": [
+    "company_name",
+    "offer_size",
+    "acquirer"
+   ]
+  },
+  "oo-krishnajute": {
+   "keywords and meaning": [],
+   "only keywords": [
+    "negotiated_price"
+   ],
+   "only meaning": [
+    "company_name",
+    "offer_size",
+    "acquirer"
+   ]
+  },
+  "oo-technojet": {
+   "keywords and meaning": [
+    "company_name",
+    "acquirer"
+   ],
+   "only keywords": [],
+   "only meaning": [
+    "company_name",
+    "acquirer"
+   ]
+  },
+  "ri-omega": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": [
+    "company_name"
+   ]
+  },
+  "ri-womancart": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": []
+  },
+  "me-b": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": []
+  },
+  "me-c": {
+   "keywords and meaning": [],
+   "only keywords": [],
+   "only meaning": []
+  },
+  "de-veranda": {
+   "keywords and meaning": [
+    "company_name",
+    "acquirer",
+    "share_ratio"
+   ],
+   "only keywords": [
+    "company_name",
+    "acquirer",
+    "share_ratio"
+   ],
+   "only meaning": [
+    "company_name",
+    "acquirer",
+    "share_ratio"
+   ]
+  }
+ }
+}

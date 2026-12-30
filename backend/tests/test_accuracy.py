@@ -10,6 +10,7 @@ from caace.accuracy import (
     compare,
     load_answers,
     load_readings,
+    load_search,
     measured,
     terms_of,
 )
@@ -66,6 +67,21 @@ def test_a_filing_that_failed_has_nothing_right():
     assert verdicts(given(record_date=None), failed) == {"missed": 2}
 
 
+def test_the_same_reading_without_the_agents():
+    page = reading().lines[4] + "\nThe price is ₹ 90"
+    # The second look replaced a wrong price. Nothing is saved about other first answers.
+    repaired = reading(replaced={"offer_price": ("₹ 90", "price is ₹ 90")}, lines={4: page})
+    result = compare(given(), repaired)
+    assert (result.counts["right"], result.without_agents) == (
+        1,
+        {"right": 0, "unsure": 0, "missed": 0, "wrong": 1},
+    )
+    # Without the critic there is no doubt either.
+    doubted = compare(given(), reading(replaced={}, doubts={"offer_price": "Not it."}))
+    assert doubted.counts["unsure"] == 1 and doubted.without_agents["right"] == 1
+    assert compare(given(), reading()).without_agents is None  # the first answers weren't saved
+
+
 # ---- The real filings ----
 
 
@@ -79,6 +95,24 @@ def test_only_filings_with_answers_were_read():
     assert set(readings) <= set(load_answers())
 
 
+def test_the_search_was_scored_on_every_filing_that_is_not_set_aside():
+    answers, readings, saved = load_answers(), load_readings()[2], load_search().filings
+    known = {name for name, given in answers.items() if not given.held_back or name in readings}
+    assert set(saved) == known
+    for name, ways in saved.items():
+        stated = {term for term, value in answers[name].terms.items() if value}
+        assert len(ways) == 3 and all(set(missed) <= stated for missed in ways.values()), name
+
+
+def test_the_score_of_the_search():
+    search, saved = measured().search, load_search().filings
+    assert [way.way for way in search.ways][0] == "keywords and meaning"
+    for way in search.ways:
+        assert way.found + sum(len(missed[way.way]) for missed in saved.values()) == search.terms
+    listed = sum(len(filing.labels) for filing in search.not_found)
+    assert search.ways[0].found + listed == search.terms
+
+
 # Real mistakes, also shown on the Accuracy page: label, what CAACE says, the right value.
 KNOWN_MISTAKES = {
     # The letter's definitions and its schedule give different dates.
@@ -87,6 +121,14 @@ KNOWN_MISTAKES = {
     "oo-hittco": [("Price agreed with the sellers", "15.3", "14.5")],
     # One appointed date is for a merger, which CAACE took, and one for the demerger.
     "de-veranda": [("Appointed date", "2026-08-31", "2026-09-01")],
+    # The company's former name was taken as a part of its name.
+    "ri-jtl": [
+        (
+            "Company",
+            "JTL DEFENCE LIMITED (Formerly known as RCI Industries & Technologies Limited’)",
+            "JTL Defence Limited",
+        )
+    ],
 }
 
 
@@ -106,4 +148,11 @@ async def test_the_page_gets_the_results(visitor):
         group = {name for name, given in answers.items() if given.held_back == held_back}
         assert total.filings == len(group & set(readings))
         assert set(total.not_read) == {answers[name].company for name in group - set(readings)}
+    compared = [result for result in found.results if result.without_agents is not None]
+    assert found.agents and found.agents.filings == len(compared)
+    for verdict in ("right", "unsure", "missed", "wrong"):
+        before = sum(result.without_agents[verdict] for result in compared)
+        after = sum(result.counts[verdict] for result in compared)
+        assert found.agents.without_agents[verdict] == before
+        assert found.agents.with_agents[verdict] == after
     assert all(terms_of(load_answers()[name], read) for name, read in readings.items())
