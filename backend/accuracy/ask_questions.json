@@ -1,0 +1,270 @@
+{
+ "bb-cybertech": [
+  {
+   "question": "Who is the registrar for this buyback?",
+   "answer": "MUFG Intime India Private Limited",
+   "page": 2,
+   "has": [
+    "MUFG Intime"
+   ]
+  },
+  {
+   "question": "What happens if my entitlement comes out as a fraction of a share?",
+   "answer": "The fraction is ignored.",
+   "page": 39,
+   "has": [
+    "ignor"
+   ]
+  }
+ ],
+ "bb-tci": [
+  {
+   "question": "Which bank or firm manages this buyback?",
+   "answer": "ICICI Securities Limited",
+   "page": 1,
+   "has": [
+    "ICICI Securities"
+   ]
+  },
+  {
+   "question": "I only hold 5 shares and my entitlement is zero. Can I still offer shares?",
+   "answer": "Yes, additional shares, with preference for one share.",
+   "page": 48,
+   "has": [
+    "additional",
+    "preference|prefer|one equity share"
+   ]
+  }
+ ],
+ "bb-bajajauto": [
+  {
+   "question": "At which email address can I reach the registrar about this buyback?",
+   "answer": "bajajauto.buyback2026@kfintech.com",
+   "page": 1,
+   "has": [
+    "bajajauto\\.buyback2026@kfintech\\.com|einward\\.ris@kfintech\\.com"
+   ]
+  },
+  {
+   "question": "How much was the managing director paid last year?",
+   "answer": null,
+   "page": null,
+   "has": null
+  }
+ ],
+ "bb-nava": [
+  {
+   "question": "Which bank holds the escrow account?",
+   "answer": "ICICI Bank Limited",
+   "page": 5,
+   "has": [
+    "ICICI Bank"
+   ]
+  },
+  {
+   "question": "Can the company raise new share capital soon after the buyback?",
+   "answer": "Not for one year, except for existing obligations.",
+   "page": 11,
+   "has": [
+    "one year|1 year|12 months|twelve months"
+   ]
+  }
+ ],
+ "bb-kajaria": [
+  {
+   "question": "How would the buyback change the company's consolidated net worth?",
+   "answer": "From ₹3,065.58 crore to ₹2,768.88 crore",
+   "page": 24,
+   "has": [
+    "3,?065\\.58",
+    "2,?768\\.88"
+   ]
+  },
+  {
+   "question": "What dividend will the company pay next year?",
+   "answer": null,
+   "page": null,
+   "has": null
+  }
+ ],
+ "oo-kesoram": [
+  {
+   "question": "Does the buyer want to take the company off the stock exchange?",
+   "answer": "No, there is no intention to delist.",
+   "page": 12,
+   "has": [
+    "delist",
+    "\\b(no|not|cannot|can't|doesn't|don't)\\b"
+   ]
+  },
+  {
+   "question": "Which bank holds the escrow account for this offer?",
+   "answer": "Axis Bank",
+   "page": 25,
+   "has": [
+    "Axis"
+   ]
+  }
+ ],
+ "oo-reliable": [
+  {
+   "question": "Who is the registrar for this offer?",
+   "answer": "Mudra RTA Ventures Private Limited",
+   "page": 1,
+   "has": [
+    "Mudra RTA"
+   ]
+  },
+  {
+   "question": "Can I take my shares back after I have accepted the offer?",
+   "answer": "No.",
+   "page": 28,
+   "has": [
+    "withdraw",
+    "\\b(no|not|cannot|can't|doesn't|don't)\\b"
+   ]
+  }
+ ],
+ "oo-rba": [
+  {
+   "question": "Why do shareholders get interest on top of the price, and how much per share?",
+   "answer": "₹0.39 a share, at 10% a year for a delay of 20 days",
+   "page": 11,
+   "has": [
+    "0\\.39",
+    "delay|10%"
+   ]
+  },
+  {
+   "question": "Does the offer only go ahead if enough shareholders accept?",
+   "answer": "No, there is no minimum level of acceptance.",
+   "page": 53,
+   "has": [
+    "minimum|conditional",
+    "\\b(no|not|cannot|can't|doesn't|don't)\\b"
+   ]
+  }
+ ],
+ "ri-banas": [
+  {
+   "question": "What will the company do with the money?",
+   "answer": "₹3,815 lakh for working capital and ₹970 lakh for general corporate purposes",
+   "page": 19,
+   "has": [
+    "working capital",
+    "general corporate"
+   ]
+  },
+  {
+   "question": "When should the new shares start trading?",
+   "answer": "On or about 14 June 2024",
+   "page": 40,
+   "has": [
+    "june 14|14 june|14th june"
+   ]
+  }
+ ],
+ "ri-shradha": [
+  {
+   "question": "What happens if shareholders don't buy all the shares?",
+   "answer": "The underwriters take the rest, as agreed.",
+   "page": 17,
+   "has": [
+    "underwrit"
+   ]
+  },
+  {
+   "question": "How many days after the issue closes will the shares be in my demat account?",
+   "answer": "Within 15 days",
+   "page": 118,
+   "has": [
+    "15|fifteen"
+   ]
+  }
+ ],
+ "me-accel": [
+  {
+   "question": "When did the tribunal approve the merger?",
+   "answer": "10 March 2026",
+   "page": 1,
+   "has": [
+    "10(th)? march|march 10"
+   ]
+  },
+  {
+   "question": "How many employees will lose their jobs because of the merger?",
+   "answer": null,
+   "page": null,
+   "has": null
+  }
+ ],
+ "me-gspl": [
+  {
+   "question": "From which day can the old shares no longer be traded?",
+   "answer": "12 May 2026",
+   "page": 3,
+   "has": [
+    "may 12|12(th)? may"
+   ]
+  },
+  {
+   "question": "What happens if I would get a fraction of a new share?",
+   "answer": null,
+   "page": null,
+   "has": null
+  }
+ ],
+ "de-kmsugar": [
+  {
+   "question": "Which business is being split off?",
+   "answer": "The distillery division",
+   "page": 1,
+   "has": [
+    "distillery"
+   ]
+  },
+  {
+   "question": "What was the turnover of the business that is split off?",
+   "answer": null,
+   "page": null,
+   "has": null
+  }
+ ],
+ "de-mahseam": [
+  {
+   "question": "Do shareholders get any cash in this demerger?",
+   "answer": "No, there is no cash consideration.",
+   "page": 3,
+   "has": [
+    "cash",
+    "\\b(no|not|cannot|can't|doesn't|don't)\\b"
+   ]
+  },
+  {
+   "question": "Which factories go to the two new companies?",
+   "answer": "Mangaon, Maharashtra, and Narketpally, Telangana",
+   "page": 2,
+   "has": [
+    "Mangaon",
+    "Narketpally"
+   ]
+  }
+ ],
+ "de-bhagya": [
+  {
+   "question": "Which court is dealing with this demerger?",
+   "answer": "The National Company Law Tribunal, Hyderabad",
+   "page": 1,
+   "has": [
+    "NCLT|National Company Law Tribunal|tribunal",
+    "Hyderabad"
+   ]
+  },
+  {
+   "question": "What was the share price on the day the demerger was announced?",
+   "answer": null,
+   "page": null,
+   "has": null
+  }
+ ]
+}
